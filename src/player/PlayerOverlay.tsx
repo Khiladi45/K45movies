@@ -15,6 +15,7 @@ import {
   Text,
   View,
   findNodeHandle,
+  NativeModules,
   useWindowDimensions,
 } from "react-native";
 import TouchableOpacity from "@/TV/components/FocusTouchable";
@@ -854,6 +855,23 @@ export default function PlayerOverlay() {
     }, 100);
   }, [setNavBarVisibility]);
 
+  // TV: back to the normal display refresh rate when playback ends.
+  useEffect(() => {
+    if (!IS_TV || Platform.OS !== "android" || currentVideoUrl) return;
+    try {
+      NativeModules.VideoDecoder?.resetFrameRate?.();
+    } catch {}
+  }, [currentVideoUrl]);
+  useEffect(
+    () => () => {
+      if (!IS_TV || Platform.OS !== "android") return;
+      try {
+        NativeModules.VideoDecoder?.resetFrameRate?.();
+      } catch {}
+    },
+    [],
+  );
+
   // The native decoder patch swaps to a software decoder when the hardware
   // one rejects a codec (e.g. 4K HEVC). Tell the user the stream will resume.
   useEffect(() => {
@@ -1348,6 +1366,16 @@ export default function PlayerOverlay() {
   );
 
   const onLoad = (data: any) => {
+    // TV: match the display refresh rate to the film (24p → 24/48/120 Hz) so
+    // motion is judder-free, like Netflix / Hotstar. Needs the video format,
+    // which the player knows a moment after load.
+    if (IS_TV && Platform.OS === "android") {
+      setTimeout(() => {
+        try {
+          NativeModules.VideoDecoder?.matchFrameRate?.()?.catch?.(() => {});
+        } catch {}
+      }, 250);
+    }
     const total = Number(data?.duration) || 0;
     const natural = data?.naturalSize;
     const naturalW = Number(natural?.width) || 0;
@@ -3010,7 +3038,8 @@ const renderSeekButton = (side: "left" | "right") => {
         minBufferMs: 30000,
         maxBufferMs: 120000,
         bufferForPlaybackMs: 1500,
-        bufferForPlaybackAfterRebufferMs: 3000,
+        // After a rebuffer, resume with 5 s in hand so it doesn't stall again at once.
+        bufferForPlaybackAfterRebufferMs: 5000,
       },
     };
   }, [currentStream, currentVideoUrl, preparedSubs]);

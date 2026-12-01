@@ -59,4 +59,13 @@ assert.ok(!/autoRetriedRef\.current = true;\s*hasRenderedRef\.current = false;\s
 assert.ok(overlay.includes('if (playedOnceRef.current && canSilentRetry()) {\n        silentRetry("Connection stalled'), "mid-movie stall reconnects first");
 assert.ok(overlay.includes('label: "Fill screen (no black bars)"') && overlay.includes('label: "Height fill (no black bars)"'));
 assert.ok(/const ASPECTS[\s\S]*?\{ key: AUTO_ASPECT,/.test(overlay), "Auto is the first aspect");
+// TV frame-rate matching (judder-free 24p like Netflix/Hotstar).
+const native = require("fs").readFileSync(path.join(__dirname, "..", "native-src", "android", "com", "vega", "VideoDecoderModule.kt"), "utf8");
+assert.ok(native.includes("@ReactMethod fun matchFrameRate(promise: Promise)") && native.includes("@ReactMethod fun resetFrameRate()"));
+assert.ok(native.includes("attrs.preferredDisplayModeId = best.modeId"), "switches the display mode");
+assert.ok(native.includes("it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight"), "same resolution only");
+assert.ok(native.includes("Math.abs(ratio - whole) < 0.01f"), "whole multiples of the frame rate only");
+assert.ok(overlay.includes("NativeModules.VideoDecoder?.matchFrameRate?.()") && overlay.includes("NativeModules.VideoDecoder?.resetFrameRate?.()"));
+assert.ok(/if \(IS_TV && Platform\.OS === "android"\) \{\s*setTimeout\(\(\) => \{\s*try \{\s*NativeModules\.VideoDecoder\?\.matchFrameRate/.test(overlay), "TV only");
+assert.ok(overlay.includes("bufferForPlaybackAfterRebufferMs: 5000"));
 console.log("PASS screen-fit regression");
