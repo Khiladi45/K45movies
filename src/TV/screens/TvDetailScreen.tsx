@@ -37,6 +37,7 @@ import { PosterRow } from "../components/PosterRow";
 import { useOpenTvTitle } from "./TvHomeScreen";
 import { TV } from "../theme";
 import { useRestoreTvFocus } from "../useRestoreTvFocus";
+import { usePriorityProvider } from "@/store/useLayoutStore";
 import { useDownloadsStore } from "@/store/useDownloadsStore";
 import { useTvTitleDownload } from "../downloads/tvDownloads";
 import { OFFLINE_SUFFIX, downloadedEpisodes } from "../downloads/tvDownloadMatch";
@@ -236,16 +237,40 @@ function Header({
   );
 }
 
-/** Starts the first source as soon as one exists ("Play" pressed early). */
+/** How long Play waits for the preferred provider before using another one. */
+const PRIORITY_WAIT_MS = 8000;
+
+/** True while the preferred provider is still searching for this title. */
+function priorityPending(sources: Sources, priority: string | null): boolean {
+  if (!priority) return false;
+  return sources.providers.some(
+    (p) => p.providerId === priority && (p.status === "searching" || p.status === "resolving"),
+  );
+}
+
+/**
+ * Starts the first source as soon as one exists ("Play" pressed early). If the
+ * preferred provider is still searching, waits for it (up to 8 s) so Play
+ * starts on the provider you chose rather than whichever answered first.
+ */
 function usePlayWhenReady(
   sources: Sources,
   start: (option: SourceOption) => void,
   playingId: string | null,
 ) {
+  const priority = usePriorityProvider();
   const [wanted, setWanted] = useState(false);
+  const [waitedOut, setWaitedOut] = useState(false);
   const first = sources.options[0];
+  const waiting =
+    !waitedOut && !!first && first.providerId !== priority && priorityPending(sources, priority);
   useEffect(() => {
     if (!wanted) return;
+    const timer = setTimeout(() => setWaitedOut(true), PRIORITY_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [wanted]);
+  useEffect(() => {
+    if (!wanted || waiting) return;
     if (first && !playingId) {
       setWanted(false);
       start(first);
@@ -253,8 +278,15 @@ function usePlayWhenReady(
       setWanted(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wanted, first, sources.loading, playingId]);
-  return { wanted, request: () => setWanted(true) };
+  }, [wanted, first, sources.loading, playingId, waiting]);
+  return {
+    wanted,
+    /** Play now if the best row is ready (and not waiting on the preferred provider). */
+    play: () => {
+      if (first && !waiting) start(first);
+      else setWanted(true);
+    },
+  };
 }
 
 function MovieBody({
@@ -316,9 +348,13 @@ function MovieBody({
         onPlay={() => {
           // A downloaded copy plays from the file, without the internet.
           if (dl.offline && dl.playOffline()) return;
-          const first = sources.options[0];
-          if (first) start(first);
-          else pending.request();
+          // Still downloading: play the same source online; the download goes on.
+          const same = dl.downloadingLink
+            ? sources.options.find((o) => o.link === dl.downloadingLink)
+            : undefined;
+          dl.noteStreamingWhileDownloading();
+          if (same) start(same);
+          else pending.play();
         }}
       />
       <SourceList sources={sources} playingId={playingId} onPlay={start} />
@@ -419,9 +455,13 @@ function SeriesBody({
         onPlay={() => {
           // A downloaded episode plays from the file, without the internet.
           if (dl.offline && dl.playOffline()) return;
-          const first = sources.options[0];
-          if (first) start(first);
-          else pending.request();
+          // Still downloading: play the same source online; the download goes on.
+          const same = dl.downloadingLink
+            ? sources.options.find((o) => o.link === dl.downloadingLink)
+            : undefined;
+          dl.noteStreamingWhileDownloading();
+          if (same) start(same);
+          else pending.play();
         }}
       />
 

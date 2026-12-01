@@ -13,7 +13,12 @@ import { formatBytes } from "@/services/downloadManager";
 import { useDownloadsStore } from "@/store/useDownloadsStore";
 import TvDialog, { type TvDialogAction } from "../components/TvDialog";
 import { downloadButtonState, findLinkJob } from "../downloads/tvDownloadMatch";
-import { jobActions, playTvDownload, startTvProviderDownload } from "../downloads/tvDownloads";
+import {
+  jobActions,
+  playTvDownload,
+  startTvProviderDownload,
+  toastStreamingWhileDownloading,
+} from "../downloads/tvDownloads";
 
 export type ProviderItem = { link: string; title?: string; type?: string };
 
@@ -73,10 +78,17 @@ export function useTvProviderDownloads({
   const fileTitle = (index: number) => (series ? `${title} - ${itemName(index)}` : title);
   const itemType = (index: number) => items[index]?.type || (series ? "series" : "movie");
 
-  /** Plays the downloaded copy; false if there is none (or the file is gone). */
+  /**
+   * Plays the downloaded copy; false if there is none (or the file is gone).
+   * While it is still downloading, Play streams online and says so; the
+   * download continues.
+   */
   const playOffline = (link: string) => {
     const job = offlineFor(link);
-    if (!job) return false;
+    if (!job) {
+      toastStreamingWhileDownloading(jobFor(link));
+      return false;
+    }
     const error = playTvDownload(job, (r) => navigation.navigate(r));
     setMessage(error);
     return !error;

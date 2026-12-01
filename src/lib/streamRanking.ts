@@ -59,10 +59,8 @@ export function prioritizeProviderRows<T extends { providerId: string; height: n
   const mine = rows
     .map((row, index) => ({ row, index }))
     .filter(({ row }) => row.providerId === priority)
-    .sort(
-      (a, b) =>
-        (b.row.height ?? -1) - (a.row.height ?? -1) || a.index - b.index,
-    )
+    // Closest to 1080p first (starts fast, still HD); 4K after; unknown last.
+    .sort((a, b) => hdRank(a.row.height) - hdRank(b.row.height) || a.index - b.index)
     .map(({ row }) => row);
   if (mine.length === 0) return rows;
   return [...mine, ...rows.filter((row) => row.providerId !== priority)];

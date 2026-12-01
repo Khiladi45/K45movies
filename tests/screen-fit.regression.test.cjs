@@ -37,7 +37,26 @@ const overlay = require("fs").readFileSync(
 );
 assert.ok(overlay.includes("return index >= 0 ? index : 0;"), "Auto default until the user picks a size");
 assert.ok(overlay.includes('setPreference("playerFitKey"'), "chosen size is remembered");
-assert.ok(overlay.includes("{ scaleX: expanded ? fillScale.scaleX : 1 }") && overlay.includes("{ scaleY: expanded ? fillScale.scaleY : 1 }"));
+// Zoom by layout (bigger, centred video box), not a transform: SurfaceView
+// ignores transforms, so the bars stayed on TV before.
+assert.ok(overlay.includes("width: screenWidth * fillScale.scaleX") && overlay.includes("height: screenHeight * fillScale.scaleY"));
+assert.ok(overlay.includes("left: -(screenWidth * (fillScale.scaleX - 1)) / 2"));
+assert.ok(!overlay.includes("{ scaleX: expanded ? fillScale.scaleX : 1 }"), "no transform-based fill");
+// Fill is right after Auto, with less / more zoom steps.
+assert.ok(/\{ key: AUTO_ASPECT,[^\n]*\n[^\n]*\n\s*\{ key: FILL_NO_BARS,/.test(overlay), "Fill comes second");
+assert.ok(overlay.includes('{ key: FILL_LESS,') && overlay.includes('{ key: FILL_MORE,'));
+assert.strictEqual(fitTransform("fillLess", 16 / 9, TV).scaleX, 1.2);
+assert.strictEqual(fitTransform("fillMore", 16 / 9, TV).scaleY, 1.5);
+assert.strictEqual(fitTransform("fillMore", 2.39, TV).resize, "cover");
+// TV: SurfaceView (smoother), 1 s progress ticks; bigger forward buffer.
+assert.ok(overlay.includes("IS_TV || surfaceStreams[streamIndex]"));
+assert.ok(overlay.includes("progressUpdateInterval={IS_TV ? 1000 : 400}"));
+assert.ok(overlay.includes("maxBufferMs: 120000") && overlay.includes("minBufferMs: 30000"));
+// Mid-movie failures resume where the video was (no restart from 0:00).
+assert.ok(/const silentRetry = [\s\S]*?pendingSeekRef\.current = resumeAt > 2 \? resumeAt : null;/.test(overlay));
+assert.ok(overlay.includes("retryCountRef.current < (playedOnceRef.current ? 3 : 1)"), "3 quiet retries once playing");
+assert.ok(!/autoRetriedRef\.current = true;\s*hasRenderedRef\.current = false;\s*setHasRendered\(false\);\s*setBuffering\(true\);\s*setLoadNonce/.test(overlay), "no retry without the position");
+assert.ok(overlay.includes('if (playedOnceRef.current && canSilentRetry()) {\n        silentRetry("Connection stalled'), "mid-movie stall reconnects first");
 assert.ok(overlay.includes('label: "Fill screen (no black bars)"') && overlay.includes('label: "Height fill (no black bars)"'));
 assert.ok(/const ASPECTS[\s\S]*?\{ key: AUTO_ASPECT,/.test(overlay), "Auto is the first aspect");
 console.log("PASS screen-fit regression");

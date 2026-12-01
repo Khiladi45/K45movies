@@ -4,14 +4,32 @@ import { createMMKV } from "react-native-mmkv";
 
 const mmkv = createMMKV();
 
+// Saving the downloads list is throttled to once a second (latest value
+// wins, nothing is lost): progress changes many times a second while
+// downloading and each save writes the whole list.
+const SAVE_EVERY_MS = 1000;
+const pendingSaves = new Map<string, string>();
+let lastSaveAt = 0;
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+const flushSaves = () => {
+  saveTimer = null;
+  lastSaveAt = Date.now();
+  pendingSaves.forEach((value, name) => mmkv.set(name, value));
+  pendingSaves.clear();
+};
+
 const zustandMMKVStorage = {
   setItem: (name: string, value: string) => {
-    mmkv.set(name, value);
+    pendingSaves.set(name, value);
+    const wait = SAVE_EVERY_MS - (Date.now() - lastSaveAt);
+    if (wait <= 0) flushSaves();
+    else if (!saveTimer) saveTimer = setTimeout(flushSaves, wait);
   },
   getItem: (name: string) => {
-    return mmkv.getString(name) ?? null;
+    return pendingSaves.get(name) ?? mmkv.getString(name) ?? null;
   },
   removeItem: (name: string) => {
+    pendingSaves.delete(name);
     mmkv.remove(name);
   },
 };
@@ -118,6 +136,7 @@ const normalizeJob = (job: Partial<DownloadJob>): DownloadJob | null => {
     error,
     fileUri: job.fileUri,
     direct: job.direct,
+    ...(job.tmdb ? { tmdb: job.tmdb } : {}),
     storage: job.storage === "custom" ? "custom" : "app",
     storageUri: job.storageUri,
     createdAt: job.createdAt || Date.now(),

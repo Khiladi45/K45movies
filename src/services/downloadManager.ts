@@ -425,24 +425,80 @@ async function downloadToFile(
 }
 
 /** Parallel connections for one plain video file (servers often cap each connection). */
-const PARALLEL_PARTS = 6;
+const PARALLEL_PARTS = 8;
 /** Smaller files are not worth splitting. */
 const MIN_PARALLEL_BYTES = 24 * 1024 * 1024;
 const COPY_CHUNK = 4 * 1024 * 1024;
 
-/** File size from a HEAD request when the server says it serves byte ranges; else 0. */
-async function rangeSizeOf(url: string, headers: Record<string, string>, signal: AbortSignal): Promise<number> {
-  try {
-    const res = await fetch(url, { method: "HEAD", headers, signal });
-    if (!res.ok) return 0;
-    const accepts = (res.headers.get("accept-ranges") || "").toLowerCase();
-    const size = Number(res.headers.get("content-length"));
-    return accepts.includes("bytes") && Number.isFinite(size) && size > 0 ? size : 0;
-  } catch (error) {
-    if (signal.aborted) throw error;
-    return 0;
-  }
+const PART_ATTEMPTS = 3;
+
+/**
+ * Total size of the file behind `url`, or 0. Asks for one byte with a Range
+ * GET and reads "Content-Range: bytes 0-0/TOTAL" as soon as the headers
+ * arrive, then aborts — so a server that ignores ranges never sends the whole
+ * file. (Many hosts refuse HEAD, so HEAD is not required.)
+ */
+function rangeSizeOf(url: string, headers: Record<string, string>, signal: AbortSignal): Promise<number> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(abortError());
+    const xhr = new XMLHttpRequest();
+    let settled = false;
+    const finish = (size: number) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      signal.removeEventListener("abort", onAbort);
+      try {
+        xhr.abort();
+      } catch {}
+      resolve(size);
+    };
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try {
+        xhr.abort();
+      } catch {}
+      reject(abortError());
+    };
+    const timer = setTimeout(() => finish(0), 10000);
+    signal.addEventListener("abort", onAbort);
+    xhr.onreadystatechange = () => {
+      if (xhr.readyState < 2) return; // HEADERS_RECEIVED
+      if (xhr.status !== 206) return finish(0);
+      const range = xhr.getResponseHeader("content-range") || "";
+      const total = Number(range.split("/")[1]);
+      finish(Number.isFinite(total) && total > 0 ? total : 0);
+    };
+    xhr.onerror = () => finish(0);
+    xhr.open("GET", url);
+    for (const [name, value] of Object.entries({ ...headers, Range: "bytes=0-0" })) {
+      try {
+        xhr.setRequestHeader(name, value);
+      } catch {}
+    }
+    xhr.send();
+  });
 }
+
+/**
+ * Progress updates, at most ~3 a second per download. Every store update
+ * re-renders the screens and saves the whole downloads list, so updating on
+ * every network event (several per second per connection) slowed downloads.
+ * Status changes (done, error, saving…) still go through patchJob directly.
+ */
+const PROGRESS_EVERY_MS = 350;
+const lastProgressAt = new Map<string, number>();
+const progressPatch = (id: string, patch: Partial<DownloadJob>) => {
+  const now = Date.now();
+  if (now - (lastProgressAt.get(id) || 0) < PROGRESS_EVERY_MS) return;
+  lastProgressAt.set(id, now);
+  useDownloadsStore.getState().patchJob(id, patch);
+};
+
+/** Lets the screen update between heavy synchronous file steps. */
+const yieldToUi = () => new Promise<void>((r) => setTimeout(r, 0));
 
 /**
  * Fast path for a plain file: PARALLEL_PARTS native downloads of byte ranges
@@ -454,6 +510,7 @@ async function downloadParallel(
   url: string,
   headers: Record<string, string>,
   destFile: File,
+  jobId: string,
   controller: AbortController,
   onProgress: (bytesWritten: number, totalBytes: number) => void,
 ): Promise<boolean> {
@@ -493,28 +550,44 @@ async function downloadParallel(
   const report = () => onProgress(parts.reduce((n, p) => n + p.written, 0), size);
 
   try {
-    await Promise.all(
-      parts.map(async (part) => {
-        deleteQuietly(part.file);
-        const task = File.createDownloadTask(url, part.file, {
-          headers: { ...headers, Range: `bytes=${part.start}-${part.end}` },
-          signal,
-          onProgress: ({ bytesWritten }) => {
-            part.written = bytesWritten;
-            report();
-          },
-        });
-        try {
-          await task.downloadAsync();
-        } finally {
-          task.release();
-        }
-        if (!part.file.exists || part.file.size !== part.end - part.start + 1) {
-          throw new Error("A download part came back incomplete. Please retry.");
-        }
-      }),
-    );
+    try {
+      await Promise.all(
+        parts.map(async (part) => {
+          let lastError: any = null;
+          for (let attempt = 1; attempt <= PART_ATTEMPTS; attempt++) {
+            assertNotAborted(signal);
+            deleteQuietly(part.file);
+            part.written = 0;
+            const task = File.createDownloadTask(url, part.file, {
+              headers: { ...headers, Range: `bytes=${part.start}-${part.end}` },
+              signal,
+              onProgress: ({ bytesWritten }) => {
+                part.written = bytesWritten;
+                report();
+              },
+            });
+            try {
+              await task.downloadAsync();
+              if (part.file.exists && part.file.size === part.end - part.start + 1) return;
+              lastError = new Error("A download part came back incomplete.");
+            } catch (error) {
+              if (signal.aborted) throw error;
+              lastError = error;
+            } finally {
+              task.release();
+            }
+            await delay(1000 * attempt, signal);
+          }
+          throw lastError || new Error("A download part failed.");
+        }),
+      );
+    } catch (error) {
+      if (signal.aborted) throw error;
+      // Parts keep failing on this host: use one normal connection instead.
+      return false;
+    }
     assertNotAborted(signal);
+    useDownloadsStore.getState().patchJob(jobId, { status: "saving", progress: 1 });
 
     // Join the parts in order.
     deleteQuietly(destFile);
@@ -532,6 +605,7 @@ async function downloadParallel(
             if (!bytes.byteLength) throw new Error("Could not read a download part.");
             out.writeBytes(bytes);
             left -= bytes.byteLength;
+            await yieldToUi();
           }
         } finally {
           input.close();
@@ -633,16 +707,25 @@ async function downloadHls(
         }
         const index = nextIndex++;
         const segmentFile = new File(tempDir, `seg_${index}`);
-        try {
-          await downloadToFile(
-            segments[index],
-            headers,
-            segmentFile,
-            jobId,
-            controller,
-          );
-        } catch (error) {
-          firstError = firstError || error;
+        let segmentError: any = null;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          try {
+            deleteQuietly(segmentFile);
+            await downloadToFile(segments[index], headers, segmentFile, jobId, controller);
+            segmentError = null;
+            break;
+          } catch (error) {
+            segmentError = error;
+            if (signal.aborted) break;
+            try {
+              await delay(800 * attempt, signal);
+            } catch {
+              break;
+            }
+          }
+        }
+        if (segmentError) {
+          firstError = firstError || segmentError;
           return;
         }
         appendChain = appendChain.then(async () => {
@@ -652,7 +735,7 @@ async function downloadHls(
           bytesReceived += bytes.byteLength;
           done += 1;
           deleteQuietly(segmentFile);
-          useDownloadsStore.getState().patchJob(jobId, {
+          progressPatch(jobId, {
             status: "merging",
             segmentsDone: done,
             segmentsTotal: segments.length,
@@ -797,7 +880,7 @@ async function downloadMergedMp4(
   let received = 0;
   const report = (n: number) => {
     received += n;
-    useDownloadsStore.getState().patchJob(jobId, {
+    progressPatch(jobId, {
       status: "downloading",
       bytesReceived: received,
       bytesTotal: grand,
@@ -823,7 +906,7 @@ async function downloadMergedMp4(
         a.source,
         { write: (bytes) => out.writeBytes(bytes) },
         (ratio) =>
-          useDownloadsStore.getState().patchJob(jobId, {
+          progressPatch(jobId, {
             status: "merging",
             progress: 0.9 + ratio * 0.1,
           }),
@@ -1047,7 +1130,7 @@ async function runJob(id: string) {
       }
 
       const onFileProgress = (bytesWritten: number, totalBytes: number) => {
-        useDownloadsStore.getState().patchJob(id, {
+        progressPatch(id, {
           status: "downloading",
           bytesReceived: bytesWritten,
           bytesTotal: totalBytes > 0 ? totalBytes : 0,
@@ -1058,7 +1141,7 @@ async function runJob(id: string) {
       // otherwise (or for a chosen folder) one normal download as before.
       const fast =
         job.storage !== "custom" &&
-        (await downloadParallel(url, headers, createdFile, controller, onFileProgress));
+        (await downloadParallel(url, headers, createdFile, id, controller, onFileProgress));
       if (!fast) {
         await downloadToFile(url, headers, createdFile, id, controller, onFileProgress);
       }

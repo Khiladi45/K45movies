@@ -37,7 +37,9 @@ assert.ok(box.includes('Keyboard.addListener("keyboardDidHide", finishTyping)'),
 
 // Screen: submit-only search over installed providers, history, focus hand-off.
 const screen = read("src/TV/provider/TvProviderSearchScreen.tsx");
-assert.ok(screen.includes("useSearch(query, installed)"), "searches installed providers");
+// One query per installed provider, preferred provider first, shown as they arrive.
+assert.ok(screen.includes("providersInPriorityOrder(installed, priority)") && screen.includes("useQueries("), "searches installed providers, preferred first");
+assert.ok(screen.includes("groupByProvider(data, ordered)"));
 assert.ok(/if \(value\.length > 2\) \{\s*setQuery\(value\);\s*addSearch\(value\);/.test(screen), "submit runs search + history");
 assert.ok(screen.includes("requestFocus(firstResultRef)"), "focus moves to the first result");
 assert.ok(screen.includes('title="Recent searches"') && screen.includes('title="Trending"'), "chips when empty");

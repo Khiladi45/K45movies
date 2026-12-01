@@ -91,7 +91,7 @@ import {
   QualityPreference,
 } from "@/lib/streams";
 import { HD_TARGET_HEIGHT } from "@/lib/streamRanking";
-import { autoFit, FILL_NO_BARS, fitTransform, HEIGHT_120 } from "@/lib/screenFit";
+import { autoFit, FILL_LESS, FILL_MORE, FILL_NO_BARS, fitTransform, HEIGHT_120 } from "@/lib/screenFit";
 
 const mmkv = createMMKV();
 import { orderEpisodes } from "@/lib/episodes";
@@ -128,11 +128,14 @@ const RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 const AUTO_ASPECT = "auto";
 const ASPECTS: { key: any; label: string }[] = [
   { key: AUTO_ASPECT, label: "Auto (fill or fit with black bars)" },
+  // Films with black bars inside the picture (Netflix / Hotstar rips):
+  { key: FILL_NO_BARS, label: "Fill screen (no black bars)" },
+  { key: FILL_LESS, label: "Fill screen − (less zoom)" },
+  { key: FILL_MORE, label: "Fill screen + (more zoom)" },
   { key: ResizeMode.CONTAIN, label: "Fit" },
   { key: ResizeMode.COVER, label: "Cover" },
   { key: ResizeMode.STRETCH, label: "Stretch" },
-  // No black bars: zoom (shape kept, edges cropped) or stretch the height.
-  { key: FILL_NO_BARS, label: "Fill screen (no black bars)" },
+  // No black bars by stretching the height only.
   { key: HEIGHT_120, label: "Height fill (no black bars)" },
   { key: ResizeMode.NONE, label: "100%" },
 ];
@@ -673,6 +676,17 @@ export default function PlayerOverlay() {
 
   const playerRef = useRef<any>(null);
   const autoRetriedRef = useRef(false);
+  // Quiet retries of the same server (mid-movie hiccups): up to 3, with
+  // back-off, resuming where the video was; the budget refills after a
+  // minute of good playback.
+  const retryCountRef = useRef(0);
+  const lastRetryAtRef = useRef(0);
+  const playedOnceRef = useRef(false);
+  useEffect(() => {
+    // A new video starts with a full retry budget.
+    retryCountRef.current = 0;
+    playedOnceRef.current = false;
+  }, [currentVideoUrl]);
   const hasRenderedRef = useRef(false);
   const handlePlaybackFailureRef = useRef<(event: any) => void>(() => {});
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1563,9 +1577,15 @@ export default function PlayerOverlay() {
       hasRenderedRef.current = true;
       setHasRendered(true);
     }
+    if (time > 0.2) playedOnceRef.current = true;
 
     const now = Date.now();
-    if (now - lastUiTick.current > 400) {
+    if (retryCountRef.current > 0 && now - lastRetryAtRef.current > 60000 && hasRenderedRef.current) {
+      retryCountRef.current = 0;
+      autoRetriedRef.current = false;
+    }
+    // TV: one UI update a second is plenty and keeps playback smooth.
+    if (now - lastUiTick.current > (IS_TV ? 900 : 400)) {
       lastUiTick.current = now;
       setCurrentTime(time);
       setBuffered(Number(data?.playableDuration) || 0);
@@ -1598,6 +1618,27 @@ export default function PlayerOverlay() {
     });
   };
 
+  /** Reloads the same server and continues from the current position. */
+  const silentRetry = (toast: string) => {
+    const resumeAt = currentTimeRef.current;
+    const attempt = retryCountRef.current;
+    retryCountRef.current = attempt + 1;
+    lastRetryAtRef.current = Date.now();
+    autoRetriedRef.current = true;
+    pendingSeekRef.current = resumeAt > 2 ? resumeAt : null;
+    hasRenderedRef.current = false;
+    setHasRendered(false);
+    setBuffering(true);
+    const wait = attempt === 0 ? 0 : Math.min(4000, 1000 * 2 ** (attempt - 1));
+    setTimeout(() => {
+      if (mountedRef.current) setLoadNonce((value) => value + 1);
+    }, wait);
+    wake(true);
+    showToast(toast);
+  };
+  /** One quiet retry before the video ever played; three once it has. */
+  const canSilentRetry = () => retryCountRef.current < (playedOnceRef.current ? 3 : 1);
+
   const handleError = (event: any) => {
     setBuffering(false);
     const message = String(
@@ -1610,6 +1651,12 @@ export default function PlayerOverlay() {
     // Watchdog: the stream loaded but is not sending video. Reloading the same
     // dead URL only wastes another timeout, so jump to the next server.
     if (event?.__k45Stall) {
+      // Mid-movie stall: the server usually works again on a fresh
+      // connection, so retry it at the same position before switching.
+      if (playedOnceRef.current && canSilentRetry()) {
+        silentRetry("Connection stalled — reconnecting…");
+        return;
+      }
       const positions = [
         ...normalizedStreams.map((_, index) => index).filter(
           (index) => index > streamIndex,
@@ -1628,14 +1675,8 @@ export default function PlayerOverlay() {
         void switchStream(nextIndex);
         return;
       }
-      if (!autoRetriedRef.current) {
-        autoRetriedRef.current = true;
-        hasRenderedRef.current = false;
-        setHasRendered(false);
-        setBuffering(true);
-        setLoadNonce((value) => value + 1);
-        wake(true);
-        showToast("Retrying this server…");
+      if (canSilentRetry()) {
+        silentRetry("Retrying this server…");
         return;
       }
       setFailedStreams((previous) => ({ ...previous, [streamIndex]: true }));
@@ -1665,6 +1706,7 @@ export default function PlayerOverlay() {
     if (
       codecFail &&
       (/EXCEEDS_CAPABILITIES|FORMAT_UNSUPPORTED/i.test(rawError) ||
+        IS_TV ||
         surfaceStreams[streamIndex])
     ) {
       const meta = usePlayerStore.getState().playerMeta;
@@ -1693,6 +1735,7 @@ export default function PlayerOverlay() {
     // server on SurfaceView, resuming from the current position.
     if (
       Platform.OS === "android" &&
+      !IS_TV &&
       !surfaceStreams[streamIndex] &&
       /DECODER_INIT_FAILED|DECODING_FAILED|DECODING_FORMAT/i.test(message)
     ) {
@@ -1721,14 +1764,8 @@ export default function PlayerOverlay() {
 
     // Stage 1: one silent retry, which covers transient decoder/network
     // failures without bothering the user.
-    if (!autoRetriedRef.current && !deterministic) {
-      autoRetriedRef.current = true;
-      hasRenderedRef.current = false;
-      setHasRendered(false);
-      setBuffering(true);
-      setLoadNonce((value) => value + 1);
-      wake(true);
-      showToast("Stream hiccup — retrying this server…");
+    if (canSilentRetry() && !deterministic) {
+      silentRetry("Stream hiccup — reconnecting where you were…");
       return;
     }
 
@@ -1809,6 +1846,7 @@ export default function PlayerOverlay() {
     setSwitching(true);
     setError(null);
     autoRetriedRef.current = false;
+    retryCountRef.current = 0;
     const position = currentTimeRef.current;
     const previousSubtitle = subtitleRef.current;
     try {
@@ -2105,6 +2143,7 @@ export default function PlayerOverlay() {
   const retryStream = () => {
     setError(null);
     autoRetriedRef.current = false;
+    retryCountRef.current = 0;
     hasRenderedRef.current = false;
     setHasRendered(false);
     pendingSeekRef.current = currentTimeRef.current;
@@ -2967,8 +3006,9 @@ const renderSeekButton = (side: "left" | "right") => {
       ...(Object.keys(headers).length > 0 ? { headers } : {}),
       ...(externalTracks.length > 0 ? { textTracks: externalTracks } : {}),
       bufferConfig: {
-        minBufferMs: 8000,
-        maxBufferMs: 20000,
+        // Up to 2 minutes ahead (memory-aware strategy keeps low-RAM TVs safe).
+        minBufferMs: 30000,
+        maxBufferMs: 120000,
         bufferForPlaybackMs: 1500,
         bufferForPlaybackAfterRebufferMs: 3000,
       },
@@ -3052,10 +3092,20 @@ const renderSeekButton = (side: "left" | "right") => {
                   { translateX: zoomTranslate.x },
                   { translateY: zoomTranslate.y },
                   { scale: zoomScale },
-                  { scaleX: expanded ? fillScale.scaleX : 1 },
-                  { scaleY: expanded ? fillScale.scaleY : 1 },
                 ],
               },
+              // "No black bars": the video box is made bigger than the screen
+              // (centred); layout, not a transform, so SurfaceView obeys too.
+              expanded && (fillScale.scaleX !== 1 || fillScale.scaleY !== 1)
+                ? {
+                    width: screenWidth * fillScale.scaleX,
+                    height: screenHeight * fillScale.scaleY,
+                    left: -(screenWidth * (fillScale.scaleX - 1)) / 2,
+                    top: -(screenHeight * (fillScale.scaleY - 1)) / 2,
+                    right: undefined,
+                    bottom: undefined,
+                  }
+                : null,
             ]}
           >
             <Video
@@ -3067,7 +3117,9 @@ const renderSeekButton = (side: "left" | "right") => {
               // cannot start (see handleError).
               viewType={
                 Platform.OS === "android"
-                  ? surfaceStreams[streamIndex]
+                  ? // TV: SurfaceView (cheaper, smoother on TV chips); the
+                    // screen-fit zoom is done by layout so it still works.
+                    IS_TV || surfaceStreams[streamIndex]
                     ? ViewType.SURFACE
                     : ViewType.TEXTURE
                   : undefined
@@ -3119,7 +3171,7 @@ const renderSeekButton = (side: "left" | "right") => {
             onPictureInPictureStatusChanged={(event: any) =>
               setInPip(!!event?.isActive)
             }
-            progressUpdateInterval={400}
+            progressUpdateInterval={IS_TV ? 1000 : 400}
             onError={handleError}
             onEnd={() => {
               setEnded(true);

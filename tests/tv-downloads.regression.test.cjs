@@ -99,9 +99,36 @@ for (const f of fs.readdirSync(path.join(root, "src/TV/youtube"))) {
 }
 
 // Fast downloads: parallel byte ranges with a verified fallback to one connection.
-assert.ok(manager.includes("const PARALLEL_PARTS = 6;") && manager.includes("const HLS_CONCURRENCY = 12;"));
+assert.ok(manager.includes("const PARALLEL_PARTS = 8;") && manager.includes("const HLS_CONCURRENCY = 12;"));
+// Size from a 1-byte Range GET (no HEAD needed), aborted once headers arrive.
+assert.ok(manager.includes('{ ...headers, Range: "bytes=0-0" }') && manager.includes("if (xhr.readyState < 2) return;"));
+assert.ok(!manager.includes('method: "HEAD"'), "HEAD no longer required");
+// Parts retry, then fall back to one connection instead of failing.
+assert.ok(manager.includes("attempt <= PART_ATTEMPTS") && manager.includes("// Parts keep failing on this host: use one normal connection instead.\n      return false;"));
+// Progress throttled (store saves + UI updates).
+assert.ok(manager.includes("const PROGRESS_EVERY_MS = 350;") && (manager.match(/progressPatch\(/g) || []).length >= 4);
+assert.ok(store.includes("const SAVE_EVERY_MS = 1000;"));
+// The TMDB link survives an app restart.
+assert.ok(store.includes("...(job.tmdb ? { tmdb: job.tmdb } : {}),"));
+// Play while downloading: same source online, toast, download continues.
+assert.ok(tv.includes("export function toastStreamingWhileDownloading"));
+assert.ok((detail.match(/sources\.options\.find\(\(o\) => o\.link === dl\.downloadingLink\)/g) || []).length === 2);
 assert.ok(manager.includes('Range: "bytes=0-1023"') && manager.includes("probe.size !== 1024"), "ranges verified before splitting");
 assert.ok(/if \(!fast\) \{\s*await downloadToFile\(/.test(manager), "falls back to one download");
 assert.ok(manager.includes('job.storage !== "custom" &&'), "chosen folders keep the old path");
+
+// Preferred provider: rows closest to 1080p first (fast start), others after.
+const rk = require(path.join(root, "src", "lib", "streamRanking.ts"));
+assert.deepStrictEqual(
+  rk.prioritizeProviderRows(
+    [{ providerId: "a", height: 1080 }, { providerId: "p", height: 2160 }, { providerId: "p", height: 1080 }, { providerId: "p", height: 720 }],
+    "p",
+  ).map((r) => `${r.providerId}${r.height}`),
+  ["p1080", "p720", "p2160", "a1080"],
+);
+assert.deepStrictEqual(rk.providersInPriorityOrder(["a", "b", "p"], "p"), ["p", "a", "b"]);
+const layoutStore = read("src/store/useLayoutStore.ts");
+assert.ok(layoutStore.includes("return Object.values(priorityProviders || {}).find(Boolean) || null;"), "favourite counts without a language");
+assert.ok(detail.includes("const PRIORITY_WAIT_MS = 8000;"), "Play waits for the preferred provider");
 
 console.log("tv-downloads regression: OK");

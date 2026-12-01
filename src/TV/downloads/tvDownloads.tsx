@@ -3,6 +3,7 @@
 // (playDownloadedJob). Files always go to app storage on TV, so the phone's
 // folder-picker dialog never shows up with a remote.
 import React, { useMemo, useState } from "react";
+import { ToastAndroid } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import {
   cancelDownload,
@@ -22,6 +23,7 @@ import {
   downloadButtonState,
   downloadTitle,
   findTmdbJob,
+  isActiveStatus,
   type TmdbRef,
 } from "./tvDownloadMatch";
 
@@ -58,6 +60,20 @@ export async function startTvDownload(
   // A job retried from an older attempt keeps its link: make sure it is tied to this title.
   if (result.ok) useDownloadsStore.getState().patchJob(option.link, { tmdb: ref });
   return result;
+}
+
+/**
+ * Play pressed while this title is still downloading: it plays online (same
+ * source) and the download keeps going in the background to 100%. A partly
+ * downloaded file is not played: parallel parts are only joined at the end
+ * and many MP4s keep their index at the end of the file.
+ */
+export function toastStreamingWhileDownloading(job: DownloadJob | null | undefined) {
+  if (!job || !isActiveStatus(job.status)) return;
+  const pct = Math.round(Math.min(1, Math.max(0, job.progress || 0)) * 100);
+  try {
+    ToastAndroid.show(`Playing online — download ${pct}% continues in the background`, ToastAndroid.LONG);
+  } catch {}
 }
 
 /** Plays a finished download from the file; false (with a message) if it is gone. */
@@ -226,5 +242,19 @@ export function useTvTitleDownload({
     </>
   );
 
-  return { job, offline, button, onPressDownload, playOffline, dialogs, message };
+  /** The provider link being downloaded right now (to stream that same source). */
+  const downloadingLink = job && isActiveStatus(job.status) ? job.link : null;
+  const noteStreamingWhileDownloading = () => toastStreamingWhileDownloading(job);
+
+  return {
+    job,
+    offline,
+    button,
+    onPressDownload,
+    playOffline,
+    dialogs,
+    message,
+    downloadingLink,
+    noteStreamingWhileDownloading,
+  };
 }

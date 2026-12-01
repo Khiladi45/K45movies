@@ -20,8 +20,12 @@ export function autoFit(
 /** Screen-fit mode that stretches only the height. */
 export const HEIGHT_120 = "height120";
 
-/** Zoom (uniform) or fill (stretched) the picture so no black bars show. */
+/** Zoom (uniform) the picture so no black bars show; − / + are other zoom steps. */
 export const FILL_NO_BARS = "fillNoBars";
+export const FILL_LESS = "fillLess";
+export const FILL_MORE = "fillMore";
+/** Zoom of each Fill step for a 16:9 file with bars inside the picture. */
+export const FILL_ZOOM: Record<string, number> = { fillLess: 1.2, fillNoBars: 1.34, fillMore: 1.5 };
 
 /**
  * Many files are 16:9 with a 2.39:1 film letterboxed inside (the black bars
@@ -48,13 +52,14 @@ export function fitTransform(
   videoAspect: number | null | undefined,
   screenAspect: number,
 ): FitTransform | null {
-  if (aspectKey !== FILL_NO_BARS && aspectKey !== HEIGHT_120) return null;
+  const fillZoom = typeof aspectKey === "string" ? FILL_ZOOM[aspectKey] : undefined;
+  if (!fillZoom && aspectKey !== HEIGHT_120) return null;
   const known = !!videoAspect && videoAspect > 0 && screenAspect > 0;
   const wide = known && (videoAspect as number) > screenAspect * (1 + WIDE_TOLERANCE);
   const narrow = known && (videoAspect as number) < screenAspect * (1 - WIDE_TOLERANCE);
-  if (aspectKey === FILL_NO_BARS) {
+  if (fillZoom) {
     if (wide || narrow) return { resize: "cover", scaleX: 1, scaleY: 1 };
-    return { resize: "contain", scaleX: BAKED_BARS_ZOOM, scaleY: BAKED_BARS_ZOOM };
+    return { resize: "contain", scaleX: fillZoom, scaleY: fillZoom };
   }
   if (wide) {
     const stretch = Math.min(MAX_HEIGHT_STRETCH, (videoAspect as number) / screenAspect);

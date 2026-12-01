@@ -3,7 +3,10 @@
 // same trending terms. Results are one row per provider.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSearch } from "@/hooks/useSearch";
+import { useQueries } from "@tanstack/react-query";
+import { providerApi } from "@/lib/providerApi";
+import { providersInPriorityOrder } from "@/lib/streamRanking";
+import { usePriorityProvider } from "@/store/useLayoutStore";
 import { useProviderStore } from "@/store/useProviderStore";
 import { useSearchHistoryStore } from "@/store/useSearchHistoryStore";
 import { useInstalledProviderNames } from "@/components/PriorityProviderPicker";
@@ -58,8 +61,27 @@ export default function TvProviderSearchScreen() {
   const boxRef = useRef<View | null>(null);
   const firstResultRef = useRef<View | null>(null);
 
-  const { data, isFetching, isError } = useSearch(query, installed);
-  const groups = useMemo(() => groupByProvider(data, installed), [data, installed]);
+  // One search per provider, shown as each answers; the preferred provider
+  // is asked first and its row always comes first.
+  const priority = usePriorityProvider();
+  const ordered = useMemo(() => providersInPriorityOrder(installed, priority), [installed, priority]);
+  const searches = useQueries({
+    queries: ordered.map((id) => ({
+      queryKey: ["search", query, [id]],
+      queryFn: () => providerApi.search(query, [id]),
+      enabled: query.trim().length > 2,
+      staleTime: 1000 * 60 * 5,
+    })),
+  });
+  const data = searches.flatMap((r) => (Array.isArray(r.data) ? r.data : []));
+  const isFetching = searches.some((r) => r.isFetching);
+  const isError = searches.length > 0 && searches.every((r) => r.isError);
+  const dataKey = searches.map((r) => r.dataUpdatedAt).join(",");
+  const groups = useMemo(
+    () => groupByProvider(data, ordered),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dataKey, ordered],
+  );
   const nameOf = (id: string) => providers.find((p) => p.id === id)?.name || id;
 
   // Search runs on submit (like the phone), not on every letter.
@@ -81,7 +103,8 @@ export default function TvProviderSearchScreen() {
 
   // After a search: focus the first result (or back to the box).
   useEffect(() => {
-    if (!focusResults || isFetching) return;
+    // Focus as soon as the first results are in (others keep arriving).
+    if (!focusResults || (isFetching && groups.length === 0)) return;
     const timer = setTimeout(() => {
       setFocusResults(false);
       if (!(groups.length > 0 && requestFocus(firstResultRef))) requestFocus(boxRef);

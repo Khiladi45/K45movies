@@ -96,9 +96,20 @@ export const getPreferredLanguage = (): string | null => {
   return code && code !== NO_LANGUAGE ? code : null;
 };
 
-/** Provider to search and list first for a language, if the user chose one. */
+/**
+ * Provider to search and list first: the one chosen for the preferred
+ * language; if none is set for it (or no language is chosen), the provider
+ * picked for any language, so a chosen favourite always counts.
+ */
 export const priorityProviderFor = (
   priorityProviders: Record<string, string>,
   language: string | null | undefined,
-): string | null =>
-  language && language !== NO_LANGUAGE ? priorityProviders[language] || null : null;
+): string | null => {
+  const forLanguage = language && language !== NO_LANGUAGE ? priorityProviders[language] : undefined;
+  if (forLanguage) return forLanguage;
+  return Object.values(priorityProviders || {}).find(Boolean) || null;
+};
+
+/** The priority provider id right now (null if none chosen). */
+export const usePriorityProvider = (): string | null =>
+  useLayoutStore((s) => priorityProviderFor(s.priorityProviders, s.preferredLanguage));

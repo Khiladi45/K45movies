@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { usePriorityProvider } from "../store/useLayoutStore";
 import {
   View,
   TextInput,
@@ -102,7 +103,12 @@ export default function GlobalSearch({ navigation }: any) {
     }, {});
   }, [results]);
 
-  const sectionKeys = Object.keys(groupedResults);
+  // The preferred provider's results come first, then installed order.
+  const priority = usePriorityProvider();
+  const sectionKeys = React.useMemo(() => {
+    const keys = Object.keys(groupedResults);
+    return priority && keys.includes(priority) ? [priority, ...keys.filter((k) => k !== priority)] : keys;
+  }, [groupedResults, priority]);
 
   return (
     <SafeAreaView
