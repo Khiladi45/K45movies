@@ -37,6 +37,7 @@ import { PosterRow } from "../components/PosterRow";
 import { useOpenTvTitle } from "./TvHomeScreen";
 import { TV } from "../theme";
 import { useRestoreTvFocus } from "../useRestoreTvFocus";
+import { printTag } from "@/lib/printTag";
 import { usePriorityProvider } from "@/store/useLayoutStore";
 import { useDownloadsStore } from "@/store/useDownloadsStore";
 import { useTvTitleDownload } from "../downloads/tvDownloads";
@@ -91,6 +92,7 @@ const TvSourceRow = memo(function TvSourceRow({
             providerName,
             option.height ? `${option.height}p` : "",
             option.sizeText || "",
+            printTag(option.matchTitle) || printTag(option.label) || "",
             langs.length ? langs.join(", ") : option.multiAudio ? "Multi audio" : "",
           ]
             .filter(Boolean)
@@ -217,6 +219,7 @@ function Header({
               title: details.title,
               poster: details.poster,
               year: details.year,
+              rating: details.rating,
             })
           }
           accessibilityLabel="My List"

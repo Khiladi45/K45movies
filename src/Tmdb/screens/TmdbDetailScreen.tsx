@@ -61,6 +61,7 @@ function useDetailActions(details: TmdbDetails) {
         title: details.title,
         poster: details.poster,
         year: details.year,
+        rating: details.rating,
       }),
     share: () =>
       Share.share({

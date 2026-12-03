@@ -1,4 +1,7 @@
 import React from "react";
+import { InlineBadges } from "@/components/PosterBadges";
+import { printTag } from "@/lib/printTag";
+import { usePostRating } from "@/hooks/usePostRating";
 import { StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -44,9 +47,20 @@ export default function ProviderHero({
               {post.title}
             </Text>
             {post.catalogTitle ? <Text style={styles.meta}>{post.catalogTitle}</Text> : null}
+            <HeroBadges title={post.title} />
           </>
         ) : null}
       </View>
+    </View>
+  );
+}
+
+/** Print + ★ under the hero title. */
+function HeroBadges({ title }: { title: string }) {
+  const rating = usePostRating(title);
+  return (
+    <View style={{ marginTop: 6 }}>
+      <InlineBadges tag={printTag(title)} rating={rating} />
     </View>
   );
 }

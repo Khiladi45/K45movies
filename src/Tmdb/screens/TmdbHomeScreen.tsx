@@ -115,6 +115,7 @@ function Hero() {
                       title: item.title,
                       poster: item.poster,
                       year: item.year,
+                      rating: item.rating,
                     })
                   }
                   hitSlop={8}

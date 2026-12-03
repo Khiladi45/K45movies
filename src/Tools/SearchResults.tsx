@@ -1,3 +1,4 @@
+import { PostBadges } from "@/components/PosterBadges";
 import React, { useEffect, useRef } from "react";
 import {
   View,
@@ -127,6 +128,7 @@ export default function SearchResults({ route, navigation }: any) {
             >
               <View style={styles.posterBox}>
                 <Image source={{ uri: item.image }} style={styles.poster} />
+                <PostBadges title={item.title} />
               </View>
               <Text style={styles.cardTitle} numberOfLines={2}>
                 {item.title}

@@ -1,3 +1,4 @@
+import { PostBadges } from "@/components/PosterBadges";
 import React, { useState } from "react";
 import {
   View,
@@ -311,6 +312,7 @@ export default function Watchlist({ navigation }: any) {
               >
                 <View style={styles.posterContainer}>
                   <Image source={{ uri: item.image }} style={styles.poster} />
+                  <PostBadges title={item.title} />
 
                   {/* Delete button overlay */}
                   <TouchableOpacity

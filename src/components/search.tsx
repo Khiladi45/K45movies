@@ -1,3 +1,4 @@
+import { PostBadges } from "@/components/PosterBadges";
 import React, { useState, useEffect, useRef } from "react";
 import { usePriorityProvider } from "../store/useLayoutStore";
 import {
@@ -366,6 +367,7 @@ export default function GlobalSearch({ navigation }: any) {
                         source={{ uri: item.image }}
                         style={styles.poster}
                       />
+                      <PostBadges title={item.title} />
                     </View>
                     <Text
                       style={[styles.cardTitle, { color: "#fff" }]}

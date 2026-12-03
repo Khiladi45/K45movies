@@ -1,3 +1,4 @@
+import { PostBadges } from "@/components/PosterBadges";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -158,6 +159,7 @@ export default function CategoryScreen({ route, navigation }: any) {
         ) : (
           <Ionicons name="film-outline" size={26} color="#444" />
         )}
+        <PostBadges title={item.title} />
       </View>
       <Text style={styles.cardTitle} numberOfLines={2}>
         {item.title || "Untitled"}

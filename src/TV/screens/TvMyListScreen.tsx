@@ -20,7 +20,7 @@ export default function TvMyListScreen() {
         poster: entry.poster,
         backdrop: null,
         year: entry.year || "",
-        rating: 0,
+        rating: entry.rating || 0,
         originalLanguage: "",
       })),
     [saved],

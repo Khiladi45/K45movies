@@ -1,3 +1,6 @@
+import { InlineBadges, PostBadges } from "@/components/PosterBadges";
+import { printTag, yearOf } from "@/lib/printTag";
+import { usePostRating } from "@/hooks/usePostRating";
 import React, {
   useState,
   useRef,
@@ -383,13 +386,7 @@ const HotstarCarousel = memo(function HotstarCarousel({
                       {item.title}
                     </Text>
 
-                    <View style={styles.metadataRow}>
-                      <Text style={styles.metadataText}>2024</Text>
-                      <Text style={styles.metadataDot}>•</Text>
-                      <Text style={styles.metadataText}>HD</Text>
-                      <Text style={styles.metadataDot}>•</Text>
-                      <Text style={styles.metadataText}>Action</Text>
-                    </View>
+                    <CarouselMeta title={item.title} />
                   </View>
 
                   <View style={styles.rightButtonsColumn}>
@@ -545,17 +542,20 @@ const CategorySection = memo(function CategorySection({
               })
             }
           >
-            <Image
-              source={{ uri: item.image }}
-              style={{
-                width: 128,
-                height: 192,
-                borderRadius: 10,
-                backgroundColor: "#111",
-              }}
-              contentFit="cover"
-              transition={200}
-            />
+            <View>
+              <Image
+                source={{ uri: item.image }}
+                style={{
+                  width: 128,
+                  height: 192,
+                  borderRadius: 10,
+                  backgroundColor: "#111",
+                }}
+                contentFit="cover"
+                transition={200}
+              />
+              <PostBadges title={item.title} />
+            </View>
             <Text className="text-white text-sm mt-2" numberOfLines={2}>
               {item.title}
             </Text>
@@ -648,6 +648,7 @@ const styles = StyleSheet.create({
   metadataRow: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 8,
   },
   metadataText: {
     color: "rgba(255,255,255,0.85)",
@@ -706,3 +707,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 });
+
+/** Carousel line under the title: real year, print and ★ (was hardcoded). */
+function CarouselMeta({ title }: { title: string }) {
+  const rating = usePostRating(title);
+  const year = yearOf(title);
+  return (
+    <View style={styles.metadataRow}>
+      {year ? <Text style={styles.metadataText}>{year}</Text> : null}
+      <InlineBadges tag={printTag(title)} rating={rating} />
+    </View>
+  );
+}

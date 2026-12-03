@@ -1,3 +1,4 @@
+import { printTag } from "@/lib/printTag";
 import React, { useEffect, useRef } from "react";
 import {
   Animated,
@@ -434,6 +435,7 @@ export function SourcesPanel({
                     </Text>
                     <Text style={styles.sourceMeta} numberOfLines={1}>
                       {[
+                        printTag(option.matchTitle) || printTag(option.label),
                         option.sizeText,
                         option.multiAudio ? "Multi audio" : "",
                         dead ? "Failed" : "",

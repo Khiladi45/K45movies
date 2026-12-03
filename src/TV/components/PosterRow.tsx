@@ -6,6 +6,7 @@ import { tmdbImage, type TmdbItem } from "@/lib/tmdbApi";
 import Focusable from "./Focusable";
 import { useTvFocusStore } from "../focusStore";
 import { TV } from "../theme";
+import { RatingBadge } from "@/components/PosterBadges";
 
 type PosterCardProps = {
   item: TmdbItem;
@@ -41,6 +42,7 @@ export const PosterCard = memo(
           </Text>
         </View>
       )}
+      <RatingBadge rating={item.rating} />
     </Focusable>
   );
   }),

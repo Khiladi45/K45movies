@@ -1,3 +1,4 @@
+import { printTag } from "@/lib/printTag";
 import React, { memo, useCallback, useRef } from "react";
 import {
   ActivityIndicator,
@@ -69,7 +70,9 @@ const SourceRow = memo(function SourceRow({
 }) {
   const onPress = () => onPlay(option);
   const { primaryColor } = useThemeStore();
-  const meta = [providerName, option.sizeText].filter(Boolean).join(" · ");
+  const meta = [providerName, printTag(option.matchTitle) || printTag(option.label), option.sizeText]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <TouchableOpacity
       activeOpacity={0.75}

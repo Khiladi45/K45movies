@@ -25,6 +25,8 @@ export type TmdbWatchlistItem = {
   // TMDB poster path (not a full URL), so image size is chosen at render time.
   poster: string | null;
   year?: string;
+  /** TMDB ★ rating when saved (older entries have none). */
+  rating?: number;
   addedAt: number;
 };
 

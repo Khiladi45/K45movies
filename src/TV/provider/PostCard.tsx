@@ -4,6 +4,9 @@ import { Image } from "expo-image";
 import Focusable from "../components/Focusable";
 import { TV } from "../theme";
 import { usePostFocusStore } from "./postFocusStore";
+import { PrintBadge, RatingBadge } from "@/components/PosterBadges";
+import { printTag } from "@/lib/printTag";
+import { usePostRating } from "@/hooks/usePostRating";
 import type { ProviderPost } from "./posts";
 
 type Props = {
@@ -24,6 +27,7 @@ export const PostCard = memo(
     { post, onPress, catalogTitle, reportFocus = true, onFocus, onLongPress, hasTVPreferredFocus },
     ref,
   ) {
+    const rating = usePostRating(post.title);
     return (
       <Focusable
         ref={ref}
@@ -53,6 +57,8 @@ export const PostCard = memo(
             </Text>
           </View>
         )}
+        <PrintBadge tag={printTag(post.title)} />
+        <RatingBadge rating={rating} />
       </Focusable>
     );
   }),
