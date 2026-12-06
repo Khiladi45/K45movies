@@ -1,0 +1,90 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { GET, POST } from "../../src/app/api/local-videos/route";
+import type { LocalVideoInfo } from "../../src/lib/local-video-types";
+import { mediaTool } from "../../src/server/local-video-tools";
+
+test("real local media operations and rejected requests", async () => {
+  const work = await mkdtemp(join(tmpdir(), "k45-local-video-test-"));
+  process.env.K45_LOCAL_CONFIG_FILE = join(work, "config.json");
+  assert.equal((await GET(new Request("http://127.0.0.1:3200/api/local-videos"))).status, 403);
+  process.env.K45_LOCAL_VIDEOS = "1";
+  const require = createRequire(import.meta.url);
+  const ffmpeg = require("ffmpeg-static");
+  const ffprobe = require("ffprobe-static").path;
+  const root = join(work, "movies");
+  await mkdir(root);
+  const request = (op: string, extra: Record<string, string> = {}) => new Request("http://127.0.0.1:3200/api/local-videos?" + new URLSearchParams({ op, ...extra }));
+  try {
+    await writeFile(join(root, "Movie.en.srt"), "1\n00:00:01,000 --> 00:00:05,000\nLocal subtitle test\n");
+    execFileSync(ffmpeg, ["-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=24", "-f", "lavfi", "-i", "sine=frequency=440",
+      "-f", "lavfi", "-i", "sine=frequency=660", "-i", join(root, "Movie.en.srt"), "-t", "20", "-map", "0:v", "-map", "1:a", "-map", "2:a", "-map", "3:s",
+      "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-c:a:1", "eac3", "-c:s", "srt",
+      "-metadata:s:a:0", "language=eng", "-metadata:s:a:1", "language=tam", "-metadata:s:s:0", "language=eng", join(root, "Movie.MKV")]);
+    execFileSync(ffmpeg, ["-v", "error", "-i", join(root, "Movie.MKV"), "-map", "0:v", "-map", "0:a:0", "-c", "copy", "-movflags", "+faststart", join(root, "Direct.mp4")]);
+    const form = new Request("http://127.0.0.1:3200/api/local-videos?op=folder", { method: "POST", headers: { origin: "http://127.0.0.1:3200" }, body: JSON.stringify({ folder: root }) });
+    const response = await POST(form);
+    assert.equal(response.status, 200);
+    const library = await response.json();
+    assert.equal(library.files.length, 2);
+    const id = library.files.find((entry: { name: string }) => entry.name === "Movie.MKV").id;
+    const directId = library.files.find((entry: { name: string }) => entry.name === "Direct.mp4").id;
+    const info: LocalVideoInfo = await (await GET(request("inspect", { id }))).json();
+    assert.equal(info.audio.length, 2);
+    assert.equal(info.audio[1].codec, "eac3");
+    assert.equal(info.subtitles.length, 1);
+    assert.equal(info.externalSubtitles.length, 1);
+    assert.equal(info.direct, false);
+    assert.equal((await (await GET(request("inspect", { id: directId }))).json()).direct, true);
+    const seek = await GET(new Request(request("media", { id: directId }).url, { headers: { Range: "bytes=100-199" } }));
+    assert.equal(seek.status, 206);
+    assert.equal((await seek.arrayBuffer()).byteLength, 100);
+    assert.equal(seek.headers.get("accept-ranges"), "bytes");
+    assert.equal((await GET(new Request(request("media", { id: directId }).url, { headers: { Range: "bytes=99999999999-" } }))).status, 416);
+    const head = await GET(new Request(request("media", { id: directId }).url, { method: "HEAD" }));
+    assert.equal(head.headers.get("content-length"), String((await readFile(join(root, "Direct.mp4"))).length));
+    assert.equal((await head.arrayBuffer()).byteLength, 0);
+    const subtitle = await GET(request("subtitle", { id, track: String(info.subtitles[0].index) }));
+    assert.match(await subtitle.text(), /WEBVTT[\s\S]*Local subtitle test/);
+    const sidecar = await GET(request("subtitle", { id: info.externalSubtitles[0].id }));
+    assert.match(await sidecar.text(), /Local subtitle test/);
+    const playlist = await GET(request("compatible", { id, audio: String(info.audio[1].index) }));
+    assert.match(await playlist.text(), /#EXT-X-ENDLIST/);
+    const started = performance.now();
+    const segmentResponse = await GET(request("compatible", { id, audio: String(info.audio[1].index), segment: "2" }));
+    assert.equal(segmentResponse.status, 200, await segmentResponse.clone().text());
+    const segment = Buffer.from(await segmentResponse.arrayBuffer());
+    const segmentPath = join(work, "seek.ts");
+    await writeFile(segmentPath, segment);
+    const probe = JSON.parse(execFileSync(ffprobe, ["-v", "error", "-show_streams", "-show_format", "-of", "json", segmentPath], { encoding: "utf8" }));
+    assert.ok(probe.streams.some((stream: { codec_name: string }) => stream.codec_name === "h264"));
+    assert.ok(probe.streams.some((stream: { codec_name: string }) => stream.codec_name === "aac"));
+    assert.ok(Math.abs(Number(probe.format.start_time) - 12) < 0.15);
+    console.log(`Distant local seek segment generated in ${Math.round(performance.now() - started)} ms`);
+    const cached = await GET(request("compatible", { id, audio: String(info.audio[1].index), segment: "2" }));
+    assert.deepEqual(Buffer.from(await cached.arrayBuffer()), segment);
+    for (const hostile of [new Request("http://evil.example/api/local-videos"), new Request("http://localhost/api/local-videos", { headers: { origin: "https://evil.example" } })]) assert.equal((await GET(hostile)).status, 403);
+    assert.equal((await GET(request("inspect", { id: id + "x" }))).status, 403);
+    assert.equal((await GET(request("compatible", { id, audio: "9999" }))).status, 400);
+    assert.equal((await GET(request("compatible", { id, segment: "99999" }))).status, 416);
+    assert.equal((await GET(request("subtitle", { id, track: "9999" }))).status, 415);
+    const controller = new AbortController();
+    controller.abort();
+    const stopped = await GET(new Request(request("compatible", { id, segment: "1" }).url, { signal: controller.signal }));
+    assert.equal(stopped.status, 499);
+    const inFlight = new AbortController();
+    const cancellation = setTimeout(() => inFlight.abort(), 100);
+    await assert.rejects(mediaTool("convert", ["-v", "error", "-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=24", "-c:v", "libx264", "-f", "mpegts", "pipe:1"], inFlight.signal), /cancelled/);
+    clearTimeout(cancellation);
+    assert.ok((await mediaTool("probe", ["-v", "error", "-show_format", "-of", "json", join(root, "Direct.mp4")], new AbortController().signal)).length > 0);
+  } finally {
+    delete process.env.K45_LOCAL_CONFIG_FILE;
+    delete process.env.K45_LOCAL_VIDEOS;
+    await rm(work, { recursive: true, force: true });
+  }
+});
