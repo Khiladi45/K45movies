@@ -17,6 +17,11 @@ export async function checkSource(source: Source, signal: AbortSignal) {
 export async function resumePlayback(entry: Progress, signal: AbortSignal) {
   if (!entry.playback) return false;
   const item = entry.playback.item;
+  if (item.provider === "local") {
+    const { openLocalVideo } = await import("./local-videos");
+    await openLocalVideo(item.ref, signal);
+    return true;
+  }
   const sources = await playbackSources(item, signal, entry.playback.preferredLanguage);
   if (!sources.length || signal.aborted) return false;
   const index = sources.findIndex(({ server, quality }) => server === entry.source?.server && quality === entry.source?.quality);

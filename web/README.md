@@ -9,6 +9,8 @@ npm ci
 npm run dev
 ```
 
+For movies stored on your computer, open Local Videos in the sidebar and enter your movie folder's full path. The existing player lists local audio and subtitle tracks and supports direct playback or local FFmpeg compatibility conversion. Restart the server after updating. See [local playback setup and format limits](docs/LOCAL_VIDEOS.md).
+
 Copy `.env.example` to `.env.local` and set `TMDB_API_KEY` to a TMDB API key or read access token to enable Movie Based. The browser uses same-origin handlers for both catalogs.
 
 - The vendored Android registry and bundles supply the default provider code. `K45MOVIES_API_BASE_URL` configures the trusted API manifest and fallback bundles. `K45_PROVIDER_SOURCE=api` selects the API-only comparison mode. Treat both bundle sources as trusted application code. The VM adapts the provider runtime.

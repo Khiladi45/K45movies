@@ -1,0 +1,64 @@
+{
+  "browser": "158.0.8127.38",
+  "fixture": "36-second synthetic 1080p H.264 + AAC/E-AC-3 MKV, MP4 remux, and 8-second HEVC MKV",
+  "results": [
+    {
+      "width": 1440,
+      "directStartupMs": 857,
+      "directSeekMs": 308,
+      "directFrames": {
+        "total": 117,
+        "dropped": 0
+      },
+      "mkvStartupMs": 2112,
+      "audioSwitchMs": 2052,
+      "mkvSeekMs": 2779,
+      "mkv1080Frames": {
+        "total": 111,
+        "dropped": 0
+      },
+      "mkv720Frames": {
+        "total": 113,
+        "dropped": 0
+      },
+      "libraryAxe": [],
+      "playerAxe": [],
+      "embeddedSubtitles": true,
+      "externalSubtitles": true,
+      "eac3AudioSwitch": true,
+      "hevcCompatibility": true,
+      "resolutionSwitch": true,
+      "resume": true,
+      "retryAfterFailure": true
+    },
+    {
+      "width": 390,
+      "directStartupMs": 643,
+      "directSeekMs": 343,
+      "directFrames": {
+        "total": 109,
+        "dropped": 0
+      },
+      "mkvStartupMs": 437,
+      "audioSwitchMs": 134,
+      "mkvSeekMs": 33,
+      "mkv1080Frames": {
+        "total": 111,
+        "dropped": 0
+      },
+      "mkv720Frames": {
+        "total": 113,
+        "dropped": 0
+      },
+      "libraryAxe": [],
+      "playerAxe": [],
+      "embeddedSubtitles": true,
+      "externalSubtitles": true,
+      "eac3AudioSwitch": true,
+      "hevcCompatibility": true,
+      "resolutionSwitch": true,
+      "resume": true,
+      "retryAfterFailure": true
+    }
+  ]
+}

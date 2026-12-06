@@ -15,13 +15,14 @@ import { parseCues } from "@/lib/video-cues";
 import { CaptionSettings, textStyle } from "./player-caption-settings";
 import { formatTime, SeekControl } from "./seek-control";
 import { SourceAttempts } from "./source-attempts";
+import { localSources } from "@/lib/local-videos";
 
 type Session = NonNullable<ReturnType<typeof usePlayback.getState>["session"]>;
 type Cue = ReturnType<typeof parseCues>[number];
-type Panel = "episodes" | "settings" | "quality" | "servers" | "audio" | "framing" | null;
+type Panel = "episodes" | "settings" | "quality" | "servers" | "audio" | "framing" | "subtitles" | null;
 const savedTimestamp = Date.now;
 const paintClock = performance.now.bind(performance);
-const panelNames = { episodes: "Episodes", settings: "Playback settings", quality: "Quality", servers: "Servers", audio: "Audio tracks", framing: "Framing and zoom" };
+const panelNames = { episodes: "Episodes", settings: "Playback settings", quality: "Quality", servers: "Servers", audio: "Audio tracks", framing: "Framing and zoom", subtitles: "Subtitles" };
 const framingOptions = [
   { value: "fit", label: "Fit screen" }, { value: "fill", label: "Fill screen" },
   { value: "crop", label: "Crop to 16:9" }, { value: "actual", label: "Actual size (100%)" },
@@ -68,6 +69,7 @@ export function BrowserPlayer({ session }: { session: Session }) {
   const [quality, setQuality] = useState(-1);
   const [audio, setAudio] = useState(-1);
   const [captions, setCaptions] = useState("off");
+  const [uploadedSubtitle, setUploadedSubtitle] = useState<{ url: string; label: string; language: string } | null>(null);
   const [cueList, setCueList] = useState<Cue[]>([]);
   const [theater, setTheater] = useState(false);
   const pinch = useRef<{ distance: number; scale: number }>(null);
@@ -84,7 +86,8 @@ export function BrowserPlayer({ session }: { session: Session }) {
   const source = sources[i] ?? sources[0];
   const next = target.item.series ? findNextEpisode(target.episodes, target.episodeNumber ?? episodeNumberOf(target.item), target.item.ref) : undefined;
   const qualities = playerQualityOptions(target);
-  const externalTrack = captions.startsWith("file:") ? source.subtitles[Number(captions.slice(5))] : undefined;
+  const subtitleFiles = uploadedSubtitle ? [...source.subtitles, uploadedSubtitle] : source.subtitles;
+  const externalTrack = captions.startsWith("file:") ? subtitleFiles[Number(captions.slice(5))] : undefined;
   const controls = awake || !play || panel || locked || minimized;
   const video = () => videoRef.current;
 
@@ -98,15 +101,19 @@ export function BrowserPlayer({ session }: { session: Session }) {
     clearTimeout(hideTimer.current);
     clearTimeout(stalled.current);
   }, []);
+  useEffect(() => () => { if (uploadedSubtitle) URL.revokeObjectURL(uploadedSubtitle.url); }, [uploadedSubtitle]);
 
   useEffect(() => {
     if (!externalTrack) return;
     const abort = new AbortController();
     void fetch(externalTrack.url, { signal: abort.signal }).then(async (response) => {
-      if (!response.ok) throw new Error("Could not load subtitles.");
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.error || `Subtitle request returned HTTP ${response.status}.`);
+      }
       const text = await response.text();
       if (!abort.signal.aborted) setCueList(parseCues(text));
-    }).catch(() => { if (!abort.signal.aborted) setNote("Could not load subtitles."); });
+    }).catch((failure: unknown) => { if (!abort.signal.aborted) setNote(failure instanceof Error ? failure.message : "Could not load subtitles."); });
     return () => abort.abort();
   }, [externalTrack]);
 
@@ -227,9 +234,35 @@ export function BrowserPlayer({ session }: { session: Session }) {
 
   function toggleCaptions() {
     if (captions !== "off") setCaption("off", true);
-    else if (source.subtitles.length) setCaption("file:0", true);
+    else if (subtitleFiles.length) setCaption("file:0", true);
     else if (tracks.captions.length) setCaption("hls:0", true);
     else setNote("No subtitle tracks are available.");
+  }
+
+  function switchLocal(audio: number, height: number, shouldPlay?: boolean) {
+    if (!source.local) return;
+    const { info } = source.local;
+    const element = video();
+    if (!changingMedia.current && element && Number.isFinite(element.currentTime)) positionRef.current = element.currentTime;
+    save();
+    resumePlay.current = shouldPlay ?? !video()?.paused;
+    changingMedia.current = true;
+    const position = positionRef.current;
+    const nextSources = localSources(info, audio, height);
+    tried.current.clear();
+    setAttempts([]);
+    setError("");
+    setNote(nextSources[0].local?.compatibility ? "Preparing local compatibility playback…" : "Opening local file…");
+    setWaiting(true);
+    setDuration(0);
+    setBuffered(0);
+    setTracks(emptyTracks);
+    setAudio(-1);
+    setQuality(-1);
+    setCaption("off");
+    setIndex(0);
+    setRevision((revision) => revision + 1);
+    usePlayback.getState().replace({ target, sources: nextSources, index: 0, position });
   }
 
   function toggle() {
@@ -294,6 +327,10 @@ export function BrowserPlayer({ session }: { session: Session }) {
   }
 
   async function resolve(item: PlaybackItem, options: { refresh?: boolean; qualityIndex?: number; fallback?: "format" | "network" } = {}) {
+    if (source.local) {
+      switchLocal(source.local.audio, source.local.height, options.refresh ? true : undefined);
+      return true;
+    }
     retrying.current?.abort();
     const controller = new AbortController();
     retrying.current = controller;
@@ -330,6 +367,7 @@ export function BrowserPlayer({ session }: { session: Session }) {
       setAudio(-1);
       setQuality(-1);
       setCaption("off");
+      setUploadedSubtitle(null);
       setError("");
       setNote("");
       usePlayback.getState().replace({ target: updated, sources: list, index: Math.max(0, match), position: resume });
@@ -359,7 +397,7 @@ export function BrowserPlayer({ session }: { session: Session }) {
 
   function retry() {
     resumePlay.current = true;
-    if (!error) {
+    if (!error && !source.local) {
       setWaiting(true);
       setRevision((previous) => previous + 1);
     } else void resolve(target.item, { refresh: true });
@@ -412,7 +450,10 @@ export function BrowserPlayer({ session }: { session: Session }) {
       setCaptions("off");
       setIndex(replacement);
     } else {
-      void tryFallback(reason === "format");
+      if (source.local) {
+        setWaiting(false);
+        setError("Local playback · " + message + " Try 720p in Quality if conversion is too slow.");
+      } else void tryFallback(reason === "format");
     }
   });
 
@@ -426,6 +467,7 @@ export function BrowserPlayer({ session }: { session: Session }) {
     changingMedia.current = true;
     clearTimeout(stalled.current);
     const current = attachMedia(element, source, {
+      startPosition: positionRef.current,
       tracks: (nextTracks) => {
         setTracks(nextTracks);
         if (!preferredApplied.current && preferred && preferred !== "none") {
@@ -510,7 +552,7 @@ export function BrowserPlayer({ session }: { session: Session }) {
             <>
               {!minimized && <div className="mb-2 flex items-center gap-3">
                 <SeekControl position={position} duration={duration} buffered={buffered} seek={seek} locked={locked}
-                  source={!source.hls ? source.url : undefined} />
+                  source={!source.hls && !source.local ? source.url : undefined} />
                 <span className="shrink-0 text-xs tabular-nums">{formatTime(position)} / {showRemaining && duration ? "−" + formatTime(duration - position) : formatTime(duration)}</span>
               </div>}
               <div className="flex flex-wrap items-center gap-1">
@@ -521,7 +563,7 @@ export function BrowserPlayer({ session }: { session: Session }) {
                   <input className="player-volume accent-accent" type="range" aria-label="Volume" min={0} max={1} step={.05} value={volume}
                     onChange={(event) => updateVolume(Number(event.target.value))} />
                   <span className="flex-1" />
-                  <PlayerButton title="Captions" click={toggleCaptions} pressed={captions !== "off"}><Captions size={20} /></PlayerButton>
+                  <PlayerButton title="Captions" click={() => setPanel(panel === "subtitles" ? null : "subtitles")} pressed={panel === "subtitles" || captions !== "off"}><Captions size={20} /></PlayerButton>
                   {target.episodes.length > 1 && <PlayerButton title="Episodes" click={() => setPanel(panel === "episodes" ? null : "episodes")} pressed={panel === "episodes"}><ListVideo size={20} /></PlayerButton>}
                   <PlayerButton title="Quality" click={() => setPanel(panel === "quality" ? null : "quality")} pressed={panel === "quality"}><SlidersHorizontal size={19} /></PlayerButton>
                   <PlayerButton title="Audio tracks" click={() => setPanel(panel === "audio" ? null : "audio")} pressed={panel === "audio"}><AudioLines size={19} /></PlayerButton>
@@ -550,16 +592,23 @@ export function BrowserPlayer({ session }: { session: Session }) {
               {[entry.server, entry.quality, entry.format?.toUpperCase()].filter(Boolean).join(" · ")}
             </button></li>)}</ul></li>
         ))}</ul> : panel === "quality" ? <div className="grid min-w-0 gap-4">
+          {source.local && <>
+            <PlayerChoices label="Local playback resolution" value={source.local.height} change={(height) => switchLocal(source.local!.audio, height)}
+              options={[{ value: 0, label: `Original (${source.local.info.height}p)` }, ...[1080, 720].filter((height) => height < source.local!.info.height).map((height) => ({ value: height, label: height + "p" }))]} />
+            <p className="text-xs text-muted">{source.local.compatibility ? "H.264/AAC compatibility playback uses your computer’s CPU. Lower resolutions reduce conversion work." : "Playing the original file directly."}</p>
+          </>}
           {!!qualities.length && <PlayerChoices label="Title quality" value={target.qualityIndex ?? qualities[0].index} disabled={switching}
             change={(index) => { if (index !== (target.qualityIndex ?? qualities[0].index)) void resolve(target.item, { qualityIndex: index }); }}
             options={qualities.map(({ index, label }) => ({ value: index, label }))} />}
-          {!!tracks.levels.length && <PlayerChoices label="HLS levels" value={quality} change={(value) => {
+          {!source.local && !!tracks.levels.length && <PlayerChoices label="HLS levels" value={quality} change={(value) => {
             qualityChosen.current = true;
             setQuality(value);
             engine.current?.quality(value);
           }} options={[{ value: -1, label: "Auto" }, ...tracks.levels.map((track, index) => ({ value: index, label: track.label }))]} />}
-          {!qualities.length && !tracks.levels.length && <p className="text-sm text-muted">{source.quality ? `Playing at ${source.quality}.` : "This source has one quality."}</p>}
-        </div> : panel === "audio" ? tracks.audio.length ? <PlayerChoices label="Available audio tracks" value={audio} change={(value) => {
+          {!source.local && !qualities.length && !tracks.levels.length && <p className="text-sm text-muted">{source.quality ? `Playing at ${source.quality}.` : "This source has one quality."}</p>}
+        </div> : panel === "audio" ? source.local?.info.audio.length ? <PlayerChoices label="Available audio tracks" value={source.local.audio}
+          change={(audio) => switchLocal(audio, source.local!.height)} options={source.local.info.audio.map((track) => ({ value: track.index, label: track.label }))} /> :
+          tracks.audio.length ? <PlayerChoices label="Available audio tracks" value={audio} change={(value) => {
           preferredApplied.current = true;
           setAudio(value);
           engine.current?.audio(value);
@@ -572,16 +621,27 @@ export function BrowserPlayer({ session }: { session: Session }) {
               onChange={(event) => setZoom(event.target.valueAsNumber)} />
           </label>
           <button type="button" className="secondary-button justify-self-start" onClick={() => setZoom(100)} disabled={zoom === 100}>Reset zoom</button>
+        </div> : panel === "subtitles" ? <div className="grid gap-4">
+          <PlayerChoices label="Subtitle track" value={captions} change={(value) => setCaption(value, true)} options={[
+            { value: "off", label: "Off" },
+            ...subtitleFiles.map((track, index) => ({ value: "file:" + index, label: track.label })),
+            ...tracks.captions.map((track, index) => ({ value: "hls:" + index, label: track.label })),
+          ]} />
+          {source.local?.info.subtitles.filter((track) => !track.supported).map((track) => <p key={track.index} className="text-xs text-muted">{track.label} · Image subtitle, requires OCR or burn-in.</p>)}
+          <label className="grid gap-2 text-sm">Open SRT or VTT subtitles
+            <input type="file" className="field w-full text-xs" accept=".srt,.vtt" onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              if (file.size > 4 * 1024 * 1024 || !/\.(?:srt|vtt)$/i.test(file.name)) { setNote("Choose an SRT or VTT subtitle file smaller than 4 MB."); return; }
+              setCaption("off", true);
+              setUploadedSubtitle({ url: URL.createObjectURL(file), label: file.name, language: "und" });
+              setCaption("file:" + source.subtitles.length, true);
+              event.target.value = "";
+            }} />
+          </label>
         </div> : <div className="grid gap-4">
           <Picker label="Speed" value={speed} change={(value) => { setSpeed(value); if (video()) video()!.playbackRate = value; }}
             options={[.25,.5,.75,1,1.25,1.5,1.75,2].map((rate) => ({ value: rate, label: rate + "×" }))} />
-          <label className="grid gap-1 text-sm">Subtitle track
-            <select className="field" value={captions} onChange={(event) => setCaption(event.target.value, true)}>
-              <option value="off">Off</option>
-              {source.subtitles.map((track,index) => <option key={index} value={"file:" + index}>{track.label}</option>)}
-              {tracks.captions.map((track,index) => <option key={index} value={"hls:" + index}>{track.label}</option>)}
-            </select>
-          </label>
           {target.episodes.length > 1 && <label className="flex gap-2 text-sm"><input type="checkbox" checked={autoplay}
             onChange={() => preferences.set("autoplay", !autoplay)} /> Autoplay next episode</label>}
           <CaptionSettings />

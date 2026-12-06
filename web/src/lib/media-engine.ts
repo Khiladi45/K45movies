@@ -12,6 +12,7 @@ type NativeMedia = HTMLVideoElement & { audioTracks?: NativeAudioTracks };
 export function attachMedia(video: HTMLVideoElement, source: Source, events: {
   tracks: (tracks: MediaTracks) => void;
   failed: (reason?: "format", diagnostic?: string) => void;
+  startPosition?: number;
 }) {
   let engine: Hls | undefined;
   let disposed = false;
@@ -62,6 +63,7 @@ export function attachMedia(video: HTMLVideoElement, source: Source, events: {
     if (disposed) return;
     if (Hls.isSupported()) {
       engine = new Hls({
+        startPosition: Math.max(0, events.startPosition ?? 0),
         enableWorker: true, capLevelToPlayerSize: true, maxBufferLength: 22, maxMaxBufferLength: 45,
         backBufferLength: 30, maxBufferSize: 35 * 1024 * 1024, renderTextTracksNatively: true,
       });

@@ -4,7 +4,7 @@ import { type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Bookmark, House, PanelLeft, Puzzle, Search, Settings } from "lucide-react";
+import { Bookmark, FilePlay, House, PanelLeft, Puzzle, Search, Settings } from "lucide-react";
 import { usePlayback } from "@/lib/playback";
 import { useLibrary } from "@/lib/library";
 import { useAppearance } from "@/lib/appearance";
@@ -14,6 +14,7 @@ import { SearchDialog } from "./search-dialog";
 const navigation = [
   { href: "/", label: "Home", icon: House },
   { href: "/watchlist", label: "Watchlist", icon: Bookmark },
+  { href: "/local", label: "Local Videos", icon: FilePlay },
   { href: "/providers", label: "Providers", icon: Puzzle },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
