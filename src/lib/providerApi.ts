@@ -2,6 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { LocalProviderRunner } from "../services/LocalProviderRunner";
 import { SandboxManager } from "../services/SandboxManager";
 import { ProviderManager } from "../services/ProviderManager";
+import { useProviderStore } from "../store/useProviderStore";
+import { scheduleProviderCall } from "./providerScheduler";
+import { PERF_LOGS } from "./perf";
+import {
+  setNetworkProvider,
+  waitForNetworkWarmup,
+  warmProvider,
+} from "./networkWarmup";
 
 // Statically bundled providers run in the app's JS thread. Anything not in the
 // registry — a provider installed at runtime from GitHub — still has the
@@ -12,10 +20,89 @@ export const executeProvider = (
   method: string,
   args: Record<string, any>,
   signal?: AbortSignal,
-) =>
-  LocalProviderRunner.has(providerId)
-    ? LocalProviderRunner.execute(providerId, module, method, args, signal)
-    : SandboxManager.execute(providerId, module, method, args, signal);
+) => {
+  // Opening a title's details is the moment before Play: open connections to
+  // the sites this provider's streams came from last time, so the play chain
+  // does not pay a fresh DNS + TCP + TLS handshake at each hop.
+  if (method === "getMeta") warmProvider(providerId);
+  const run = scheduleProviderCall(
+    method,
+    async () => {
+      // The saved provider URLs must be in place before a bundle asks for
+      // them, or it would start its own slow urls.json download.
+      await waitForNetworkWarmup();
+      setNetworkProvider(providerId);
+      return LocalProviderRunner.has(providerId)
+        ? LocalProviderRunner.execute(providerId, module, method, args, signal)
+        : SandboxManager.execute(providerId, module, method, args, signal);
+    },
+    signal,
+  );
+  if (!PERF_LOGS) return run;
+  // Dev-only timing, to see which provider step is slow.
+  const started = Date.now();
+  const done = (outcome: string) =>
+    console.log(`[perf] ${providerId}.${method} ${outcome} in ${Date.now() - started}ms`);
+  return run.then(
+    (value: any) => {
+      done(Array.isArray(value) ? `ok(${value.length})` : "ok");
+      return value;
+    },
+    (error: any) => {
+      done(`failed: ${error?.message || error}`);
+      throw error;
+    },
+  );
+};
+
+/**
+ * Providers whose site hands out a session only after a slow server-side
+ * check. All NetMirror providers share one session, so warming any of them
+ * readies them all.
+ */
+const SESSION_PROVIDERS = [
+  "netflix",
+  "primeVideo",
+  "hotstar",
+  "disneyPlus",
+  "marvel",
+  "pixar",
+  "starWars",
+];
+const warmedSessions = new Map<string, number>();
+const SESSION_WARM_COOLDOWN_MS = 10 * 60 * 1000;
+
+const runWarmup = (providerId: string) => {
+  const last = warmedSessions.get(providerId) ?? 0;
+  if (Date.now() - last < SESSION_WARM_COOLDOWN_MS) return;
+  warmedSessions.set(providerId, Date.now());
+  // Straight to the engine, not through the scheduler: an unlock can take
+  // ~35s and must not hold a home-row slot or block user calls.
+  const run = LocalProviderRunner.has(providerId)
+    ? LocalProviderRunner.execute(providerId, "catalog", "warmup", {})
+    : SandboxManager.execute(providerId, "catalog", "warmup", {});
+  run.then(
+    (ready) => {
+      if (PERF_LOGS) console.log(`[perf] ${providerId}.warmup -> ${ready}`);
+    },
+    () => warmedSessions.delete(providerId),
+  );
+};
+
+/**
+ * Starts the slow session unlock in the background: at launch for an
+ * installed NetMirror provider, and whenever the user switches to one. The
+ * home page and the first video then find a ready session instead of waiting.
+ */
+export const warmProviderSession = (activeProvider?: string) => {
+  const { installedProviders } = useProviderStore.getState();
+  const target =
+    activeProvider && SESSION_PROVIDERS.includes(activeProvider)
+      ? activeProvider
+      : SESSION_PROVIDERS.find((id) => installedProviders.includes(id));
+  if (!target || !installedProviders.includes(target)) return;
+  runWarmup(target);
+};
 
 export const useProviders = () => {
   return useQuery({

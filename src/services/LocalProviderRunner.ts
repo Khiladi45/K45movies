@@ -1,12 +1,10 @@
-import { providerContext } from "../lib/providerContext";
+import { providerContextFor } from "../lib/providerContext";
+import { executionTimeoutFor } from "../lib/providerScheduler";
 import {
   has as registryHas,
   ids as registryIds,
   load as registryLoad,
 } from "../providers/registry";
-
-// Matches SandboxManager so a slow provider behaves the same on both engines.
-const EXECUTION_TIMEOUT_MS = 30000;
 
 function toError(value: unknown): Error {
   return value instanceof Error ? value : new Error(String(value));
@@ -88,7 +86,7 @@ class LocalProviderRunnerClass {
 
       const timer = setTimeout(
         () => fail(new Error("Local execution timeout")),
-        EXECUTION_TIMEOUT_MS,
+        executionTimeoutFor(method),
       );
 
       if (signal) {
@@ -99,7 +97,7 @@ class LocalProviderRunnerClass {
         .then(() =>
           target({
             ...(args ?? {}),
-            providerContext,
+            providerContext: providerContextFor(method),
             providerValue: providerId,
             signal: controller.signal,
           }),

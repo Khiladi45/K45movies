@@ -4,6 +4,7 @@ import {
   AppState,
   BackHandler,
   DeviceEventEmitter,
+  Easing,
   PanResponder,
   Platform,
   Pressable,
@@ -26,9 +27,6 @@ import Video, {
 } from "react-native-video";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
-import { useAssets } from "expo-asset";
-import { File } from "expo-file-system";
-import { WebView } from "react-native-webview";
 import {
   Ionicons,
   MaterialCommunityIcons,
@@ -63,7 +61,12 @@ import {
   PreparedSubtitle,
   languageCodeFor,
 } from "@/services/subtitleService";
-import { cueAt, subtitleTextStyle } from "@/lib/subtitles";
+import { PERF_LOGS } from "@/lib/perf";
+import {
+  cueAt,
+  nativeSubtitleStyle as buildNativeSubtitleStyle,
+  subtitleTextStyle,
+} from "@/lib/subtitles";
 import { currentRouteName, goBack, navigate } from "@/navigation/navigationRef";
 import {
   groupStreams,
@@ -91,18 +94,6 @@ import {
 
 const SIDE_PANELS = ["subtitleSettings", "episodes", "sources"];
 const ICON = "rgba(255,255,255,0.8)";
-const GALAXY_PLAY_LOGO = require("../../assets/GalaxyPlay.svg");
-const GALAXY_PLAY_POSTER = require("../../assets/GalaxyPlay-poster.png");
-
-let galaxyMarkupRequest: Promise<string> | null = null;
-
-const readGalaxyMarkup = (uri: string) => {
-  if (!galaxyMarkupRequest) galaxyMarkupRequest = new File(uri).text();
-  return galaxyMarkupRequest;
-};
-
-const galaxyPage = (markup: string) =>
-  `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;padding:0;background:transparent;width:100%;height:100%;overflow:hidden}svg{width:100%;height:100%;display:block}</style></head><body>${markup}</body></html>`;
 const RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 const ASPECTS: { key: any; label: string }[] = [
   { key: ResizeMode.CONTAIN, label: "Fit" },
@@ -151,109 +142,59 @@ const fmtTime = (t: number) => {
   return h > 0 ? `${h}:${mm}:${ss}` : `${m}:${ss}`;
 };
 
+/**
+ * A plain white spinner. `text` is only read out by screen readers; the
+ * spinner alone says the video is loading.
+ */
 function LoadingIndicator({ text, size = 96 }: { text: string; size?: number }) {
-  // The GalaxyPlay artwork relies on SMIL animation, which native SVG
-  // renderers ignore, so it runs in a transparent WebView. The poster covers
-  // the gap while the WebView engine starts up.
-  const [logoAssets] = useAssets(GALAXY_PLAY_LOGO);
-  const [logoPage, setLogoPage] = useState<{ html: string } | null>(null);
-  const [logoReady, setLogoReady] = useState(false);
-
+  const spin = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const uri = logoAssets?.[0]?.localUri;
-    if (!uri) return;
-    let active = true;
-    readGalaxyMarkup(uri)
-      .then((markup) => {
-        if (active) setLogoPage({ html: galaxyPage(markup) });
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [logoAssets]);
-
-  return (
-    <View style={loaderStyles.wrap} pointerEvents="none">
-      <View style={{ width: size, height: size }}>
-        <Image
-          source={GALAXY_PLAY_POSTER}
-          style={[StyleSheet.absoluteFill, { opacity: logoReady ? 0 : 1 }]}
-          contentFit="contain"
-        />
-        {logoPage ? (
-          <WebView
-            source={logoPage}
-            style={[
-              StyleSheet.absoluteFill,
-              { backgroundColor: "transparent", opacity: logoReady ? 1 : 0 },
-            ]}
-            originWhitelist={["*"]}
-            scrollEnabled={false}
-            bounces={false}
-            overScrollMode="never"
-            showsHorizontalScrollIndicator={false}
-            showsVerticalScrollIndicator={false}
-            javaScriptEnabled={false}
-            onLoadEnd={() => setLogoReady(true)}
-          />
-        ) : null}
-      </View>
-      <View style={loaderStyles.textRow}>
-        <Text style={loaderStyles.text}>{text}</Text>
-        <LoadingDots />
-      </View>
-    </View>
-  );
-}
-
-function LoadingDots() {
-  const dots = [useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current];
-  useEffect(() => {
-    const loops = dots.map((dot, index) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.delay(index * 200),
-          Animated.timing(dot, {
-            toValue: 1,
-            duration: 260,
-            useNativeDriver: true,
-          }),
-          Animated.timing(dot, {
-            toValue: 0,
-            duration: 260,
-            useNativeDriver: true,
-          }),
-        ]),
-      ),
+    const loop = Animated.loop(
+      Animated.timing(spin, {
+        toValue: 1,
+        duration: 850,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
     );
-    loops.forEach((loop) => loop.start());
-    return () => loops.forEach((loop) => loop.stop());
-  }, []);
+    loop.start();
+    return () => loop.stop();
+  }, [spin]);
+  const diameter = Math.round(size * 0.5);
+  const rotate = useMemo(
+    () => spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }),
+    [spin],
+  );
   return (
-    <View style={{ flexDirection: "row", marginLeft: 3 }}>
-      {dots.map((dot, index) => (
-        <Animated.Text
-          key={index}
-          style={[loaderStyles.dot, { opacity: dot }]}
-        >
-          •
-        </Animated.Text>
-      ))}
+    <View
+      style={loaderStyles.wrap}
+      pointerEvents="none"
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={text}
+    >
+      <Animated.View
+        style={[
+          loaderStyles.ring,
+          {
+            width: diameter,
+            height: diameter,
+            borderRadius: diameter / 2,
+            borderWidth: Math.max(3, Math.round(diameter / 14)),
+            transform: [{ rotate }],
+          },
+        ]}
+      />
     </View>
   );
 }
 
 const loaderStyles = StyleSheet.create({
-  wrap: { alignItems: "center", justifyContent: "center", gap: 14 },
-  textRow: { flexDirection: "row", alignItems: "center" },
-  text: {
-    color: "rgba(255,255,255,0.85)",
-    fontSize: 13.5,
-    fontWeight: "700",
-    letterSpacing: 0.3,
+  wrap: { alignItems: 'center', justifyContent: 'center' },
+  ring: {
+    borderColor: 'rgba(255,255,255,0.18)',
+    borderTopColor: '#fff',
   },
-  dot: { color: "rgba(255,255,255,0.85)", fontSize: 13.5, marginHorizontal: 1 },
 });
 
 const formatQuality = (quality?: string | number, height?: number) => {
@@ -525,6 +466,20 @@ export default function PlayerOverlay() {
   const closePlayer = usePlayerStore((s) => s.close);
 
   const prefs = usePreferencesStore();
+  const nativeSubtitleStyle = useMemo(
+    () => buildNativeSubtitleStyle(prefs),
+    [
+      prefs.subtitleSize,
+      prefs.subtitleBottom,
+      prefs.subtitleColor,
+      prefs.subtitleBackground,
+      prefs.subtitleBackgroundOpacity,
+      prefs.subtitleFont,
+      prefs.subtitleWeight,
+      prefs.subtitleAlign,
+      prefs.subtitleShadow,
+    ],
+  );
   const upsertContinueWatching = useContinueWatchingStore((s) => s.upsert);
   const removeContinueWatching = useContinueWatchingStore((s) => s.remove);
 
@@ -674,6 +629,11 @@ export default function PlayerOverlay() {
   const brightnessRef = useRef(0.5);
   const volumeRef = useRef(0.5);
   const mountedRef = useRef(true);
+  // Dev-only: time from player open to subtitles ready / video loaded.
+  const perfStartRef = useRef(Date.now());
+  const perfLog = (label: string) => {
+    if (PERF_LOGS) console.log(`[perf] player ${label} at +${Date.now() - perfStartRef.current}ms`);
+  };
   const expandedRef = useRef(expanded);
   const lockedRef = useRef(locked);
   const pausedRef = useRef(paused);
@@ -682,10 +642,68 @@ export default function PlayerOverlay() {
   const lastUiTick = useRef(0);
   const dimensionsRef = useRef({ width: screenWidth, height: screenHeight });
   const showControlsRef = useRef(showControls);
+  // Controls fade and slide instead of popping: they stay mounted while the
+  // fade-out runs, then unmount.
+  const controlsAnim = useRef(new Animated.Value(1)).current;
+  const [controlsMounted, setControlsMounted] = useState(true);
+  useEffect(() => {
+    if (showControls) setControlsMounted(true);
+    const animation = Animated.timing(controlsAnim, {
+      toValue: showControls ? 1 : 0,
+      duration: showControls ? 200 : 320,
+      easing: showControls ? Easing.out(Easing.cubic) : Easing.inOut(Easing.quad),
+      useNativeDriver: true,
+    });
+    animation.start(({ finished }) => {
+      if (finished && !showControls) setControlsMounted(false);
+    });
+    return () => animation.stop();
+  }, [showControls, controlsAnim]);
+  // Built once: new interpolation nodes on every render (the player
+  // re-renders several times a second) would keep re-wiring native animations.
+  const topBarFade = useMemo(
+    () => ({
+      opacity: controlsAnim,
+      transform: [
+        {
+          translateY: controlsAnim.interpolate({
+            inputRange: [0, 1],
+            outputRange: [-14, 0],
+          }),
+        },
+      ],
+    }),
+    [controlsAnim],
+  );
+  const bottomBarFade = useMemo(
+    () => ({
+      opacity: controlsAnim,
+      transform: [
+        {
+          translateY: controlsAnim.interpolate({
+            inputRange: [0, 1],
+            outputRange: [14, 0],
+          }),
+        },
+      ],
+    }),
+    [controlsAnim],
+  );
   const subtitleRef = useRef<SubtitleSelection>({ kind: "off" });
   const pendingEmbeddedSubtitle = useRef<
     Extract<SubtitleSelection, { kind: "embedded" }> | null
   >(null);
+  // External subtitles are downloaded while the video already plays. When the
+  // video loads first, the subtitle choice it would have made is parked here
+  // and applied as soon as the files are ready.
+  const deferredExternalChoice = useRef<{
+    restore?: Extract<SubtitleSelection, { kind: "external" }>;
+    match?: { title: string; label: string };
+    embeddedDefaults: any[];
+  } | null>(null);
+  // Bumped on every stream switch so a slow subtitle download for an older
+  // stream never overwrites the current stream's tracks.
+  const subtitleGeneration = useRef(0);
 
   expandedRef.current = expanded;
   lockedRef.current = locked;
@@ -999,6 +1017,7 @@ export default function PlayerOverlay() {
   useEffect(() => {
     if (pendingStream) return;
     let cancelled = false;
+    const generation = subtitleGeneration.current;
     (async () => {
       const result = await withTimeout(
         prepareSubtitles(
@@ -1010,6 +1029,8 @@ export default function PlayerOverlay() {
         { tracks: [], failed: 0 },
       );
       if (cancelled || !mountedRef.current) return;
+      if (generation !== subtitleGeneration.current) return;
+      perfLog(`subtitles ready (${result.tracks.length} tracks)`);
       setPreparedSubs(result.tracks);
       if (result.failed > 0) {
         showToast("Some subtitles could not be loaded");
@@ -1022,6 +1043,65 @@ export default function PlayerOverlay() {
     // handled explicitly by switchStream.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The video loaded before its subtitle files were ready: apply the subtitle
+  // choice it parked (a restored track, the track kept across a server
+  // switch, or the automatic pick) now that the tracks exist.
+  useEffect(() => {
+    if (preparedSubs === null) return;
+    const deferred = deferredExternalChoice.current;
+    if (!deferred) return;
+    deferredExternalChoice.current = null;
+    if (deferred.restore) {
+      const saved = deferred.restore;
+      if (preparedSubs.some((track) => track.title === saved.title)) {
+        setSubtitle(saved);
+      }
+      return;
+    }
+    if (deferred.match) {
+      const wanted = deferred.match;
+      const match = preparedSubs.find(
+        (track) => track.label === wanted.label || track.title === wanted.title,
+      );
+      if (match) {
+        setSubtitle({ kind: "external", title: match.title, label: match.label });
+      } else {
+        setSubtitle({ kind: "off" });
+      }
+      return;
+    }
+    if (subtitleTouched.current || !prefsRef.current.autoSubtitles) return;
+    const preferred = prefsRef.current.subtitleLanguage;
+    const externalMatch =
+      preferred === "auto"
+        ? preparedSubs[0]
+        : preparedSubs.find((track) => track.languageCode === preferred) ||
+          preparedSubs[0];
+    if (externalMatch) {
+      setSubtitle({
+        kind: "external",
+        title: externalMatch.title,
+        label: externalMatch.label,
+      });
+      return;
+    }
+    const embedded = deferred.embeddedDefaults;
+    if (embedded.length > 0) {
+      const track =
+        (preferred !== "auto" &&
+          embedded.find(
+            (item: any) => languageCodeFor(item.language) === preferred,
+          )) ||
+        embedded[0];
+      setSubtitle({
+        kind: "embedded",
+        index: track.index,
+        label: track.language || track.title || "Embedded",
+        language: track.language,
+      });
+    }
+  }, [preparedSubs]);
 
   // Brightness is only changed while the player is on screen. It is handed
   // back to the phone's own setting when the player closes or is minimized;
@@ -1108,7 +1188,7 @@ export default function PlayerOverlay() {
 
   useEffect(() => {
     if (stallTimer.current) clearTimeout(stallTimer.current);
-    if (pendingStream || preparedSubs === null || paused || ended || error || switching) {
+    if (pendingStream || paused || ended || error || switching) {
       return;
     }
     const startedAt = currentTimeRef.current;
@@ -1139,7 +1219,6 @@ export default function PlayerOverlay() {
     currentTime,
     streamIndex,
     pendingStream,
-    preparedSubs,
     hasRendered,
   ]);
 
@@ -1235,6 +1314,7 @@ export default function PlayerOverlay() {
   );
 
   const onLoad = (data: any) => {
+    perfLog("video loaded");
     const total = Number(data?.duration) || 0;
     const incomingAudio = Array.isArray(data?.audioTracks)
       ? data.audioTracks
@@ -1297,10 +1377,17 @@ export default function PlayerOverlay() {
       subtitleTouched.current = true;
       const savedSub = restore.subtitle;
       if (savedSub.kind === "external") {
-        const exists = (preparedSubs || []).some(
-          (track) => track.title === savedSub.title,
-        );
-        setSubtitle(exists ? savedSub : { kind: "off" });
+        if (preparedSubs === null) {
+          deferredExternalChoice.current = {
+            restore: savedSub,
+            embeddedDefaults: [],
+          };
+        } else {
+          const exists = preparedSubs.some(
+            (track) => track.title === savedSub.title,
+          );
+          setSubtitle(exists ? savedSub : { kind: "off" });
+        }
       } else if (savedSub.kind === "embedded") {
         // Matched below against the tracks this stream reports.
         pendingEmbeddedSubtitle.current = savedSub;
@@ -1340,7 +1427,14 @@ export default function PlayerOverlay() {
       }
     }
 
-    if (!subtitleTouched.current) {
+    if (!subtitleTouched.current && preparedSubs === null) {
+      // Subtitle files are still downloading: decide once they arrive.
+      deferredExternalChoice.current = {
+        embeddedDefaults: incomingText.filter(
+          (track: any) => !track.title || !subtitleTitles.has(track.title),
+        ),
+      };
+    } else if (!subtitleTouched.current) {
       const external = preparedSubs || [];
       const embeddedDefaults = incomingText.filter(
         (track: any) => !track.title || !subtitleTitles.has(track.title),
@@ -1693,27 +1787,32 @@ export default function PlayerOverlay() {
     const position = currentTimeRef.current;
     const previousSubtitle = subtitleRef.current;
     try {
-      const result = await prepareForStream(index);
-      if (!mountedRef.current) return;
+      // The new server starts at once; its subtitle files download alongside
+      // and the previous external choice is re-applied when they are ready.
+      const generation = ++subtitleGeneration.current;
+      deferredExternalChoice.current =
+        previousSubtitle.kind === "external"
+          ? {
+              match: {
+                title: previousSubtitle.title,
+                label: previousSubtitle.label,
+              },
+              embeddedDefaults: [],
+            }
+          : null;
+      prepareForStream(index).then((result) => {
+        if (!mountedRef.current || generation !== subtitleGeneration.current) {
+          return;
+        }
+        setPreparedSubs(result.tracks);
+        if (result.failed > 0) showToast("Some subtitles could not be loaded");
+      });
       pendingSeekRef.current = position > 2 ? position : null;
       qualityTouched.current = false;
 
       let nextSubtitle: SubtitleSelection = { kind: "off" };
       pendingEmbeddedSubtitle.current = null;
-      if (previousSubtitle.kind === "external") {
-        const match = result.tracks.find(
-          (track) =>
-            track.label === previousSubtitle.label ||
-            track.title === previousSubtitle.title,
-        );
-        if (match) {
-          nextSubtitle = {
-            kind: "external",
-            title: match.title,
-            label: match.label,
-          };
-        }
-      } else if (previousSubtitle.kind === "embedded") {
+      if (previousSubtitle.kind === "embedded") {
         // The new container may expose different track indices; reconcile once
         // the player reports its embedded tracks.
         pendingEmbeddedSubtitle.current = previousSubtitle;
@@ -1722,7 +1821,7 @@ export default function PlayerOverlay() {
       subtitleTouched.current = previousSubtitle.kind !== "off";
 
       setSelectedVideo({ type: SelectedVideoTrackType.AUTO });
-      setPreparedSubs(result.tracks);
+      setPreparedSubs(null);
       setSubtitle(nextSubtitle);
       setEmbeddedTextTracks([]);
       setAudioTracks([]);
@@ -1734,7 +1833,6 @@ export default function PlayerOverlay() {
       setHasRendered(false);
       setBuffering(true);
       setEnded(false);
-      if (result.failed > 0) showToast("Some subtitles could not be loaded");
     } finally {
       if (mountedRef.current) setSwitching(false);
     }
@@ -2100,12 +2198,14 @@ export default function PlayerOverlay() {
 const renderSeekButton = (side: "left" | "right") => {
   const active = seekHint?.side === side;
   const dir = side === "left" ? -1 : 1;
-  const visible = showControls || active;
+  // The parent fades the buttons; while a seek hint shows with controls
+  // hidden, only the side being seeked stays visible.
+  const visible = !seekHint || showControls || active;
 
   return (
     <TouchableOpacity
       style={[styles.centerSideButton, { opacity: visible ? 1 : 0 }]}
-      disabled={!visible}
+      disabled={!showControls}
       onPress={() => seekTo(currentTime + dir * 10)}
       accessibilityLabel={side === "left" ? "Back 10 seconds" : "Forward 10 seconds"}
       activeOpacity={0.8}
@@ -2624,18 +2724,15 @@ const renderSeekButton = (side: "left" | "right") => {
       currentStream?.raw?.type === "mpd" ||
       /\.mpd($|\?)/i.test(uri || "");
     const headers = currentStream?.headers || {};
-    const externalTracks = (preparedSubs || []).map((track) => ({
-      title: track.title,
-      language: track.languageCode as any,
-      type: TextTrackType.VTT,
-      uri: track.uri,
-    }));
+    // External subtitles are drawn by our own overlay from their parsed cues
+    // (subtitleService drops any file without cues), so the native player
+    // never needs them. Keeping them out of the source means the video can
+    // start before they finish downloading, and their arrival never reloads it.
     return {
       uri,
       ...(hls ? { type: "m3u8" } : {}),
       ...(mpd ? { type: "mpd" } : {}),
       ...(Object.keys(headers).length > 0 ? { headers } : {}),
-      ...(externalTracks.length > 0 ? { textTracks: externalTracks } : {}),
       bufferConfig: {
         minBufferMs: 8000,
         maxBufferMs: 20000,
@@ -2643,7 +2740,7 @@ const renderSeekButton = (side: "left" | "right") => {
         bufferForPlaybackAfterRebufferMs: 3000,
       },
     };
-  }, [currentStream, currentVideoUrl, preparedSubs]);
+  }, [currentStream, currentVideoUrl]);
 
   if (!currentVideoUrl) return null;
 
@@ -2677,7 +2774,7 @@ const renderSeekButton = (side: "left" | "right") => {
   const miniBottom = Math.max(insets.bottom + 82, 88);
   // The full-screen loader owns the screen while the stream placeholder or
   // subtitles resolve; the buffering indicator must not stack on top of it.
-  const startupLoading = pendingStream || preparedSubs === null;
+  const startupLoading = pendingStream;
 
   const rootStyle = expanded
     ? styles.fullscreen
@@ -2760,15 +2857,7 @@ const renderSeekButton = (side: "left" | "right") => {
             selectedAudioTrack={selectedAudioTrack}
             selectedTextTrack={selectedTextTrack}
             selectedVideoTrack={selectedVideo}
-            subtitleStyle={{
-              // Native rendering only covers size and position; external
-              // tracks use the fully styled overlay below instead.
-              fontSize: prefs.subtitleSize,
-              paddingBottom: Math.round(prefs.subtitleBottom),
-              paddingLeft: 24,
-              paddingRight: 24,
-              opacity: 1,
-            }}
+            subtitleStyle={nativeSubtitleStyle}
             bufferingStrategy={BufferingStrategyType.DEPENDING_ON_MEMORY}
             playWhenInactive
             playInBackground={prefs.backgroundPlayback}
@@ -2940,9 +3029,11 @@ const renderSeekButton = (side: "left" | "right") => {
             </View>
           )}
 
-          {showControls && !locked && (
-            <View
+          {controlsMounted && !locked && (
+            <Animated.View
+              pointerEvents={showControls ? "auto" : "none"}
               style={[
+                topBarFade,
                 styles.topBar,
                 {
                   paddingTop: Math.max(insets.top, 10) + 4,
@@ -3049,12 +3140,14 @@ const renderSeekButton = (side: "left" | "right") => {
                   </Text>
                 </TouchableOpacity>
               </View>
-            </View>
+            </Animated.View>
           )}
 
-          {showControls && !locked && (
-            <View
+          {controlsMounted && !locked && (
+            <Animated.View
+              pointerEvents={showControls ? "auto" : "none"}
               style={[
+                bottomBarFade,
                 styles.bottomBar,
                 {
                   paddingBottom: Math.max(insets.bottom, 10),
@@ -3178,18 +3271,21 @@ const renderSeekButton = (side: "left" | "right") => {
               ) : null}
                 
               </View>
-            </View>
+            </Animated.View>
           )}
 
           {/* Centered over the video area, independent of the bottom row's
               button widths, so the play button sits at true center. */}
-      {!locked && !startupLoading && hasRendered && (showControls || seekHint) ? (
-       <View style={styles.centerPlayback} pointerEvents="box-none">
+      {!locked && !startupLoading && hasRendered && (controlsMounted || seekHint) ? (
+       <Animated.View
+         style={[styles.centerPlayback, { opacity: seekHint ? 1 : controlsAnim }]}
+         pointerEvents="box-none"
+       >
           {renderSeekButton("left")}
          <TouchableOpacity
             style={[
                styles.playButtonCenter,
-               (seekHint || !showControls) && { opacity: 0 },
+               seekHint && { opacity: 0 },
              ]}
             onPress={togglePlay}
             disabled={!!seekHint || !showControls}
@@ -3203,7 +3299,7 @@ const renderSeekButton = (side: "left" | "right") => {
         />
         </TouchableOpacity>
        {renderSeekButton("right")}
-      </View>
+      </Animated.View>
       ) : null}
 
           {locked && (

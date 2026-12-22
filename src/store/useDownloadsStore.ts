@@ -29,6 +29,8 @@ export type DownloadDirectSource = {
   link: string;
   headers?: Record<string, string>;
   format?: string;
+  /** Separate audio file joined to the video after downloading. */
+  audio?: { link: string; headers?: Record<string, string> };
 };
 
 export type DownloadJob = {

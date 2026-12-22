@@ -31,6 +31,7 @@ import {
   selectPlaybackStreams,
   type PlayableStream,
 } from "@/lib/streams";
+import { prepareDownloadStreams } from "@/lib/mux";
 import { providerApi } from "@/lib/providerApi";
 import { currentRouteName, goBack } from "@/navigation/navigationRef";
 import SeasonList, { LinkItem, type PlayCtx } from "@/components/SeasonList";
@@ -642,8 +643,9 @@ export default function DetailScreen({ route, navigation }: any) {
       const type =
         (meta?.type || movie.type) === "series" ? "series" : "movie";
       const data = await providerApi.getStream(providerId, movie.link, type);
-      const normalized = normalizeStreams(
-        Array.isArray(data) ? data : data ? [data] : [],
+      // Audio-only files are joined to video-only ones rather than offered.
+      const normalized = prepareDownloadStreams(
+        normalizeStreams(Array.isArray(data) ? data : data ? [data] : []),
       );
       const playable = normalized.filter((stream) => !stream.downloadOnly);
       const list = playable.length > 0 ? playable : normalized;

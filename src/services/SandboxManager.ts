@@ -3,6 +3,13 @@ import { Platform } from "react-native";
 import type { RefObject } from "react";
 import type WebView from "react-native-webview";
 import { ProviderManager } from "./ProviderManager";
+import {
+  getProviderUrlsText,
+  noteProviderRequest,
+  PROVIDER_URLS_ENDPOINT,
+} from "../lib/networkWarmup";
+import { PERF_LOGS } from "../lib/perf";
+import { executionTimeoutFor } from "../lib/providerScheduler";
 
 type PendingRequest = {
   resolve: (value: any) => void;
@@ -309,6 +316,26 @@ class SandboxManagerClass {
       if (!/^https?:\/\//i.test(rawUrl)) {
         throw new Error("Blocked non-HTTP request in sandbox");
       }
+      noteProviderRequest(rawUrl);
+
+      // Every provider's base URL lives in urls.json. Answer it from the copy
+      // saved on the phone (refreshed in the background) instead of waiting
+      // on GitHub before the provider's first real request.
+      if (method === "GET" && rawUrl === PROVIDER_URLS_ENDPOINT) {
+        const saved = await getProviderUrlsText();
+        if (saved) {
+          this.replyHttp({
+            httpId,
+            status: 200,
+            statusText: "OK",
+            headers: { "content-type": "application/json; charset=utf-8" },
+            body: saved,
+            url: rawUrl,
+            redirected: false,
+          });
+          return;
+        }
+      }
 
       const baseHeaders: Record<string, string> = {};
       const reqHeaders = req.headers || {};
@@ -355,12 +382,21 @@ class SandboxManagerClass {
 
         timeoutId = setTimeout(() => attemptController.abort(), timeoutMs);
         let response: Response | null = null;
+        const fetchStarted = Date.now();
         try {
           response = await fetch(rawUrl, {
             method,
             headers,
             body,
             signal: attemptController.signal,
+            // On Android, RN fetch defaults to withCredentials=true, and OkHttp
+            // then REPLACES an explicit Cookie header with whatever the shared
+            // Android cookie store holds for the host. That silently drops
+            // provider-set cookies (e.g. NetMirror's ott=/studio= scope), so
+            // when the request carries its own Cookie header, bypass the store.
+            ...(this.hasHeader(headers, "cookie")
+              ? { credentials: "omit" as const }
+              : {}),
           });
         } catch (e: any) {
           lastError = e;
@@ -384,6 +420,11 @@ class SandboxManagerClass {
         }
 
         if (networkFailed) throw lastError;
+        if (PERF_LOGS) {
+          console.log(
+            `[perf] http ${method} ${rawUrl.replace(/\?.*$/, "").slice(0, 90)} ${response!.status} in ${Date.now() - fetchStarted}ms`,
+          );
+        }
 
         const responseHeaders: Record<string, string> = {};
         response!.headers.forEach((value, key) => {
@@ -534,7 +575,7 @@ class SandboxManagerClass {
         cleanup();
         this.abortExecution(id);
         reject(new Error("Sandbox execution timeout"));
-      }, EXECUTION_TIMEOUT_MS);
+      }, executionTimeoutFor(method));
       this.pendingRequests.set(id, { resolve, reject, timer, cleanup });
 
       if (signal) {

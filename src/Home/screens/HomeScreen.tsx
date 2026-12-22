@@ -19,11 +19,14 @@ import { useCatalog, usePosts } from "@/hooks/useProvider";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useProviderStore } from "@/store/useProviderStore";
+import { usePlayerStore } from "@/store/usePlayerStore";
+import { useIsFocused } from "@react-navigation/native";
 import { useThemeStore } from "@/store/useThemeStore";
 import { useWatchlistStore } from "@/store/useWatchlistStore";
 import ContinueWatching from "@/Home/components/ContinueWatching";
 import InstalledProvidersRail from "@/Home/components/InstalledProvidersRail";
 import Skeleton from "@/components/Skeleton";
+import Header from "@/components/header";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const CARD_WIDTH = SCREEN_WIDTH - 34;
@@ -113,6 +116,7 @@ export default function HomeScreen({ navigation }: any) {
   if (isCatalogLoading) {
     return (
       <View style={{ flex: 1, backgroundColor: "#000" }}>
+        <Header />
         <CarouselSkeleton />
         <CategorySkeleton />
         <CategorySkeleton />
@@ -123,14 +127,17 @@ export default function HomeScreen({ navigation }: any) {
 
   if (catalogError) {
     return (
-      <View className="flex-1 bg-background justify-center items-center p-4">
-        <Text className="text-white text-center">
-          Failed to load from provider. Check your connection, then reinstall
-          the provider from the Providers screen.
-        </Text>
-        <Text className="text-gray-400 text-center text-xs mt-3">
-          {(catalogError as any)?.message || String(catalogError)}
-        </Text>
+      <View style={{ flex: 1, backgroundColor: "#000" }}>
+        <Header />
+        <View className="flex-1 bg-background justify-center items-center p-4">
+          <Text className="text-white text-center">
+            Failed to load from provider. Check your connection, then reinstall
+            the provider from the Providers screen.
+          </Text>
+          <Text className="text-gray-400 text-center text-xs mt-3">
+            {(catalogError as any)?.message || String(catalogError)}
+          </Text>
+        </View>
       </View>
     );
   }
@@ -141,6 +148,7 @@ export default function HomeScreen({ navigation }: any) {
         data={validCatalogs}
         ListHeaderComponent={
           <>
+            <Header />
             {carouselItems.length > 0 ? (
               <HotstarCarousel
                 items={carouselItems}
@@ -239,8 +247,14 @@ const HotstarCarousel = memo(function HotstarCarousel({
   navigation,
   providerId,
 }: any) {
-  const [currentIndex, setCurrentIndex] = useState(0);
+  // The visible card index only drives the auto-advance, never rendering, so
+  // it lives in a ref: advancing used to re-render every card (~330 ms of JS
+  // work in dev) every 8 s, competing with providers and the player.
+  const currentIndex = useRef(0);
   const [isPaused, setIsPaused] = useState(false);
+  // No auto-advance while Home is covered by another screen or the player.
+  const isFocused = useIsFocused();
+  const playerOpen = usePlayerStore((state) => state.expanded);
   // ✅ FIX 2: Use `any` for the ref to avoid TS conflicts with AnimatedFlatList
   const flatListRef = useRef<any>(null);
   const scrollX = useRef(new Animated.Value(0)).current;
@@ -261,27 +275,27 @@ const HotstarCarousel = memo(function HotstarCarousel({
   };
 
   useEffect(() => {
-    if (isPaused || items.length <= 1) return;
+    if (isPaused || !isFocused || playerOpen || items.length <= 1) return;
 
     const interval = setInterval(() => {
-      const nextIndex = (currentIndex + 1) % items.length;
+      const nextIndex = (currentIndex.current + 1) % items.length;
       const offset = nextIndex * CARD_STEP;
 
       // ✅ FIX 3: Safely call scrollToOffset on the AnimatedFlatList
       if (flatListRef.current) {
         flatListRef.current.scrollToOffset({ offset, animated: true });
       }
-      setCurrentIndex(nextIndex);
+      currentIndex.current = nextIndex;
     }, 8000);
 
     return () => clearInterval(interval);
-  }, [currentIndex, items.length, isPaused]);
+  }, [items.length, isPaused, isFocused, playerOpen]);
 
   const handleScroll = (event: any) => {
     const offset = event.nativeEvent.contentOffset.x;
     const index = Math.round(offset / CARD_STEP);
-    if (index !== currentIndex && index >= 0 && index < items.length) {
-      setCurrentIndex(index);
+    if (index >= 0 && index < items.length) {
+      currentIndex.current = index;
     }
   };
 

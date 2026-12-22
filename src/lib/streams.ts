@@ -26,6 +26,8 @@ export type PlayableStream = {
   subtitles?: any;
   skip?: any;
   probe?: StreamProbe;
+  /** Audio file to join to a video-only download (see lib/mux). */
+  companionAudio?: { link: string; headers?: Record<string, string> };
   raw: any;
 };
 
@@ -401,6 +403,8 @@ export type PlaybackSelection = {
  * that answers like a video instead of an HTML error page. Probing is bounded
  * so a slow host cannot block playback — inconclusive candidates still play.
  */
+const OK_GRACE_MS = 600;
+
 export async function selectPlaybackStreams(
   rawStreams: any[],
   options?: {
@@ -463,18 +467,49 @@ export async function selectPlaybackStreams(
   const budget = Math.max(1500, options?.budgetMs ?? 6500);
   const timer = setTimeout(() => controller.abort(), budget);
 
-  let results: PromiseSettledResult<StreamProbe>[];
+  // Start playback as soon as the choice is settled: once every candidate
+  // ranked above some "ok" candidate has answered, slower lower-ranked probes
+  // can no longer change the pick, so don't wait for them (they used to hold
+  // playback for up to the whole budget).
+  const results: (PromiseSettledResult<StreamProbe> | undefined)[] =
+    candidates.map(() => undefined);
+  const decided = () => {
+    for (const entry of results) {
+      if (!entry) return false;
+      if (entry.status === "fulfilled" && entry.value.status === "ok") return true;
+    }
+    return true;
+  };
+  // Once some server has answered "ok", better-ranked ones get only a short
+  // grace period: a slow HEAD from a higher-ranked host (seen: 2 s from
+  // googleusercontent while r2.dev answered "ok" in 0.4 s) used to hold the
+  // player back for the full difference.
+  let graceTimer: ReturnType<typeof setTimeout> | null = null;
   try {
-    results = await Promise.allSettled(
-      candidates.map((stream) =>
+    await new Promise<void>((resolve) => {
+      if (candidates.length === 0) return resolve();
+      candidates.forEach((stream, index) => {
         probeStream(stream, {
           timeoutMs: options?.probeTimeoutMs ?? 4500,
           signal: controller.signal,
-        }),
-      ),
-    );
+        }).then(
+          (value) => {
+            results[index] = { status: "fulfilled", value };
+            if (decided()) resolve();
+            else if (value.status === "ok" && !graceTimer) {
+              graceTimer = setTimeout(resolve, OK_GRACE_MS);
+            }
+          },
+          (reason) => {
+            results[index] = { status: "rejected", reason };
+            if (decided()) resolve();
+          },
+        );
+      });
+    });
   } finally {
     clearTimeout(timer);
+    if (graceTimer) clearTimeout(graceTimer);
     options?.signal?.removeEventListener("abort", onAbort);
   }
 
@@ -483,6 +518,8 @@ export async function selectPlaybackStreams(
   let checkedCount = 0;
 
   results.forEach((entry, index) => {
+    // Lower-ranked probes still in flight once the pick was settled.
+    if (!entry) return;
     const stream = candidates[index];
     const probe: StreamProbe =
       entry.status === "fulfilled"

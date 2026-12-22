@@ -9,6 +9,7 @@ import {
   Image,
   SafeAreaView,
   Keyboard,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -50,7 +51,7 @@ export default function GlobalSearch({ navigation }: any) {
   }, [navigation]);
 
   // 🔁 Fetch search results ONLY when activeSearch changes (not on every keystroke)
-  const { data: results, isLoading } = useSearch(
+  const { data: results, isLoading, pendingCount } = useSearch(
     activeSearch,
     installedProviders,
   );
@@ -314,6 +315,16 @@ export default function GlobalSearch({ navigation }: any) {
             </View>
           ) : null
         }
+        ListFooterComponent={
+          activeSearch.length > 0 && pendingCount > 0 && sectionKeys.length > 0 ? (
+            <View style={styles.searchingMore}>
+              <ActivityIndicator size="small" color={primaryColor} />
+              <Text style={styles.searchingMoreText}>
+                Searching {pendingCount} more provider{pendingCount === 1 ? "" : "s"}…
+              </Text>
+            </View>
+          ) : null
+        }
         data={sectionKeys}
         keyExtractor={(key) => key}
         renderItem={({ item: provider }) => {
@@ -381,6 +392,14 @@ export default function GlobalSearch({ navigation }: any) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  searchingMore: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    paddingVertical: 18,
+  },
+  searchingMoreText: { color: "#8b93a0", fontSize: 13 },
   searchContainer: {
     flexDirection: "row",
     alignItems: "center",

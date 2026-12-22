@@ -8,7 +8,7 @@ const {
   withAndroidManifest,
 } = require('expo/config-plugins');
 
-const NATIVE_MODULE_FILES = ['VideoDecoderModule.kt', 'K45DohOkHttpFactory.kt'];
+const NATIVE_MODULE_FILES = ['VideoDecoderModule.kt', 'K45DohOkHttpFactory.kt', 'K45MuxModule.kt'];
 const MEDIA3_VERSION = '1.8.0';
 const MEDIA3_MARKER = '// K45: align Media3 with react-native-video and its FFmpeg decoder.';
 
@@ -153,11 +153,25 @@ function enableLargeHeap(config) {
   });
 }
 
+// In-app updates hand the downloaded APK to Android's package installer.
+function allowInstallingUpdates(config) {
+  return withAndroidManifest(config, cfg => {
+    const manifest = cfg.modResults.manifest;
+    const permission = 'android.permission.REQUEST_INSTALL_PACKAGES';
+    manifest['uses-permission'] = manifest['uses-permission'] || [];
+    if (!manifest['uses-permission'].some(p => p.$?.['android:name'] === permission)) {
+      manifest['uses-permission'].push({$: {'android:name': permission}});
+    }
+    return cfg;
+  });
+}
+
 module.exports = function withVideoDecoder(config) {
   config = copyNativeFiles(config);
   config = registerNativeCode(config);
   config = addGradleDependencies(config);
   config = alignMedia3(config);
   config = enableLargeHeap(config);
+  config = allowInstallingUpdates(config);
   return config;
 };

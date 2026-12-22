@@ -51,10 +51,10 @@ index 17f54c6..f87fdbb 100644
                  bufferConfig.live = Live.parse(src.getMap(PROP_BUFFER_CONFIG_LIVE))
              }
 diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatne/common/api/SubtitleStyle.kt b/node_modules/react-native-video/android/src/main/java/com/brentvatne/common/api/SubtitleStyle.kt
-index 1ac0fd0..6540a53 100644
+index 1ac0fd0..5290955 100644
 --- a/node_modules/react-native-video/android/src/main/java/com/brentvatne/common/api/SubtitleStyle.kt
 +++ b/node_modules/react-native-video/android/src/main/java/com/brentvatne/common/api/SubtitleStyle.kt
-@@ -21,6 +21,16 @@ class SubtitleStyle public constructor() {
+@@ -21,6 +21,22 @@ class SubtitleStyle public constructor() {
          private set
      var subtitlesFollowVideo = true
          private set
@@ -68,10 +68,16 @@ index 1ac0fd0..6540a53 100644
 +        private set
 +    var outlineWidth = 2
 +        private set
++    var backgroundColor: String? = null
++        private set
++    var fontWeight: String? = null
++        private set
++    var textAlign: String? = null
++        private set
  
      companion object {
          private const val PROP_FONT_SIZE_TRACK = "fontSize"
-@@ -30,6 +40,11 @@ class SubtitleStyle public constructor() {
+@@ -30,6 +46,14 @@ class SubtitleStyle public constructor() {
          private const val PROP_PADDING_RIGHT = "paddingRight"
          private const val PROP_OPACITY = "opacity"
          private const val PROP_SUBTITLES_FOLLOW_VIDEO = "subtitlesFollowVideo"
@@ -80,10 +86,13 @@ index 1ac0fd0..6540a53 100644
 +        private const val PROP_EDGE_TYPE = "edgeType"
 +        private const val PROP_EDGE_COLOR = "edgeColor"
 +        private const val PROP_OUTLINE_WIDTH = "outlineWidth"
++        private const val PROP_BACKGROUND_COLOR = "backgroundColor"
++        private const val PROP_FONT_WEIGHT = "fontWeight"
++        private const val PROP_TEXT_ALIGN = "textAlign"
  
          @JvmStatic
          fun parse(src: ReadableMap?): SubtitleStyle {
-@@ -41,6 +56,11 @@ class SubtitleStyle public constructor() {
+@@ -41,6 +65,14 @@ class SubtitleStyle public constructor() {
              subtitleStyle.paddingRight = ReactBridgeUtils.safeGetInt(src, PROP_PADDING_RIGHT, 0)
              subtitleStyle.opacity = ReactBridgeUtils.safeGetFloat(src, PROP_OPACITY, 1f)
              subtitleStyle.subtitlesFollowVideo = ReactBridgeUtils.safeGetBool(src, PROP_SUBTITLES_FOLLOW_VIDEO, true)
@@ -92,6 +101,9 @@ index 1ac0fd0..6540a53 100644
 +            subtitleStyle.edgeType = ReactBridgeUtils.safeGetString(src, PROP_EDGE_TYPE, null)
 +            subtitleStyle.edgeColor = ReactBridgeUtils.safeGetString(src, PROP_EDGE_COLOR, null)
 +            subtitleStyle.outlineWidth = ReactBridgeUtils.safeGetInt(src, PROP_OUTLINE_WIDTH, 2)
++            subtitleStyle.backgroundColor = ReactBridgeUtils.safeGetString(src, PROP_BACKGROUND_COLOR, null)
++            subtitleStyle.fontWeight = ReactBridgeUtils.safeGetString(src, PROP_FONT_WEIGHT, null)
++            subtitleStyle.textAlign = ReactBridgeUtils.safeGetString(src, PROP_TEXT_ALIGN, null)
              return subtitleStyle
          }
      }
@@ -533,9 +545,10 @@ index 0000000..245a32c
 +}
 diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/CustomSubtitleOverlayView.kt b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/CustomSubtitleOverlayView.kt
 new file mode 100644
+index 0000000..772382c
 --- /dev/null
 +++ b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/CustomSubtitleOverlayView.kt
-@@ -0,0 +1,357 @@
+@@ -0,0 +1,370 @@
 +package com.brentvatne.exoplayer
 +
 +import android.animation.ValueAnimator
@@ -702,14 +715,14 @@ new file mode 100644
 +            resources.displayMetrics
 +        )
 +
-+        val typeface = when (style.fontFamily) {
-+            "sans-serif" -> Typeface.SANS_SERIF
++        val bold = (style.fontWeight?.toIntOrNull() ?: 400) >= 600 || style.fontWeight == "bold"
++        val baseTypeface = when (style.fontFamily) {
++            null, "", "system", "sans-serif" -> Typeface.SANS_SERIF
 +            "serif" -> Typeface.SERIF
 +            "monospace" -> Typeface.MONOSPACE
-+            "casual" -> Typeface.create("casual", Typeface.NORMAL)
-+            "cursive" -> Typeface.create("cursive", Typeface.NORMAL)
-+            else -> Typeface.DEFAULT
++            else -> Typeface.create(style.fontFamily, Typeface.NORMAL)
 +        }
++        val typeface = Typeface.create(baseTypeface, if (bold) Typeface.BOLD else Typeface.NORMAL)
 +
 +        textPaint.typeface = typeface
 +        textPaint.textSize = textSizePx
@@ -730,6 +743,13 @@ new file mode 100644
 +        }
 +
 +        val bgAlpha = if (style.opacity in 0.0f..1.0f) (style.opacity * 255).toInt() else 0
++        val bgRgb = try {
++            if (!style.backgroundColor.isNullOrEmpty()) Color.parseColor(style.backgroundColor) else Color.BLACK
++        } catch (e: Exception) {
++            Color.BLACK
++        }
++        // The user's alignment applies to cues that do not place themselves.
++        val userAlign = style.textAlign
 +        val edgeType = style.edgeType ?: "outline"
 +        val outlineWidthPx = style.outlineWidth.toFloat() * density
 +        val bottomPaddingPx = animatedBottomPadding * density
@@ -774,7 +794,11 @@ new file mode 100644
 +
 +            val text = cleanCueText(rawText)
 +            val edgeText = createEdgeText(rawText)
-+            val alignment = cue.textAlignment ?: Layout.Alignment.ALIGN_CENTER
++            val alignment = cue.textAlignment ?: when (userAlign) {
++                "left" -> Layout.Alignment.ALIGN_NORMAL
++                "right" -> Layout.Alignment.ALIGN_OPPOSITE
++                else -> Layout.Alignment.ALIGN_CENTER
++            }
 +            val layoutWidth = if (cue.size != Cue.DIMEN_UNSET && cue.size > 0f) {
 +                (cue.size * frameWidth).toInt().coerceIn(10, maxTextWidth)
 +            } else {
@@ -807,8 +831,10 @@ new file mode 100644
 +                    Cue.ANCHOR_TYPE_END -> anchorX - boxWidth
 +                    else -> anchorX - boxWidth / 2f
 +                }
-+            } else {
-+                videoLeft + (videoWidth - boxWidth) / 2f
++            } else when (userAlign) {
++                "left" -> videoLeft + 24f * density
++                "right" -> videoLeft + videoWidth - boxWidth - 24f * density
++                else -> videoLeft + (videoWidth - boxWidth) / 2f
 +            }
 +            boxLeft = boxLeft.coerceIn(
 +                videoLeft,
@@ -851,7 +877,7 @@ new file mode 100644
 +            val y = rect.top + padV
 +
 +            if (bgAlpha > 0) {
-+                bgPaint.color = Color.argb(bgAlpha, 0, 0, 0)
++                bgPaint.color = Color.argb(bgAlpha, Color.red(bgRgb), Color.green(bgRgb), Color.blue(bgRgb))
 +                canvas.drawRoundRect(rect, 8f * density, 8f * density, bgPaint)
 +            }
 +
@@ -2141,9 +2167,10 @@ index 0000000..9cfa61a
 +    }
 +}
 diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerView.java b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerView.java
+index e16ac96..511cf1d 100644
 --- a/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerView.java
 +++ b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerView.java
-@@ -18,6 +18,7 @@
+@@ -18,6 +18,7 @@ import android.content.Context;
  import android.content.Intent;
  import android.content.ServiceConnection;
  import android.media.AudioManager;
@@ -2151,7 +2178,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
  import android.net.Uri;
  import android.os.Build;
  import android.os.Handler;
-@@ -57,9 +58,18 @@
+@@ -57,9 +58,18 @@ import androidx.media3.datasource.DataSource;
  import androidx.media3.datasource.DataSpec;
  import androidx.media3.datasource.DefaultDataSource;
  import androidx.media3.datasource.HttpDataSource;
@@ -2170,7 +2197,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
  import androidx.media3.exoplayer.dash.DashMediaSource;
  import androidx.media3.exoplayer.dash.DashUtil;
  import androidx.media3.exoplayer.dash.DefaultDashChunkSource;
-@@ -88,6 +98,10 @@
+@@ -88,6 +98,10 @@ import androidx.media3.exoplayer.source.ClippingMediaSource;
  import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
  import androidx.media3.exoplayer.source.MediaSource;
  import androidx.media3.exoplayer.source.MergingMediaSource;
@@ -2181,7 +2208,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
  import androidx.media3.exoplayer.source.ProgressiveMediaSource;
  import androidx.media3.exoplayer.source.TrackGroupArray;
  import androidx.media3.exoplayer.source.ads.AdsMediaSource;
-@@ -191,6 +205,7 @@
+@@ -191,6 +205,7 @@ public class ReactExoplayerView extends FrameLayout implements
  
      private DataSource.Factory mediaDataSourceFactory;
      private ExoPlayer player;
@@ -2189,7 +2216,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
      private DefaultTrackSelector trackSelector;
      private boolean playerNeedsSource;
      private ServiceConnection playbackServiceConnection;
-@@ -203,6 +218,55 @@
+@@ -203,6 +218,55 @@ public class ReactExoplayerView extends FrameLayout implements
  
      private int resumeWindow;
      private long resumePosition;
@@ -2245,7 +2272,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
      private boolean loadVideoStarted;
      private boolean isFullscreen;
      private boolean isInBackground;
-@@ -213,6 +277,8 @@
+@@ -213,6 +277,8 @@ public class ReactExoplayerView extends FrameLayout implements
      private PictureInPictureParams.Builder pictureInPictureParamsBuilder;
      private boolean hasAudioFocus = false;
      private float rate = 1f;
@@ -2254,7 +2281,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
      private AudioOutput audioOutput = AudioOutput.SPEAKER;
      private float audioVolume = 1f;
      private int maxBitRate = 0;
-@@ -234,6 +300,7 @@
+@@ -234,6 +300,7 @@ public class ReactExoplayerView extends FrameLayout implements
      private boolean isSeeking = false;
      private long seekPosition = -1;
      private boolean hasVideoEnded = false;
@@ -2262,7 +2289,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
  
      // Props from React
      private Source source = new Source();
-@@ -562,8 +629,19 @@
+@@ -562,8 +629,19 @@ public class ReactExoplayerView extends FrameLayout implements
      }
  
      private class RNVLoadControl extends DefaultLoadControl {
@@ -2282,7 +2309,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
          public RNVLoadControl(DefaultAllocator allocator, BufferConfig config) {
              super(allocator,
                      config.getMinBufferMs() != BufferConfig.Companion.getBufferConfigPropUnsetInt()
-@@ -583,17 +661,92 @@
+@@ -583,17 +661,92 @@ public class ReactExoplayerView extends FrameLayout implements
                      config.getBackBufferDurationMs() != BufferConfig.Companion.getBufferConfigPropUnsetInt()
                              ? config.getBackBufferDurationMs()
                              : DefaultLoadControl.DEFAULT_BACK_BUFFER_DURATION_MS,
@@ -2296,8 +2323,6 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
                      ? config.getMaxHeapAllocationPercent()
                      : DEFAULT_MAX_HEAP_ALLOCATION_PERCENT;
 -            availableHeapInBytes = (int) Math.floor(activityManager.getMemoryClass() * maxHeap * 1024 * 1024);
--        }
--
 +            long heapBytes = (long) activityManager.getMemoryClass() * 1024 * 1024;
 +            forwardBufferBytes = config.getForwardBufferMB() > 0 ? config.getForwardBufferMB() * 1024L * 1024L : 0;
 +            backBufferBytes = config.getBackBufferMB() > 0 ? config.getBackBufferMB() * 1024L * 1024L : 0;
@@ -2358,8 +2383,8 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
 +            long loadedBytes = getAllocator().getTotalBytesAllocated();
 +            long forwardBytes = loadedBytes * lastForwardUs / bufferedUs;
 +            return forwardBytes >= Math.min(forwardBufferBytes, availableHeapInBytes);
-+        }
-+
+         }
+ 
 +        // Media3 1.8 calls this overload; DefaultLoadControl's version never reaches the
 +        // deprecated three-argument overload RNV used to override, so without this the memory checks never ran.
          @Override
@@ -2380,7 +2405,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
              if (bufferingStrategy == BufferingStrategy.BufferingStrategyEnum.DisableBuffering) {
                  return false;
              } else if (bufferingStrategy == BufferingStrategy.BufferingStrategyEnum.DependingOnMemory) {
-@@ -601,7 +754,9 @@
+@@ -601,7 +754,9 @@ public class ReactExoplayerView extends FrameLayout implements
                  // when available memory on device become low.
                  int loadedBytes = getAllocator().getTotalBytesAllocated();
                  boolean isHeapReached = availableHeapInBytes > 0 && loadedBytes >= availableHeapInBytes;
@@ -2391,7 +2416,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
                      return false;
                  }
                  long usedMemory = runtime.totalMemory() - runtime.freeMemory();
-@@ -609,7 +764,7 @@
+@@ -609,7 +764,7 @@ public class ReactExoplayerView extends FrameLayout implements
                  double minBufferMemoryReservePercent = source.getBufferConfig().getMinBufferMemoryReservePercent() != BufferConfig.Companion.getBufferConfigPropUnsetDouble()
                          ? source.getBufferConfig().getMinBufferMemoryReservePercent()
                          : ReactExoplayerView.DEFAULT_MIN_BUFFER_MEMORY_RESERVE;
@@ -2400,7 +2425,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
                  long bufferedMs = bufferedDurationUs / (long) 1000;
                  if (reserveMemory > freeMemory && bufferedMs > 2000) {
                      // We don't have enough memory in reserve so we stop buffering to allow other components to use it instead
-@@ -622,7 +777,128 @@
+@@ -622,7 +777,128 @@ public class ReactExoplayerView extends FrameLayout implements
                  }
              }
              // "default" case or normal case for "DependingOnMemory"
@@ -2530,7 +2555,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
          }
      }
  
-@@ -715,11 +991,12 @@
+@@ -715,11 +991,12 @@ public class ReactExoplayerView extends FrameLayout implements
      private void initializePlayerCore(ReactExoplayerView self) {
          ExoTrackSelection.Factory videoTrackSelectionFactory = new AdaptiveTrackSelection.Factory();
          self.trackSelector = new DefaultTrackSelector(getContext(), videoTrackSelectionFactory);
@@ -2544,7 +2569,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
                  allocator,
                  source.getBufferConfig()
          );
-@@ -731,9 +1008,27 @@
+@@ -731,10 +1008,28 @@ public class ReactExoplayerView extends FrameLayout implements
          }
  
          DefaultRenderersFactory renderersFactory =
@@ -2574,7 +2599,8 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
 +        }
  
          DefaultMediaSourceFactory mediaSourceFactory;
-@@ -759,7 +1054,20 @@
+         
+@@ -759,7 +1054,20 @@ public class ReactExoplayerView extends FrameLayout implements
          ReactNativeVideoManager.Companion.getInstance().onInstanceCreated(instanceId, player);
          refreshDebugState();
          player.addListener(self);
@@ -2596,18 +2622,18 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
          exoPlayerView.setPlayer(player);
  
          audioBecomingNoisyReceiver.setListener(self);
-@@ -875,6 +1183,10 @@
-                 Thread.currentThread().interrupt();
-                 DebugLog.e(TAG, ex.toString());
+@@ -877,6 +1185,10 @@ public class ReactExoplayerView extends FrameLayout implements
              }
-+        }
-+
-+        if (loadControl != null && loadControl.limitsBackBufferBySize()) {
-+            mediaSource = new SizeLimitedBackBufferSource(mediaSource, loadControl);
          }
  
++        if (loadControl != null && loadControl.limitsBackBufferBySize()) {
++            mediaSource = new SizeLimitedBackBufferSource(mediaSource, loadControl);
++        }
++
          boolean haveResumePosition = resumeWindow != C.INDEX_UNSET;
-@@ -969,10 +1281,19 @@
+         if (haveResumePosition) {
+             player.seekTo(resumeWindow, resumePosition);
+@@ -969,10 +1281,19 @@ public class ReactExoplayerView extends FrameLayout implements
          Intent intent = new Intent(themedReactContext, VideoPlaybackService.class);
          intent.setAction(MediaSessionService.SERVICE_INTERFACE);
  
@@ -2631,7 +2657,8 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
          }
  
          int flags;
-@@ -1089,6 +1410,7 @@
+@@ -1088,7 +1409,8 @@ public class ReactExoplayerView extends FrameLayout implements
+ 
                  mediaSourceFactory = new HlsMediaSource.Factory(
                          dataSourceFactory
 -                ).setAllowChunklessPreparation(source.getTextTracksAllowChunklessPreparation());
@@ -2640,7 +2667,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
                  break;
              case CONTENT_TYPE_OTHER:
                  if ("asset".equals(uri.getScheme())) {
-@@ -1100,12 +1422,16 @@
+@@ -1100,12 +1422,16 @@ public class ReactExoplayerView extends FrameLayout implements
                      }
                  } else if ("file".equals(uri.getScheme()) ||
                          !useCache) {
@@ -2659,7 +2686,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
                      );
  
                  }
-@@ -1144,12 +1470,63 @@
+@@ -1144,12 +1470,63 @@ public class ReactExoplayerView extends FrameLayout implements
                  ? overridenMediaItemBuilder.build()
                  : mediaItemBuilder.build();
  
@@ -2724,12 +2751,10 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
  
          if (cropStartMs >= 0 && cropEndMs >= 0) {
              return new ClippingMediaSource(mediaSource, cropStartMs * 1000, cropEndMs * 1000);
-@@ -1160,6 +1537,109 @@
-         }
- 
+@@ -1162,6 +1539,109 @@ public class ReactExoplayerView extends FrameLayout implements
          return mediaSource;
-+    }
-+
+     }
+ 
 +    private class SafeSubtitleDataSource implements DataSource {
 +        private static final byte[] EMPTY_VTT = "WEBVTT\n\n".getBytes(StandardCharsets.UTF_8);
 +        private final DataSource upstream;
@@ -2831,10 +2856,12 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
 +            fallbackStream = null;
 +            isFallback = false;
 +        }
-     }
- 
++    }
++
      @Nullable
-@@ -1183,9 +1663,23 @@
+     private List<MediaItem.SubtitleConfiguration> buildSubtitleConfigurations() {
+         if (source.getSideLoadedTextTracks() == null || source.getSideLoadedTextTracks().getTracks().isEmpty()) {
+@@ -1183,9 +1663,23 @@ public class ReactExoplayerView extends FrameLayout implements
                      }
                  }
                  
@@ -2859,7 +2886,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
                          .setLabel(label)
                          .setRoleFlags(C.ROLE_FLAG_SUBTITLE);
                  
-@@ -1219,6 +1713,7 @@
+@@ -1219,6 +1713,7 @@ public class ReactExoplayerView extends FrameLayout implements
      }
  
      private void releasePlayer() {
@@ -2867,7 +2894,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
          if (player != null) {
              if(playbackServiceBinder != null) {
                  playbackServiceBinder.getService().unregisterPlayer(player);
-@@ -1298,14 +1793,14 @@
+@@ -1298,14 +1793,14 @@ public class ReactExoplayerView extends FrameLayout implements
                      // Lower the volume
                      if (!view.muted) {
                          activity.runOnUiThread(() ->
@@ -2884,7 +2911,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
                          );
                      }
                  }
-@@ -1586,7 +2081,17 @@
+@@ -1586,7 +2081,17 @@ public class ReactExoplayerView extends FrameLayout implements
      }
  
      private ArrayList<VideoTrack> getVideoTrackInfo() {
@@ -2903,12 +2930,10 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
          if (trackSelector == null) {
              // Likely player is unmounting so no video tracks are available anymore
              return videoTracks;
-@@ -1610,6 +2115,72 @@
-             }
-         }
+@@ -1612,6 +2117,72 @@ public class ReactExoplayerView extends FrameLayout implements
          return videoTracks;
-+    }
-+
+     }
+ 
 +    private ArrayList<VideoTrack> getVideoTrackInfoFromCurrentTracks() {
 +        ArrayList<VideoTrack> supportedTracks = new ArrayList<>();
 +        ArrayList<VideoTrack> allTracks = new ArrayList<>();
@@ -2973,10 +2998,12 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
 +            return true;
 +        }
 +        return format.height > 0 && format.height == activeFormat.height;
-     }
- 
++    }
++
      private ArrayList<VideoTrack> getVideoTrackInfoFromManifest() {
-@@ -1703,7 +2274,7 @@
+         return this.getVideoTrackInfoFromManifest(0);
+     }
+@@ -1703,7 +2274,7 @@ public class ReactExoplayerView extends FrameLayout implements
          }
          
          TrackSelectionArray selectionArray = player.getCurrentTrackSelections();
@@ -2985,7 +3012,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
          TrackGroupArray groups = info.getTrackGroups(index);
  
          for (int groupIndex = 0; groupIndex < groups.length; ++groupIndex) {
-@@ -1861,6 +2432,9 @@
+@@ -1861,6 +2432,9 @@ public class ReactExoplayerView extends FrameLayout implements
  
      @Override
      public void onTracksChanged(@NonNull Tracks tracks) {
@@ -2995,21 +3022,21 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
          DebugLog.d(TAG, "onTracksChanged called - updating track information, controls=" + controls);
          
          if (controls) {
-@@ -1889,6 +2463,13 @@
-         
+@@ -1890,6 +2464,13 @@ public class ReactExoplayerView extends FrameLayout implements
          updateSubtitleButtonVisibility();
      }
-+
+ 
 +    @Override
 +    public void onVideoSizeChanged(@NonNull androidx.media3.common.VideoSize videoSize) {
 +        DebugLog.d(TAG, "onVideoSizeChanged: " + videoSize.width + "x" + videoSize.height);
 +        ArrayList<VideoTrack> videoTracks = getVideoTrackInfo();
 +        eventEmitter.onVideoTracks.invoke(videoTracks);
 +    }
-     
++    
      
      private boolean hasBuiltInTextTracks() {
-@@ -1950,10 +2531,62 @@
+         if (player == null || trackSelector == null) return false;
+@@ -1950,10 +2531,62 @@ public class ReactExoplayerView extends FrameLayout implements
          }
      }
  
@@ -3072,7 +3099,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
          switch(e.errorCode) {
              case PlaybackException.ERROR_CODE_DRM_DEVICE_REVOKED:
              case PlaybackException.ERROR_CODE_DRM_LICENSE_ACQUISITION_FAILED:
-@@ -2031,6 +2664,9 @@
+@@ -2031,6 +2664,9 @@ public class ReactExoplayerView extends FrameLayout implements
      }
  
      public void onCues(CueGroup cueGroup) {
@@ -3082,7 +3109,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
          if (!cueGroup.cues.isEmpty() && cueGroup.cues.get(0).text != null) {
              String subtitleText = cueGroup.cues.get(0).text.toString();
              eventEmitter.onTextTrackDataChanged.invoke(subtitleText);
-@@ -2061,6 +2697,8 @@
+@@ -2061,6 +2697,8 @@ public class ReactExoplayerView extends FrameLayout implements
              }
  
              if (!isSourceEqual) {
@@ -3091,7 +3118,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
                  hasVideoEnded = false;
                  playerNeedsSource = true;
                  initializePlayer();
-@@ -2147,6 +2785,12 @@
+@@ -2147,6 +2785,12 @@ public class ReactExoplayerView extends FrameLayout implements
                      TrackGroupArray groups = info.getTrackGroups(textRendererIndex);
                      boolean trackFound = false;
                      
@@ -3104,7 +3131,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
                      for (int groupIndex = 0; groupIndex < groups.length; groupIndex++) {
                          TrackGroup group = groups.get(groupIndex);
                          for (int trackIndex = 0; trackIndex < group.length; trackIndex++) {
-@@ -2159,18 +2803,21 @@
+@@ -2159,18 +2803,21 @@ public class ReactExoplayerView extends FrameLayout implements
                                  isMatch = true;
                              } else if ("index".equals(type)) {
                                  int targetIndex = ReactBridgeUtils.safeParseInt(value, -1);
@@ -3127,7 +3154,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
                          }
                          if (trackFound) break;
                      }
-@@ -2178,13 +2825,17 @@
+@@ -2178,13 +2825,17 @@ public class ReactExoplayerView extends FrameLayout implements
                      if (!trackFound) {
                          DebugLog.w(TAG, "Text track not found for type=" + type + ", value=" + value + 
                              ". Keeping current selection.");
@@ -3146,7 +3173,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
              
              // Give PlayerView time to update its controls
              mainHandler.postDelayed(() -> {
-@@ -2197,18 +2848,121 @@
+@@ -2197,6 +2848,101 @@ public class ReactExoplayerView extends FrameLayout implements
          }
      }
  
@@ -3247,19 +3274,11 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
 +
      public void setSelectedTrack(int trackType, String type, String value) {
          if (player == null || trackSelector == null) return;
--        
-+
-         if (controls) {
+ 
+@@ -2209,6 +2955,14 @@ public class ReactExoplayerView extends FrameLayout implements
              return;
          }
--        
-+
-         int rendererIndex = getTrackRendererIndex(trackType);
-         if (rendererIndex == C.INDEX_UNSET) {
-             return;
-         }
--        
-+
+ 
 +        // Video is resolved from the player's current tracks because the mapped info below
 +        // reports no video groups once playback is running, which silently disables the
 +        // renderer instead of switching quality. "disabled" keeps the shared handling.
@@ -3271,7 +3290,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
          MappingTrackSelector.MappedTrackInfo info = trackSelector.getCurrentMappedTrackInfo();
          if (info == null) {
              return;
-@@ -2317,6 +3071,15 @@
+@@ -2317,6 +3071,15 @@ public class ReactExoplayerView extends FrameLayout implements
              groupIndex = getGroupIndexForDefaultLocale(groups);
          }
  
@@ -3287,7 +3306,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
          if (groupIndex == C.INDEX_UNSET && trackType == C.TRACK_TYPE_VIDEO && groups.length != 0) { // Video auto
              // Add all tracks as valid options for ABR to choose from
              TrackGroup group = groups.get(0);
-@@ -2359,7 +3122,7 @@
+@@ -2359,7 +3122,7 @@ public class ReactExoplayerView extends FrameLayout implements
              DefaultTrackSelector.Parameters.Builder selectionParameters = trackSelector.getParameters()
                      .buildUpon()
                      .setExceedAudioConstraintsIfNecessary(true)
@@ -3296,7 +3315,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
                      .setExceedVideoConstraintsIfNecessary(true)
                      .setRendererDisabled(rendererIndex, false);
  
-@@ -2429,10 +3192,225 @@
+@@ -2429,10 +3192,225 @@ public class ReactExoplayerView extends FrameLayout implements
          return groupIndex;
      }
  
@@ -3523,7 +3542,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
      }
  
      public void setSelectedAudioTrack(String type, String value) {
-@@ -2546,9 +3524,7 @@
+@@ -2546,9 +3524,7 @@ public class ReactExoplayerView extends FrameLayout implements
  
      public void setMutedModifier(boolean muted) {
          this.muted = muted;
@@ -3534,7 +3553,7 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
      }
  
      private void changeAudioOutput(AudioOutput output) {
-@@ -2577,9 +3553,14 @@
+@@ -2577,9 +3553,14 @@ public class ReactExoplayerView extends FrameLayout implements
      }
  
      public void setVolumeModifier(float volume) {
@@ -3551,12 +3570,10 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
          }
      }
  
-@@ -2587,6 +3568,51 @@
-         if (player != null) {
-             player.seekTo(positionMs);
+@@ -2589,6 +3570,51 @@ public class ReactExoplayerView extends FrameLayout implements
          }
-+    }
-+
+     }
+ 
 +    private long pendingSubtitleDelayUs = 0;
 +    private long pendingAudioDelayUs = 0;
 +
@@ -3600,9 +3617,11 @@ diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatn
 +    public void setAudioDelayMs(int delayMs) {
 +        pendingAudioDelayUs = delayMs * 1000L;
 +        scheduleApplyDelays();
-     }
- 
++    }
++
      public void setRateModifier(float newRate) {
+         if (newRate <= 0) {
+             DebugLog.w(TAG, "cannot set rate <= 0");
 diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerViewManager.kt b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerViewManager.kt
 index b9e0656..5e07cce 100644
 --- a/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerViewManager.kt
@@ -3633,236 +3652,9 @@ index b9e0656..5e07cce 100644
      @ReactProp(name = PROP_MAXIMUM_BIT_RATE)
      fun setMaxBitRate(videoView: ReactExoplayerView, maxBitRate: Float) {
          videoView.setMaxBitRateModifier(maxBitRate.toInt())
-diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/VolumeBoostAudioProcessor.java b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/VolumeBoostAudioProcessor.java
-new file mode 100644
-index 0000000..14bff12
---- /dev/null
-+++ b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/VolumeBoostAudioProcessor.java
-@@ -0,0 +1,38 @@
-+package com.brentvatne.exoplayer;
-+
-+import androidx.media3.common.C;
-+import androidx.media3.common.audio.BaseAudioProcessor;
-+import java.nio.ByteBuffer;
-+
-+/** Remains in the PCM chain so changing gain never requires a seek or sink rebuild. */
-+public final class VolumeBoostAudioProcessor extends BaseAudioProcessor {
-+    private final DelayRenderersFactory.Delays state;
-+    private float lastReportedGain = 1f;
-+
-+    public VolumeBoostAudioProcessor(DelayRenderersFactory.Delays state) {
-+        this.state = state;
-+    }
-+
-+    @Override
-+    protected AudioFormat onConfigure(AudioFormat input) throws UnhandledAudioFormatException {
-+        if (input.encoding != C.ENCODING_PCM_16BIT) throw new UnhandledAudioFormatException(input);
-+        return input;
-+    }
-+
-+    @Override
-+    public void queueInput(ByteBuffer input) {
-+        // The pipeline can pass our drained output back as empty input. Check before
-+        // replaceOutputBuffer clears the reusable buffer (which may be that input).
-+        if (!input.hasRemaining()) return;
-+        float gain = state.volumeGain;
-+        ByteBuffer output = replaceOutputBuffer(input.remaining());
-+        PcmVolumeGain.process(input, output, gain);
-+        // Only log transitions to either endpoint, never each frame or gesture step.
-+        if ((gain == 1f || gain == 2f) && gain != lastReportedGain) {
-+            android.util.Log.i("VegaVolumeBoost", "PCM gain=" + gain
-+                    + " channels=" + inputAudioFormat.channelCount);
-+            lastReportedGain = gain;
-+        }
-+        output.flip();
-+    }
-+}
-diff --git a/node_modules/react-native-video/lib/specs/VideoNativeComponent.d.ts b/node_modules/react-native-video/lib/specs/VideoNativeComponent.d.ts
-index 76a0224..e57e99e 100644
---- a/node_modules/react-native-video/lib/specs/VideoNativeComponent.d.ts
-+++ b/node_modules/react-native-video/lib/specs/VideoNativeComponent.d.ts
-@@ -105,6 +105,8 @@ type BufferConfig = Readonly<{
-     bufferForPlaybackAfterRebufferMs?: Float;
-     maxHeapAllocationPercent?: Float;
-     backBufferDurationMs?: Float;
-+    forwardBufferMB?: Int32;
-+    backBufferMB?: Int32;
-     minBackBufferMemoryReservePercent?: Float;
-     minBufferMemoryReservePercent?: Float;
-     cacheSizeMB?: Float;
-@@ -306,6 +308,8 @@ export interface VideoNativeProps extends ViewProps {
-     ignoreSilentSwitch?: WithDefault<string, 'inherit'>;
-     mixWithOthers?: WithDefault<string, 'inherit'>;
-     rate?: Float;
-+    subtitleDelayMs?: Int32;
-+    audioDelayMs?: Int32;
-     fullscreen?: boolean;
-     fullscreenAutorotate?: boolean;
-     fullscreenOrientation?: WithDefault<string, 'all'>;
-diff --git a/node_modules/react-native-video/lib/types/video.d.ts b/node_modules/react-native-video/lib/types/video.d.ts
-index 67a9d63..6861f68 100644
---- a/node_modules/react-native-video/lib/types/video.d.ts
-+++ b/node_modules/react-native-video/lib/types/video.d.ts
-@@ -130,6 +130,8 @@ export type BufferConfig = {
-     bufferForPlaybackMs?: number;
-     bufferForPlaybackAfterRebufferMs?: number;
-     backBufferDurationMs?: number;
-+    forwardBufferMB?: number;
-+    backBufferMB?: number;
-     maxHeapAllocationPercent?: number;
-     minBackBufferMemoryReservePercent?: number;
-     minBufferMemoryReservePercent?: number;
-@@ -284,6 +286,8 @@ export interface ReactVideoProps extends ReactVideoEvents, ViewProps {
-     preventsDisplaySleepDuringVideoPlayback?: boolean;
-     progressUpdateInterval?: number;
-     rate?: number;
-+    subtitleDelayMs?: number;
-+    audioDelayMs?: number;
-     renderLoader?: ReactNode | ((arg0: ReactVideoRenderLoaderProps) => ReactNode);
-     repeat?: boolean;
-     reportBandwidth?: boolean;
-diff --git a/node_modules/react-native-video/src/specs/VideoNativeComponent.ts b/node_modules/react-native-video/src/specs/VideoNativeComponent.ts
-index 3dcbe01..d87bf11 100644
---- a/node_modules/react-native-video/src/specs/VideoNativeComponent.ts
-+++ b/node_modules/react-native-video/src/specs/VideoNativeComponent.ts
-@@ -138,6 +138,8 @@ type BufferConfig = Readonly<{
-   bufferForPlaybackAfterRebufferMs?: Float;
-   maxHeapAllocationPercent?: Float;
-   backBufferDurationMs?: Float; // Android
-+  forwardBufferMB?: Int32; // Android
-+  backBufferMB?: Int32; // Android
-   minBackBufferMemoryReservePercent?: Float;
-   minBufferMemoryReservePercent?: Float;
-   cacheSizeMB?: Float;
-@@ -362,6 +364,8 @@ export interface VideoNativeProps extends ViewProps {
-   ignoreSilentSwitch?: WithDefault<string, 'inherit'>; // ios, 'inherit'
-   mixWithOthers?: WithDefault<string, 'inherit'>; // ios, 'inherit'
-   rate?: Float;
-+  subtitleDelayMs?: Int32; // Android: positive shows subtitles later
-+  audioDelayMs?: Int32; // Android: positive plays audio later
-   fullscreen?: boolean; // ios, false
-   fullscreenAutorotate?: boolean;
-   fullscreenOrientation?: WithDefault<string, 'all'>;
-diff --git a/node_modules/react-native-video/src/types/video.ts b/node_modules/react-native-video/src/types/video.ts
-index 0482944..c99a9e1 100644
---- a/node_modules/react-native-video/src/types/video.ts
-+++ b/node_modules/react-native-video/src/types/video.ts
-@@ -176,6 +176,8 @@ export type BufferConfig = {
-   bufferForPlaybackMs?: number;
-   bufferForPlaybackAfterRebufferMs?: number;
-   backBufferDurationMs?: number; // Android
-+  forwardBufferMB?: number; // Android: forward buffer size cap
-+  backBufferMB?: number; // Android: back buffer size cap
-   maxHeapAllocationPercent?: number;
-   minBackBufferMemoryReservePercent?: number;
-   minBufferMemoryReservePercent?: number;
-@@ -360,6 +362,8 @@ export interface ReactVideoProps extends ReactVideoEvents, ViewProps {
-   preventsDisplaySleepDuringVideoPlayback?: boolean;
-   progressUpdateInterval?: number;
-   rate?: number;
-+  subtitleDelayMs?: number; // Android: positive shows subtitles later
-+  audioDelayMs?: number; // Android: positive plays audio later
-   renderLoader?: ReactNode | ((arg0: ReactVideoRenderLoaderProps) => ReactNode);
-   repeat?: boolean;
-   reportBandwidth?: boolean; //Android
-diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/VideoPlaybackService.kt b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/VideoPlaybackService.kt
---- a/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/VideoPlaybackService.kt
-+++ b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/VideoPlaybackService.kt
-@@ -66,7 +66,7 @@
-         addSession(mediaSession)
- 
-         val notificationId = player.hashCode()
--        startForeground(notificationId, buildNotification(mediaSession))
-+        if (!promoteToForeground(notificationId, buildNotification(mediaSession))) stopSelf()
-     }
- 
-     fun unregisterPlayer(player: ExoPlayer) {
-@@ -246,9 +246,41 @@
-             .build()
-     }
- 
-+    private fun promoteToForeground(id: Int, notification: Notification): Boolean {
-+        try {
-+            startForeground(id, notification)
-+            return true
-+        } catch (error: RuntimeException) {
-+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-+                error is android.app.ForegroundServiceStartNotAllowedException) {
-+                DebugLog.w(TAG, "Android rejected a background playback service start")
-+                return false
-+            }
-+            throw error
-+        }
-+    }
-+
-     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-+        // A playback service must never promote a boot broadcast (including
-+        // vendor quick-boot actions) into a mediaPlayback foreground service.
-+        // A null sticky restart has no user playback request to restore either.
-+        if (intent == null || intent.action in BOOT_ACTIONS) {
-+            stopSelf(startId)
-+            return START_NOT_STICKY
-+        }
-+        val playerId = intent.getIntExtra("PLAYER_ID", -1)
-+        val hasPlayerCommand = mediaSessionsList.keys.any { it.hashCode() == playerId } &&
-+            commandFromString(intent.getStringExtra("ACTION") ?: "") != COMMAND.NONE
-+        val mediaButton = intent.action == Intent.ACTION_MEDIA_BUTTON && mediaSessionsList.isNotEmpty()
-+        if (intent.action != SERVICE_INTERFACE && !hasPlayerCommand && !mediaButton) {
-+            stopSelf(startId)
-+            return START_NOT_STICKY
-+        }
-         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
--            startForeground(PLACEHOLDER_NOTIFICATION_ID, createPlaceholderNotification())
-+            if (!promoteToForeground(PLACEHOLDER_NOTIFICATION_ID, createPlaceholderNotification())) {
-+                stopSelf(startId)
-+                return START_NOT_STICKY
-+            }
-         }
- 
-         intent?.let {
-@@ -257,25 +289,34 @@
- 
-             if (playerId < 0) {
-                 DebugLog.w(TAG, "Received Command without playerId")
--                return super.onStartCommand(intent, flags, startId)
-+                super.onStartCommand(intent, flags, startId)
-+                return START_NOT_STICKY
-             }
- 
-             if (actionCommand == null) {
-                 DebugLog.w(TAG, "Received Command without action command")
--                return super.onStartCommand(intent, flags, startId)
--            }
--
--            val session = mediaSessionsList.values.find { s -> s.player.hashCode() == playerId } ?: return super.onStartCommand(intent, flags, startId)
-+                super.onStartCommand(intent, flags, startId)
-+                return START_NOT_STICKY
-+            }
-+
-+            val session = mediaSessionsList.values.find { s -> s.player.hashCode() == playerId } ?: return START_NOT_STICKY
- 
-             handleCommand(commandFromString(actionCommand), session)
-         }
--        return super.onStartCommand(intent, flags, startId)
-+        super.onStartCommand(intent, flags, startId)
-+        return START_NOT_STICKY
-     }
- 
-     companion object {
-         private const val SEEK_INTERVAL_MS = 10000L
-         private const val TAG = "VideoPlaybackService"
-         private const val PLACEHOLDER_NOTIFICATION_ID = 9999
-+        private val BOOT_ACTIONS = setOf(
-+            Intent.ACTION_BOOT_COMPLETED,
-+            Intent.ACTION_LOCKED_BOOT_COMPLETED,
-+            "android.intent.action.QUICKBOOT_POWERON",
-+            "com.htc.intent.action.QUICKBOOT_POWERON",
-+        )
- 
-         const val NOTIFICATION_CHANEL_ID = "RNVIDEO_SESSION_NOTIFICATION"
- 
 diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/SafeHlsPlaylistParserFactory.java b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/SafeHlsPlaylistParserFactory.java
 new file mode 100644
+index 0000000..c61c635
 --- /dev/null
 +++ b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/SafeHlsPlaylistParserFactory.java
 @@ -0,0 +1,50 @@
@@ -3916,3 +3708,290 @@ new file mode 100644
 +        }
 +    }
 +}
+diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/VideoPlaybackService.kt b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/VideoPlaybackService.kt
+index 4760ea5..d51aa5b 100644
+--- a/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/VideoPlaybackService.kt
++++ b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/VideoPlaybackService.kt
+@@ -66,7 +66,7 @@ class VideoPlaybackService : MediaSessionService() {
+         addSession(mediaSession)
+ 
+         val notificationId = player.hashCode()
+-        startForeground(notificationId, buildNotification(mediaSession))
++        if (!promoteToForeground(notificationId, buildNotification(mediaSession))) stopSelf()
+     }
+ 
+     fun unregisterPlayer(player: ExoPlayer) {
+@@ -246,9 +246,41 @@ class VideoPlaybackService : MediaSessionService() {
+             .build()
+     }
+ 
++    private fun promoteToForeground(id: Int, notification: Notification): Boolean {
++        try {
++            startForeground(id, notification)
++            return true
++        } catch (error: RuntimeException) {
++            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
++                error is android.app.ForegroundServiceStartNotAllowedException) {
++                DebugLog.w(TAG, "Android rejected a background playback service start")
++                return false
++            }
++            throw error
++        }
++    }
++
+     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
++        // A playback service must never promote a boot broadcast (including
++        // vendor quick-boot actions) into a mediaPlayback foreground service.
++        // A null sticky restart has no user playback request to restore either.
++        if (intent == null || intent.action in BOOT_ACTIONS) {
++            stopSelf(startId)
++            return START_NOT_STICKY
++        }
++        val playerId = intent.getIntExtra("PLAYER_ID", -1)
++        val hasPlayerCommand = mediaSessionsList.keys.any { it.hashCode() == playerId } &&
++            commandFromString(intent.getStringExtra("ACTION") ?: "") != COMMAND.NONE
++        val mediaButton = intent.action == Intent.ACTION_MEDIA_BUTTON && mediaSessionsList.isNotEmpty()
++        if (intent.action != SERVICE_INTERFACE && !hasPlayerCommand && !mediaButton) {
++            stopSelf(startId)
++            return START_NOT_STICKY
++        }
+         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+-            startForeground(PLACEHOLDER_NOTIFICATION_ID, createPlaceholderNotification())
++            if (!promoteToForeground(PLACEHOLDER_NOTIFICATION_ID, createPlaceholderNotification())) {
++                stopSelf(startId)
++                return START_NOT_STICKY
++            }
+         }
+ 
+         intent?.let {
+@@ -257,25 +289,34 @@ class VideoPlaybackService : MediaSessionService() {
+ 
+             if (playerId < 0) {
+                 DebugLog.w(TAG, "Received Command without playerId")
+-                return super.onStartCommand(intent, flags, startId)
++                super.onStartCommand(intent, flags, startId)
++                return START_NOT_STICKY
+             }
+ 
+             if (actionCommand == null) {
+                 DebugLog.w(TAG, "Received Command without action command")
+-                return super.onStartCommand(intent, flags, startId)
++                super.onStartCommand(intent, flags, startId)
++                return START_NOT_STICKY
+             }
+ 
+-            val session = mediaSessionsList.values.find { s -> s.player.hashCode() == playerId } ?: return super.onStartCommand(intent, flags, startId)
++            val session = mediaSessionsList.values.find { s -> s.player.hashCode() == playerId } ?: return START_NOT_STICKY
+ 
+             handleCommand(commandFromString(actionCommand), session)
+         }
+-        return super.onStartCommand(intent, flags, startId)
++        super.onStartCommand(intent, flags, startId)
++        return START_NOT_STICKY
+     }
+ 
+     companion object {
+         private const val SEEK_INTERVAL_MS = 10000L
+         private const val TAG = "VideoPlaybackService"
+         private const val PLACEHOLDER_NOTIFICATION_ID = 9999
++        private val BOOT_ACTIONS = setOf(
++            Intent.ACTION_BOOT_COMPLETED,
++            Intent.ACTION_LOCKED_BOOT_COMPLETED,
++            "android.intent.action.QUICKBOOT_POWERON",
++            "com.htc.intent.action.QUICKBOOT_POWERON",
++        )
+ 
+         const val NOTIFICATION_CHANEL_ID = "RNVIDEO_SESSION_NOTIFICATION"
+ 
+diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/VolumeBoostAudioProcessor.java b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/VolumeBoostAudioProcessor.java
+new file mode 100644
+index 0000000..14bff12
+--- /dev/null
++++ b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/VolumeBoostAudioProcessor.java
+@@ -0,0 +1,38 @@
++package com.brentvatne.exoplayer;
++
++import androidx.media3.common.C;
++import androidx.media3.common.audio.BaseAudioProcessor;
++import java.nio.ByteBuffer;
++
++/** Remains in the PCM chain so changing gain never requires a seek or sink rebuild. */
++public final class VolumeBoostAudioProcessor extends BaseAudioProcessor {
++    private final DelayRenderersFactory.Delays state;
++    private float lastReportedGain = 1f;
++
++    public VolumeBoostAudioProcessor(DelayRenderersFactory.Delays state) {
++        this.state = state;
++    }
++
++    @Override
++    protected AudioFormat onConfigure(AudioFormat input) throws UnhandledAudioFormatException {
++        if (input.encoding != C.ENCODING_PCM_16BIT) throw new UnhandledAudioFormatException(input);
++        return input;
++    }
++
++    @Override
++    public void queueInput(ByteBuffer input) {
++        // The pipeline can pass our drained output back as empty input. Check before
++        // replaceOutputBuffer clears the reusable buffer (which may be that input).
++        if (!input.hasRemaining()) return;
++        float gain = state.volumeGain;
++        ByteBuffer output = replaceOutputBuffer(input.remaining());
++        PcmVolumeGain.process(input, output, gain);
++        // Only log transitions to either endpoint, never each frame or gesture step.
++        if ((gain == 1f || gain == 2f) && gain != lastReportedGain) {
++            android.util.Log.i("VegaVolumeBoost", "PCM gain=" + gain
++                    + " channels=" + inputAudioFormat.channelCount);
++            lastReportedGain = gain;
++        }
++        output.flip();
++    }
++}
+diff --git a/node_modules/react-native-video/lib/specs/VideoNativeComponent.d.ts b/node_modules/react-native-video/lib/specs/VideoNativeComponent.d.ts
+index 76a0224..e4bd6d7 100644
+--- a/node_modules/react-native-video/lib/specs/VideoNativeComponent.d.ts
++++ b/node_modules/react-native-video/lib/specs/VideoNativeComponent.d.ts
+@@ -105,6 +105,8 @@ type BufferConfig = Readonly<{
+     bufferForPlaybackAfterRebufferMs?: Float;
+     maxHeapAllocationPercent?: Float;
+     backBufferDurationMs?: Float;
++    forwardBufferMB?: Int32;
++    backBufferMB?: Int32;
+     minBackBufferMemoryReservePercent?: Float;
+     minBufferMemoryReservePercent?: Float;
+     cacheSizeMB?: Float;
+@@ -118,6 +120,14 @@ type SubtitleStyle = Readonly<{
+     paddingRight?: WithDefault<Float, 0>;
+     opacity?: WithDefault<Float, 1>;
+     subtitlesFollowVideo?: WithDefault<boolean, true>;
++    textColor?: string;
++    backgroundColor?: string;
++    fontFamily?: string;
++    fontWeight?: string;
++    textAlign?: string;
++    edgeType?: string;
++    edgeColor?: string;
++    outlineWidth?: Float;
+ }>;
+ type OnLoadData = Readonly<{
+     currentTime: Float;
+@@ -306,6 +316,8 @@ export interface VideoNativeProps extends ViewProps {
+     ignoreSilentSwitch?: WithDefault<string, 'inherit'>;
+     mixWithOthers?: WithDefault<string, 'inherit'>;
+     rate?: Float;
++    subtitleDelayMs?: Int32;
++    audioDelayMs?: Int32;
+     fullscreen?: boolean;
+     fullscreenAutorotate?: boolean;
+     fullscreenOrientation?: WithDefault<string, 'all'>;
+diff --git a/node_modules/react-native-video/lib/types/video.d.ts b/node_modules/react-native-video/lib/types/video.d.ts
+index 67a9d63..331874b 100644
+--- a/node_modules/react-native-video/lib/types/video.d.ts
++++ b/node_modules/react-native-video/lib/types/video.d.ts
+@@ -130,6 +130,8 @@ export type BufferConfig = {
+     bufferForPlaybackMs?: number;
+     bufferForPlaybackAfterRebufferMs?: number;
+     backBufferDurationMs?: number;
++    forwardBufferMB?: number;
++    backBufferMB?: number;
+     maxHeapAllocationPercent?: number;
+     minBackBufferMemoryReservePercent?: number;
+     minBufferMemoryReservePercent?: number;
+@@ -166,6 +168,14 @@ export type SubtitleStyle = {
+     paddingRight?: number;
+     opacity?: number;
+     subtitlesFollowVideo?: boolean;
++    textColor?: string;
++    backgroundColor?: string;
++    fontFamily?: string;
++    fontWeight?: string;
++    textAlign?: 'left' | 'center' | 'right';
++    edgeType?: 'none' | 'outline' | 'dropShadow' | 'raised' | 'depressed';
++    edgeColor?: string;
++    outlineWidth?: number;
+ };
+ export declare enum TextTrackType {
+     SUBRIP = "application/x-subrip",
+@@ -284,6 +294,8 @@ export interface ReactVideoProps extends ReactVideoEvents, ViewProps {
+     preventsDisplaySleepDuringVideoPlayback?: boolean;
+     progressUpdateInterval?: number;
+     rate?: number;
++    subtitleDelayMs?: number;
++    audioDelayMs?: number;
+     renderLoader?: ReactNode | ((arg0: ReactVideoRenderLoaderProps) => ReactNode);
+     repeat?: boolean;
+     reportBandwidth?: boolean;
+diff --git a/node_modules/react-native-video/src/specs/VideoNativeComponent.ts b/node_modules/react-native-video/src/specs/VideoNativeComponent.ts
+index 3dcbe01..5d56b6c 100644
+--- a/node_modules/react-native-video/src/specs/VideoNativeComponent.ts
++++ b/node_modules/react-native-video/src/specs/VideoNativeComponent.ts
+@@ -138,6 +138,8 @@ type BufferConfig = Readonly<{
+   bufferForPlaybackAfterRebufferMs?: Float;
+   maxHeapAllocationPercent?: Float;
+   backBufferDurationMs?: Float; // Android
++  forwardBufferMB?: Int32; // Android
++  backBufferMB?: Int32; // Android
+   minBackBufferMemoryReservePercent?: Float;
+   minBufferMemoryReservePercent?: Float;
+   cacheSizeMB?: Float;
+@@ -152,6 +154,14 @@ type SubtitleStyle = Readonly<{
+   paddingRight?: WithDefault<Float, 0>;
+   opacity?: WithDefault<Float, 1>;
+   subtitlesFollowVideo?: WithDefault<boolean, true>;
++  textColor?: string;
++  backgroundColor?: string;
++  fontFamily?: string;
++  fontWeight?: string;
++  textAlign?: string;
++  edgeType?: string;
++  edgeColor?: string;
++  outlineWidth?: Float;
+ }>;
+ 
+ type OnLoadData = Readonly<{
+@@ -362,6 +372,8 @@ export interface VideoNativeProps extends ViewProps {
+   ignoreSilentSwitch?: WithDefault<string, 'inherit'>; // ios, 'inherit'
+   mixWithOthers?: WithDefault<string, 'inherit'>; // ios, 'inherit'
+   rate?: Float;
++  subtitleDelayMs?: Int32; // Android: positive shows subtitles later
++  audioDelayMs?: Int32; // Android: positive plays audio later
+   fullscreen?: boolean; // ios, false
+   fullscreenAutorotate?: boolean;
+   fullscreenOrientation?: WithDefault<string, 'all'>;
+diff --git a/node_modules/react-native-video/src/types/video.ts b/node_modules/react-native-video/src/types/video.ts
+index 0482944..1b9d4a6 100644
+--- a/node_modules/react-native-video/src/types/video.ts
++++ b/node_modules/react-native-video/src/types/video.ts
+@@ -176,6 +176,8 @@ export type BufferConfig = {
+   bufferForPlaybackMs?: number;
+   bufferForPlaybackAfterRebufferMs?: number;
+   backBufferDurationMs?: number; // Android
++  forwardBufferMB?: number; // Android: forward buffer size cap
++  backBufferMB?: number; // Android: back buffer size cap
+   maxHeapAllocationPercent?: number;
+   minBackBufferMemoryReservePercent?: number;
+   minBufferMemoryReservePercent?: number;
+@@ -217,6 +219,14 @@ export type SubtitleStyle = {
+   paddingRight?: number;
+   opacity?: number;
+   subtitlesFollowVideo?: boolean;
++  textColor?: string; // Android
++  backgroundColor?: string; // Android: box colour; opacity sets its alpha
++  fontFamily?: string; // Android
++  fontWeight?: string; // Android
++  textAlign?: 'left' | 'center' | 'right'; // Android
++  edgeType?: 'none' | 'outline' | 'dropShadow' | 'raised' | 'depressed'; // Android
++  edgeColor?: string; // Android
++  outlineWidth?: number; // Android
+ };
+ 
+ export enum TextTrackType {
+@@ -360,6 +370,8 @@ export interface ReactVideoProps extends ReactVideoEvents, ViewProps {
+   preventsDisplaySleepDuringVideoPlayback?: boolean;
+   progressUpdateInterval?: number;
+   rate?: number;
++  subtitleDelayMs?: number; // Android: positive shows subtitles later
++  audioDelayMs?: number; // Android: positive plays audio later
+   renderLoader?: ReactNode | ((arg0: ReactVideoRenderLoaderProps) => ReactNode);
+   repeat?: boolean;
+   reportBandwidth?: boolean; //Android

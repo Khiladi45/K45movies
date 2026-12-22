@@ -6,19 +6,12 @@
 
 import React from "react";
 import HomeScreen from "@/Home/screens/HomeScreen";
-import Header from "@/components/header";
 import GlobalSearch from "@/components/search";
 import Watchlist from "@/components/watchlist";
 import { useLayoutStore } from "@/store/useLayoutStore";
-import MovieHeader from "./components/MovieHeader";
 import TmdbHomeScreen from "./screens/TmdbHomeScreen";
 import TmdbSearchScreen from "./screens/TmdbSearchScreen";
 import TmdbWatchlistScreen from "./screens/TmdbWatchlistScreen";
-
-export function HomeHeaderGate() {
-  const layout = useLayoutStore((s) => s.layout);
-  return layout === "movie" ? <MovieHeader /> : <Header />;
-}
 
 export function HomeGate(props: any) {
   const layout = useLayoutStore((s) => s.layout);

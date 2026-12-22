@@ -36,6 +36,6 @@ class VideoDecoderModule(context: ReactApplicationContext) : ReactContextBaseJav
 }
 
 class VideoDecoderPackage : ReactPackage {
-    override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> = listOf(VideoDecoderModule(context))
+    override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> = listOf(VideoDecoderModule(context), K45MuxModule(context))
     override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
 }

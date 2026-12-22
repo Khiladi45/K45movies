@@ -128,6 +128,30 @@ export const subtitleTextStyle = (
   };
 };
 
+/**
+ * The same settings for subtitles the native player draws itself (tracks
+ * embedded in the stream). Before, it only got size and position, and a fixed
+ * opacity of 1 drew an opaque black box whatever the settings said.
+ */
+export const nativeSubtitleStyle = (
+  prefs: SubtitleStylePreferences & Pick<Preferences, "subtitleBottom">,
+) => ({
+  fontSize: prefs.subtitleSize,
+  paddingBottom: Math.round(prefs.subtitleBottom),
+  paddingLeft: 24,
+  paddingRight: 24,
+  textColor: prefs.subtitleColor,
+  backgroundColor: prefs.subtitleBackground,
+  // The native view uses opacity as the background box's alpha.
+  opacity: Math.min(1, Math.max(0, prefs.subtitleBackgroundOpacity)),
+  fontFamily: subtitleFontFamily(prefs.subtitleFont) ?? "sans-serif",
+  fontWeight: String(prefs.subtitleWeight),
+  textAlign: prefs.subtitleAlign,
+  edgeType: prefs.subtitleShadow > 0 ? ("dropShadow" as const) : ("none" as const),
+  edgeColor: "#000000",
+  outlineWidth: Math.max(0, Math.round(prefs.subtitleShadow / 2)),
+});
+
 const decodeEntities = (text: string) =>
   text
     .replace(/&nbsp;/gi, " ")

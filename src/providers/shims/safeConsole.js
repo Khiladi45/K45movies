@@ -72,10 +72,19 @@ function sanitize(args) {
   );
 }
 
+// Providers log every scraped item (Vega: ~130 lines per home row). Each line
+// is sanitized and written out on the app's only JS thread, which delayed home
+// rows and playback for every provider. Chatty levels are therefore off unless
+// globalThis.__K45_PROVIDER_LOGS__ is set (e.g. from the debugger) while
+// working on a provider; warnings and errors always go through.
+const QUIET_LEVELS = new Set(["log", "info", "debug"]);
+
 const safeConsole = Object.create(real);
 for (const method of ["log", "info", "warn", "error", "debug"]) {
   const target = typeof real[method] === "function" ? real[method] : real.log;
+  const quiet = QUIET_LEVELS.has(method);
   safeConsole[method] = function (...args) {
+    if (quiet && !globalThis.__K45_PROVIDER_LOGS__) return;
     try {
       if (typeof target === "function") target.apply(real, sanitize(args));
     } catch {

@@ -2,7 +2,11 @@ import { Alert } from "react-native";
 import { Directory, File, FileMode, Paths } from "expo-file-system";
 import * as Network from "expo-network";
 import { providerApi } from "@/lib/providerApi";
-import { PlayableStream, selectPlaybackStreams } from "@/lib/streams";
+import {
+  normalizeStreams,
+  PlayableStream,
+  selectPlaybackStreams,
+} from "@/lib/streams";
 import { DEFAULT_UA } from "@/services/SandboxManager";
 import {
   DownloadJob,
@@ -10,6 +14,14 @@ import {
   useDownloadsStore,
 } from "@/store/useDownloadsStore";
 import { usePreferencesStore } from "@/store/usePreferencesStore";
+import { getPreferredLanguage } from "@/store/useLayoutStore";
+import { normalizeLangCode } from "@/lib/languages";
+import {
+  appendFileNative,
+  canMux,
+  muxAudioVideo,
+  prepareDownloadStreams,
+} from "@/lib/mux";
 
 const MAX_CONCURRENT = 2;
 const HLS_CONCURRENCY = 6;
@@ -44,9 +56,11 @@ const shortHash = (value: string) => {
   return hash.toString(36).slice(0, 7);
 };
 
+// Only characters that are safe both as a file name and inside a file://
+// URI: titles such as "Movie [HD] | 2024" used to fail at save time.
 const sanitizeFileName = (name: string) =>
   name
-    .replace(/[\\/:*?"<>|#%&{}$!'@+`=\r\n]/g, " ")
+    .replace(/[^A-Za-z0-9\u00C0-\uFFFF ._()-]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 70) || "video";
@@ -318,7 +332,24 @@ async function fetchText(
   return response.text();
 }
 
-type HlsVariant = { url: string; bandwidth: number };
+type HlsVariant = { url: string; bandwidth: number; audioGroup?: string };
+type HlsAudioRendition = {
+  url: string;
+  groupId: string;
+  language: string;
+  name: string;
+  isDefault: boolean;
+};
+
+const parseAttributes = (text: string): Record<string, string> => {
+  const attrs: Record<string, string> = {};
+  const regex = /([A-Z0-9-]+)=("([^"]*)"|[^,]*)/gi;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(text)) !== null) {
+    attrs[match[1].toUpperCase()] = match[3] ?? match[2];
+  }
+  return attrs;
+};
 
 function parseVariants(masterText: string, baseUrl: string): HlsVariant[] {
   const lines = masterText.split(/\r?\n/);
@@ -326,22 +357,62 @@ function parseVariants(masterText: string, baseUrl: string): HlsVariant[] {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line.startsWith("#EXT-X-STREAM-INF")) continue;
-    const bandwidth = parseInt(
-      line.match(/BANDWIDTH=(\d+)/)?.[1] || "0",
-      10,
-    );
+    const attrs = parseAttributes(line.slice(line.indexOf(":") + 1));
+    const bandwidth = parseInt(attrs.BANDWIDTH || "0", 10);
     for (let j = i + 1; j < lines.length; j++) {
       const candidate = lines[j].trim();
       if (!candidate || candidate.startsWith("#")) continue;
       variants.push({
         url: resolveUrl(baseUrl, candidate),
         bandwidth,
+        audioGroup: attrs.AUDIO || undefined,
       });
       break;
     }
   }
   return variants;
 }
+
+function parseAudioRenditions(
+  masterText: string,
+  baseUrl: string,
+): HlsAudioRendition[] {
+  const renditions: HlsAudioRendition[] = [];
+  for (const raw of masterText.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line.startsWith("#EXT-X-MEDIA:")) continue;
+    const attrs = parseAttributes(line.slice("#EXT-X-MEDIA:".length));
+    if ((attrs.TYPE || "").toUpperCase() !== "AUDIO" || !attrs.URI) continue;
+    renditions.push({
+      url: resolveUrl(baseUrl, attrs.URI),
+      groupId: attrs["GROUP-ID"] || "",
+      language: attrs.LANGUAGE || "",
+      name: attrs.NAME || "",
+      isDefault: (attrs.DEFAULT || "").toUpperCase() === "YES",
+    });
+  }
+  return renditions;
+}
+
+/** The preferred audio language when set, else the default, else the first. */
+const pickAudioRendition = (
+  renditions: HlsAudioRendition[],
+  groupId?: string,
+): HlsAudioRendition | undefined => {
+  const inGroup = groupId
+    ? renditions.filter((r) => r.groupId === groupId)
+    : renditions;
+  const pool = inGroup.length > 0 ? inGroup : renditions;
+  const preferred = getPreferredLanguage();
+  const byLanguage = preferred
+    ? pool.find(
+        (r) =>
+          normalizeLangCode(r.language) === preferred ||
+          normalizeLangCode(r.name.replace(/^\s*\d+\.\s*/, "")) === preferred,
+      )
+    : undefined;
+  return byLanguage || pool.find((r) => r.isDefault) || pool[0];
+};
 
 const pickVariant = (
   variants: HlsVariant[],
@@ -397,6 +468,9 @@ function parseMediaPlaylist(mediaText: string, baseUrl: string) {
     .filter((line) => line && !line.startsWith("#"))
     .map((line) => resolveUrl(baseUrl, line));
 
+  if (segments.length === 0) {
+    throw new Error("This stream's playlist contains no downloadable segments.");
+  }
   return { segments, initSegment: initSegments[0] || null };
 }
 
@@ -422,6 +496,197 @@ async function downloadToFile(
   }
 }
 
+type MediaPlaylist = ReturnType<typeof parseMediaPlaylist>;
+
+/**
+ * Downloads every segment of one media playlist (in parallel) and appends
+ * them, in order, to `output`.
+ */
+async function downloadSegmentsTo(
+  playlist: MediaPlaylist,
+  output: File,
+  tempDir: Directory,
+  tag: string,
+  headers: Record<string, string>,
+  jobId: string,
+  controller: AbortController,
+  onSegment: (bytes: number) => void,
+) {
+  const { signal } = controller;
+  const { segments, initSegment } = playlist;
+  output.create();
+  // Native append when the build has it; otherwise copy through JS.
+  let handle: ReturnType<File["open"]> | null = null;
+  const append = async (file: File): Promise<number> => {
+    const size = file.size || 0;
+    if (!handle && (await appendFileNative(file.uri, output.uri))) return size;
+    handle = handle ?? output.open(FileMode.Append);
+    const bytes = await file.bytes();
+    handle.writeBytes(bytes);
+    deleteQuietly(file);
+    return bytes.byteLength;
+  };
+
+  let nextIndex = 0;
+  let firstError: any = null;
+  let appendChain: Promise<void> = Promise.resolve();
+
+  try {
+    if (initSegment) {
+      const initFile = new File(tempDir, `${tag}-init`);
+      await downloadToFile(initSegment, headers, initFile, jobId, controller);
+      assertNotAborted(signal);
+      onSegment(await append(initFile));
+    }
+
+    // Segments finish out of order; each append waits for the one before it.
+    const pending: Promise<File | null>[] = [];
+    const worker = async () => {
+      while (nextIndex < segments.length) {
+        if (firstError) return;
+        try {
+          assertNotAborted(signal);
+        } catch (error) {
+          firstError = firstError || error;
+          return;
+        }
+        const index = nextIndex++;
+        const segmentFile = new File(tempDir, `${tag}_${index}`);
+        const download = downloadToFile(
+          segments[index],
+          headers,
+          segmentFile,
+          jobId,
+          controller,
+        ).then(
+          () => segmentFile,
+          (error) => {
+            firstError = firstError || error;
+            return null;
+          },
+        );
+        pending[index] = download;
+        appendChain = appendChain.then(async () => {
+          const file = await pending[index];
+          if (firstError || !file) return;
+          onSegment(await append(file));
+        });
+        await download;
+      }
+    };
+
+    const workerCount = Math.min(HLS_CONCURRENCY, segments.length);
+    await Promise.all(Array.from({ length: workerCount }, () => worker()));
+    await appendChain;
+    if (firstError) throw firstError;
+    assertNotAborted(signal);
+  } finally {
+    try {
+      (handle as ReturnType<File["open"]> | null)?.close();
+    } catch {}
+  }
+  if (!output.exists || output.size <= 0) {
+    throw new Error("The downloaded stream is empty.");
+  }
+}
+
+/**
+ * YouTube throttles a whole-file request to a crawl (~10 KB/s) but serves
+ * 10 MB `range=` pieces at full speed, so its files are fetched in pieces,
+ * several at a time, and joined in order. Size comes from the URL's `clen`.
+ */
+const GOOGLEVIDEO_CHUNK = 10 * 1024 * 1024;
+
+const googleVideoSize = (url: string): number => {
+  if (!/^https:\/\/[^/]*googlevideo\.com\//i.test(url)) return 0;
+  const clen = url.match(/[?&]clen=(\d+)/)?.[1];
+  return clen ? Number(clen) : 0;
+};
+
+/**
+ * Downloads one file to `dest`, in parallel range pieces when the host needs
+ * it. `onBytes` receives (written, total).
+ */
+async function downloadFileFast(
+  url: string,
+  headers: Record<string, string>,
+  dest: File,
+  jobId: string,
+  controller: AbortController,
+  onBytes?: (written: number, total: number) => void,
+) {
+  const size = googleVideoSize(url);
+  // Pieces are joined with a file handle, which needs a plain file path
+  // (not a folder the user picked through Android's document picker).
+  // Even a file smaller than one piece needs the range= form: without it
+  // YouTube throttles the whole request.
+  if (size <= 0 || !dest.uri.startsWith("file:")) {
+    await downloadToFile(url, headers, dest, jobId, controller, onBytes);
+    return;
+  }
+  const segments: string[] = [];
+  for (let start = 0; start < size; start += GOOGLEVIDEO_CHUNK) {
+    const end = Math.min(start + GOOGLEVIDEO_CHUNK, size) - 1;
+    segments.push(`${url}&range=${start}-${end}`);
+  }
+  const pieces = new Directory(Paths.cache, "k45-pieces", shortHash(dest.uri));
+  if (pieces.exists) pieces.delete();
+  pieces.create({ intermediates: true });
+  let written = 0;
+  try {
+    await downloadSegmentsTo(
+      { segments, initSegment: null },
+      dest,
+      pieces,
+      "p",
+      headers,
+      jobId,
+      controller,
+      (bytes) => {
+        written += bytes;
+        onBytes?.(written, size);
+      },
+    );
+  } finally {
+    removeDirQuietly(pieces);
+  }
+  if ((dest.size || 0) !== size) {
+    throw new Error("The download is incomplete. Please retry.");
+  }
+}
+
+const newTempDir = (jobId: string) => {
+  const tempDir = new Directory(Paths.cache, "k45-dl", shortHash(jobId));
+  if (tempDir.exists) tempDir.delete();
+  tempDir.create({ intermediates: true });
+  return tempDir;
+};
+
+const removeDirQuietly = (dir: Directory | null | undefined) => {
+  try {
+    if (dir?.exists) dir.delete();
+  } catch {}
+};
+
+/** Joins separately downloaded video and audio into `<tempDir>/merged.mp4`. */
+async function joinTracks(
+  video: File,
+  audio: File,
+  tempDir: Directory,
+  jobId: string,
+): Promise<File> {
+  useDownloadsStore.getState().patchJob(jobId, { status: "saving", progress: 1 });
+  const merged = new File(tempDir, "merged.mp4");
+  deleteQuietly(merged);
+  await muxAudioVideo(video.uri, audio.uri, merged.uri);
+  deleteQuietly(video);
+  deleteQuietly(audio);
+  if (!merged.exists || merged.size <= 0) {
+    throw new Error("Joining the video and audio produced an empty file.");
+  }
+  return merged;
+}
+
 async function downloadHls(
   url: string,
   headers: Record<string, string>,
@@ -435,131 +700,158 @@ async function downloadHls(
   let playlist = await fetchText(url, headers, signal);
   assertNotAborted(signal);
 
-  const isMaster = /#EXT-X-STREAM-INF/i.test(playlist);
-  if (isMaster) {
-    if (
-      /#EXT-X-MEDIA:(?=[^\r\n]*TYPE=AUDIO)(?=[^\r\n]*URI=")/i.test(playlist)
-    ) {
-      throw new Error(
-        "This HLS stream keeps audio in a separate playlist, so it cannot be saved as one offline file.",
-      );
-    }
+  let audioRendition: HlsAudioRendition | undefined;
+  if (/#EXT-X-STREAM-INF/i.test(playlist)) {
     const variants = parseVariants(playlist, url);
     if (variants.length === 0) {
       throw new Error("This HLS stream has no downloadable variants.");
     }
     const variant = pickVariant(variants, quality);
+    // Many sources (NetMirror among them) keep audio in its own playlist;
+    // download it too and join the two into one MP4.
+    audioRendition = pickAudioRendition(
+      parseAudioRenditions(playlist, url),
+      variant.audioGroup,
+    );
+    if (audioRendition && !canMux()) {
+      throw new Error(
+        "This video keeps its audio separate, and this app version cannot join them. Update the app and try again.",
+      );
+    }
     playlistUrl = variant.url;
     playlist = await fetchText(playlistUrl, headers, signal);
     assertNotAborted(signal);
   }
 
-  const { segments, initSegment } = parseMediaPlaylist(playlist, playlistUrl);
-  if (segments.length === 0) {
-    throw new Error("This stream's playlist contains no downloadable segments.");
-  }
+  const videoPlaylist = parseMediaPlaylist(playlist, playlistUrl);
+  const audioPlaylist = audioRendition
+    ? parseMediaPlaylist(
+        await fetchText(audioRendition.url, headers, signal),
+        audioRendition.url,
+      )
+    : null;
+  assertNotAborted(signal);
 
-  const ext: "mp4" | "ts" = initSegment ? "mp4" : "ts";
-  const tempDir = new Directory(Paths.cache, "k45-hls", shortHash(jobId));
-  if (tempDir.exists) tempDir.delete();
-  tempDir.create({ intermediates: true });
-
-  const merged = new File(tempDir, `merged.${ext}`);
-  merged.create();
-  const handle = merged.open(FileMode.Append);
-
+  const total =
+    videoPlaylist.segments.length + (audioPlaylist?.segments.length ?? 0);
+  let done = 0;
+  let bytesReceived = 0;
+  const onSegment = (bytes: number) => {
+    bytesReceived += bytes;
+    done += 1;
+    useDownloadsStore.getState().patchJob(jobId, {
+      status: "merging",
+      segmentsDone: Math.min(done, total),
+      segmentsTotal: total,
+      progress: Math.min(done / total, 1),
+      bytesReceived,
+    });
+  };
   useDownloadsStore.getState().patchJob(jobId, {
     status: "merging",
     segmentsDone: 0,
-    segmentsTotal: segments.length,
+    segmentsTotal: total,
     progress: 0,
   });
 
-  let bytesReceived = 0;
-  let nextIndex = 0;
-  let done = 0;
-  let firstError: any = null;
-  let appendChain: Promise<void> = Promise.resolve();
-
-  const appendSegments = async () => {
-    if (initSegment) {
-      const initFile = new File(tempDir, `init-${shortHash(initSegment)}`);
-      await downloadToFile(
-        initSegment,
-        headers,
-        initFile,
-        jobId,
-        controller,
-      );
-      assertNotAborted(signal);
-      handle.writeBytes(await initFile.bytes());
-      bytesReceived += initFile.size || 0;
-      deleteQuietly(initFile);
-    }
-
-    const worker = async () => {
-      while (nextIndex < segments.length) {
-        if (firstError) return;
-        try {
-          assertNotAborted(signal);
-        } catch (error) {
-          firstError = firstError || error;
-          return;
-        }
-        const index = nextIndex++;
-        const segmentFile = new File(tempDir, `seg_${index}`);
-        try {
-          await downloadToFile(
-            segments[index],
-            headers,
-            segmentFile,
-            jobId,
-            controller,
-          );
-        } catch (error) {
-          firstError = firstError || error;
-          return;
-        }
-        appendChain = appendChain.then(async () => {
-          if (firstError) return;
-          const bytes = await segmentFile.bytes();
-          handle.writeBytes(bytes);
-          bytesReceived += bytes.byteLength;
-          done += 1;
-          deleteQuietly(segmentFile);
-          useDownloadsStore.getState().patchJob(jobId, {
-            status: "merging",
-            segmentsDone: done,
-            segmentsTotal: segments.length,
-            progress: done / segments.length,
-            bytesReceived,
-          });
-        });
-      }
-    };
-
-    const workerCount = Math.min(HLS_CONCURRENCY, segments.length);
-    await Promise.all(Array.from({ length: workerCount }, () => worker()));
-    await appendChain;
-    if (firstError) throw firstError;
-  };
-
+  const tempDir = newTempDir(jobId);
   try {
-    await appendSegments();
-    assertNotAborted(signal);
-    handle.close();
-    if (!merged.exists || merged.size <= 0) {
-      throw new Error("The downloaded stream is empty.");
+    const videoExt = videoPlaylist.initSegment ? "mp4" : "ts";
+    const videoFile = new File(tempDir, `video.${videoExt}`);
+    await downloadSegmentsTo(
+      videoPlaylist,
+      videoFile,
+      tempDir,
+      "v",
+      headers,
+      jobId,
+      controller,
+      onSegment,
+    );
+
+    if (!audioPlaylist) {
+      return { merged: videoFile, tempDir, ext: videoExt };
     }
-    return { merged, tempDir, ext };
+
+    const audioFile = new File(
+      tempDir,
+      `audio.${audioPlaylist.initSegment ? "mp4" : "ts"}`,
+    );
+    await downloadSegmentsTo(
+      audioPlaylist,
+      audioFile,
+      tempDir,
+      "a",
+      headers,
+      jobId,
+      controller,
+      onSegment,
+    );
+    assertNotAborted(signal);
+    const merged = await joinTracks(videoFile, audioFile, tempDir, jobId);
+    return { merged, tempDir, ext: "mp4" };
   } catch (error) {
-    try {
-      handle.close();
-    } catch {}
-    deleteQuietly(merged);
-    try {
-      if (tempDir.exists) tempDir.delete();
-    } catch {}
+    removeDirQuietly(tempDir);
+    throw error;
+  }
+}
+
+/**
+ * Downloads a video-only file and its audio-only companion (YouTube's 720p+
+ * formats) and joins them into one MP4.
+ */
+async function downloadWithCompanionAudio(
+  video: { link: string; headers: Record<string, string> },
+  audio: { link: string; headers: Record<string, string> },
+  jobId: string,
+  controller: AbortController,
+): Promise<{ merged: File; tempDir: Directory }> {
+  if (!canMux()) {
+    throw new Error(
+      "This video keeps its audio separate, and this app version cannot join them. Update the app and try again.",
+    );
+  }
+  const tempDir = newTempDir(jobId);
+  try {
+    const parts = {
+      video: { written: 0, total: 0 },
+      audio: { written: 0, total: 0 },
+    };
+    const report = () => {
+      const written = parts.video.written + parts.audio.written;
+      const total = parts.video.total + parts.audio.total;
+      useDownloadsStore.getState().patchJob(jobId, {
+        status: "downloading",
+        bytesReceived: written,
+        bytesTotal: total,
+        progress: total > 0 ? Math.min(written / total, 1) : 0,
+      });
+    };
+    const videoFile = new File(
+      tempDir,
+      `video.${extFromUrl(video.link) || "mp4"}`,
+    );
+    const audioFile = new File(
+      tempDir,
+      `audio.${extFromUrl(audio.link) || "m4a"}`,
+    );
+    await Promise.all([
+      downloadFileFast(video.link, video.headers, videoFile, jobId, controller, (w, t) => {
+        parts.video = { written: w, total: t };
+        report();
+      }),
+      downloadFileFast(audio.link, audio.headers, audioFile, jobId, controller, (w, t) => {
+        parts.audio = { written: w, total: t };
+        report();
+      }),
+    ]);
+    assertNotAborted(controller.signal);
+    ensureVerified(videoFile, parts.video.total);
+    ensureVerified(audioFile, parts.audio.total);
+    const merged = await joinTracks(videoFile, audioFile, tempDir, jobId);
+    return { merged, tempDir };
+  } catch (error) {
+    removeDirQuietly(tempDir);
     throw error;
   }
 }
@@ -654,6 +946,7 @@ async function runJob(id: string) {
       link: string;
       headers?: Record<string, string>;
       format?: string;
+      audio?: { link: string; headers?: Record<string, string> };
     };
     if (job.direct?.link) {
       // The user picked this exact stream in the quality sheet; downloading it
@@ -665,7 +958,8 @@ async function runJob(id: string) {
       // Pick a verified candidate instead of blindly using the first URL; this
       // also applies the best/smallest quality preference to separate-quality
       // servers. HLS variants are still selected inside downloadHls.
-      const selection = await selectPlaybackStreams(streams, {
+      const prepared = prepareDownloadStreams(normalizeStreams(streams));
+      const selection = await selectPlaybackStreams(prepared.map((s) => ({ ...s.raw, link: s.link, companionAudio: s.companionAudio })), {
         preference:
           prefs.downloadQuality === "smallest" ? "lowest" : "highest",
         signal,
@@ -680,6 +974,7 @@ async function runJob(id: string) {
         link: picked.link,
         headers: picked.headers,
         format: picked.format,
+        audio: picked.raw?.companionAudio,
       };
     }
 
@@ -694,7 +989,35 @@ async function runJob(id: string) {
     const hls = chosen.format === "hls" || isHls(url);
     const baseName = `${sanitizeFileName(job.title)}-${shortHash(job.link)}`;
 
-    if (hls) {
+    if (chosen.audio?.link) {
+      const result = await downloadWithCompanionAudio(
+        { link: url, headers },
+        { link: chosen.audio.link, headers: withUa(chosen.audio.headers) },
+        id,
+        controller,
+      );
+      hlsTempDir = result.tempDir;
+      const fileName = `${baseName}.mp4`;
+      const finalFile = await finalizeHls(
+        result.merged,
+        result.tempDir,
+        "mp4",
+        fileName,
+        job,
+      );
+      createdFile = finalFile;
+      assertNotAborted(controller.signal);
+      const size = ensureVerified(finalFile);
+      useDownloadsStore.getState().patchJob(id, {
+        status: "completed",
+        progress: 1,
+        bytesReceived: size,
+        bytesTotal: size,
+        fileUri: finalFile.uri,
+        completedAt: Date.now(),
+        error: undefined,
+      });
+    } else if (hls) {
       const result = await downloadHls(
         url,
         headers,
@@ -741,7 +1064,7 @@ async function runJob(id: string) {
         createdFile = target;
       }
 
-      await downloadToFile(
+      await downloadFileFast(
         url,
         headers,
         createdFile,
@@ -887,6 +1210,7 @@ export async function startDownload(
           link: options.stream.link,
           headers: options.stream.headers,
           format: options.stream.format,
+          audio: options.stream.companionAudio,
         }
       : undefined,
     storage: useCustom ? "custom" : "app",

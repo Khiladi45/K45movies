@@ -29,6 +29,7 @@ import {
 } from "@/lib/tmdbApi";
 import ContinueWatchingRow from "../components/ContinueWatchingRow";
 import { MissingKeyNotice, TmdbRow, useOpenTitle } from "../components/common";
+import MovieHeader from "../components/MovieHeader";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const HERO_WIDTH = SCREEN_WIDTH - 34;
@@ -155,6 +156,7 @@ export default function TmdbHomeScreen() {
   if (!tmdbConfigured()) {
     return (
       <View style={styles.screen}>
+        <MovieHeader />
         <MissingKeyNotice />
       </View>
     );
@@ -169,6 +171,7 @@ export default function TmdbHomeScreen() {
         contentContainerStyle={{ paddingBottom: 110 }}
         renderItem={() => (
           <View>
+            <MovieHeader />
             <Hero />
             <ContinueWatchingRow />
             {language ? (

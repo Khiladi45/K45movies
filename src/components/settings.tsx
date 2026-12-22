@@ -16,6 +16,8 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useThemeStore } from "../store/useThemeStore";
 import LayoutSettingsSection from "./LayoutSettingsSection";
+import { currentVersionName } from "../lib/appUpdate";
+import { promptForAppUpdate } from "./UpdatePrompt";
 import {
   useProfileStore,
   PRESET_AVATARS,
@@ -38,6 +40,27 @@ export default function UserSettings({ navigation }: any) {
 
   const [modalVisible, setModalVisible] = useState(false);
   const [editingProfile, setEditingProfile] = useState<Profile | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const checkUpdates = async () => {
+    if (checkingUpdate) return;
+    setCheckingUpdate(true);
+    try {
+      const found = await promptForAppUpdate();
+      if (found === "latest") {
+        Alert.alert(
+          "You're up to date",
+          `K45movies ${currentVersionName()} is the latest version.`,
+        );
+      }
+    } catch (error: any) {
+      Alert.alert(
+        "Could not check for updates",
+        error?.message || "Check your connection and try again.",
+      );
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(SCREEN_WIDTH)).current;
 
@@ -300,8 +323,21 @@ export default function UserSettings({ navigation }: any) {
             iconBg="rgba(249, 115, 22, 0.1)"
             title="Preference Settings"
             subtitle="Playback, subtitles and download preferences"
-            isLast
             onPress={() => navigation.navigate("Preferences")}
+          />
+          <SettingItem
+            icon={
+              <Ionicons name="arrow-up-circle-outline" size={24} color="#22c55e" />
+            }
+            iconBg="rgba(34, 197, 94, 0.1)"
+            title="Check for updates"
+            subtitle={
+              checkingUpdate
+                ? "Checking…"
+                : `Version ${currentVersionName()}`
+            }
+            isLast
+            onPress={checkUpdates}
           />
         </Section>
 

@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  ActivityIndicator,
   Alert,
   ScrollView,
   StyleSheet,
@@ -13,6 +14,8 @@ import Slider from "@react-native-community/slider";
 import { Directory } from "expo-file-system";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useThemeStore } from "@/store/useThemeStore";
+import { currentVersionCode, currentVersionName } from "@/lib/appUpdate";
+import { promptForAppUpdate } from "@/components/UpdatePrompt";
 import {
   DefaultQuality,
   DownloadQuality,
@@ -451,6 +454,21 @@ export default function PreferencesScreen({ navigation }: any) {
     }
   };
 
+  const [checkingUpdate, setCheckingUpdate] = React.useState(false);
+  const checkUpdates = async () => {
+    setCheckingUpdate(true);
+    try {
+      const found = await promptForAppUpdate();
+      if (found === "latest") {
+        Alert.alert("You're up to date", `K45movies ${currentVersionName()} is the latest version.`);
+      }
+    } catch (error: any) {
+      Alert.alert("Could not check for updates", error?.message || "Check your connection and try again.");
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
+
   const resetAll = () => {
     Alert.alert(
       "Reset preferences",
@@ -833,10 +851,40 @@ export default function PreferencesScreen({ navigation }: any) {
         <View style={styles.noteCard}>
           <Ionicons name="shield-checkmark-outline" size={18} color="#9ca3af" />
           <Text style={styles.noteText}>
-            Downloads are stored on this device only. DRM-protected, encrypted
-            (AES), live, and separate-audio HLS streams are rejected rather
-            than saved broken.
+            Downloads are stored on this device only. Videos whose audio comes
+            separately are joined into one MP4. DRM-protected, encrypted (AES)
+            and live streams are rejected rather than saved broken.
           </Text>
+        </View>
+
+        <Text style={styles.sectionTitle}>APP</Text>
+        <View style={styles.card}>
+          <TouchableOpacity
+            style={[styles.row, styles.rowLast]}
+            onPress={checkUpdates}
+            disabled={checkingUpdate}
+            activeOpacity={0.8}
+          >
+            <View
+              style={[
+                styles.iconBox,
+                { backgroundColor: withOpacity(primaryColor, "1A") },
+              ]}
+            >
+              <Ionicons name="arrow-up-circle-outline" size={20} color={primaryColor} />
+            </View>
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>Check for updates</Text>
+              <Text style={styles.rowSubtitle}>
+                Version {currentVersionName()} ({currentVersionCode()})
+              </Text>
+            </View>
+            {checkingUpdate ? (
+              <ActivityIndicator size="small" color={primaryColor} />
+            ) : (
+              <Ionicons name="chevron-forward" size={18} color="#777" />
+            )}
+          </TouchableOpacity>
         </View>
 
         <Text style={styles.sectionTitle}>PROVIDERS</Text>

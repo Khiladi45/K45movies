@@ -253,15 +253,7 @@ export default function AddProviders() {
             </View>
 
             <View style={styles.cardRight}>
-              {isActive ? (
-                <View style={styles.activeIndicator}>
-                  <Ionicons
-                    name="checkmark-circle"
-                    size={24}
-                    color={primaryColor}
-                  />
-                </View>
-              ) : !isInstalled ? (
+              {!isInstalled ? (
                 <TouchableOpacity
                   style={[
                     styles.installButton,
@@ -284,15 +276,14 @@ export default function AddProviders() {
                     <Text style={styles.installButtonText}>Install</Text>
                   )}
                 </TouchableOpacity>
-              ) : null}
-
-              {isInstalled && (
+              ) : (
                 <TouchableOpacity
-                  style={styles.menuButton}
+                  style={styles.uninstallButton}
                   onPress={() => handleDeletePress(item.value)}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  activeOpacity={0.8}
+                  accessibilityLabel={`Uninstall ${item.display_name}`}
                 >
-                  <Ionicons name="ellipsis-vertical" size={20} color="#ccc" />
+                  <Text style={styles.uninstallButtonText}>Uninstall</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -414,36 +405,15 @@ export default function AddProviders() {
         </View>
       </View>
 
-      {/* Your Providers Section */}
-      {installedCount > 0 && (
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <View
-              style={[styles.sectionLine, { backgroundColor: primaryColor }]}
-            />
-            <Text style={[styles.sectionTitle, { color: "#fff" }]}>
-              Your Providers ({installedCount})
-            </Text>
-          </View>
-
-          {filteredProviders
-            .filter((p: any) => installedProviders.includes(p.value))
-            .map((item: any, index: number) => (
-              <View key={item.value}>
-                {renderProviderCard({ item, index })}
-              </View>
-            ))}
-        </View>
-      )}
-
-      {/* More Providers Section */}
+      {/* One list, alphabetical: installing or removing a provider never
+          moves it. Each row installs or uninstalls itself. */}
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <View
             style={[styles.sectionLine, { backgroundColor: primaryColor }]}
           />
           <Text style={[styles.sectionTitle, { color: "#fff" }]}>
-            More Providers
+            All Providers ({filteredProviders.length})
           </Text>
         </View>
       </View>
@@ -528,18 +498,12 @@ export default function AddProviders() {
     );
   }
 
-  const moreProviders = filteredProviders.filter(
-    (p: any) => !installedProviders.includes(p.value),
-  );
-
   return (
     <View style={[styles.container, { backgroundColor: "#050505" }]}>
       <FlatList
-        data={moreProviders}
+        data={filteredProviders}
         keyExtractor={(item: any) => item.value}
-        renderItem={({ item, index }) =>
-          renderProviderCard({ item, index: index + installedCount })
-        }
+        renderItem={({ item, index }) => renderProviderCard({ item, index })}
         ListHeaderComponent={renderHeader}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
@@ -557,7 +521,7 @@ export default function AddProviders() {
             <Text style={[styles.emptyText, { marginTop: 12 }]}>
               {searchQuery
                 ? "No providers match your search"
-                : "No more providers available"}
+                : "No providers available"}
             </Text>
           </View>
         }
@@ -765,6 +729,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   installButtonText: { color: "#fff", fontWeight: "700", fontSize: 12 },
+  uninstallButton: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 10,
+    minWidth: 70,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(239,68,68,0.55)",
+    backgroundColor: "rgba(239,68,68,0.08)",
+  },
+  uninstallButtonText: { color: "#f87171", fontWeight: "700", fontSize: 12 },
   menuButton: {
     width: 32,
     height: 32,
