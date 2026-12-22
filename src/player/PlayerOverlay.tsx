@@ -5,6 +5,7 @@ import {
   BackHandler,
   DeviceEventEmitter,
   Easing,
+  Linking,
   PanResponder,
   Platform,
   Pressable,
@@ -26,7 +27,6 @@ import Video, {
   ViewType,
 } from "react-native-video";
 import { LinearGradient } from "expo-linear-gradient";
-import { Image } from "expo-image";
 import {
   Ionicons,
   MaterialCommunityIcons,
@@ -70,6 +70,7 @@ import {
 import { currentRouteName, goBack, navigate } from "@/navigation/navigationRef";
 import {
   groupStreams,
+  isBrowserDownload,
   normalizeStreams,
   orderGroupEntries,
   preferredEntry,
@@ -500,6 +501,7 @@ export default function PlayerOverlay() {
   );
   const currentStream: PlayableStream | undefined =
     normalizedStreams[streamIndex] || normalizedStreams[0];
+  const browserDownload = currentStream && isBrowserDownload(currentStream) ? currentStream : undefined;
   const streamGroups = useMemo(
     () => groupStreams(normalizedStreams),
     [normalizedStreams],
@@ -2802,11 +2804,10 @@ const renderSeekButton = (side: "left" | "right") => {
     >
       <StatusBar hidden={expanded} />
       <View style={StyleSheet.absoluteFill}>
-        {startupLoading ? (
+        {browserDownload ? null : startupLoading ? (
           <View style={styles.loadingScreen}>
             <LoadingIndicator
               text={pendingStream ? "Starting stream" : "Preparing stream"}
-              size={expanded ? 116 : 56}
             />
           </View>
         ) : (
@@ -2947,7 +2948,6 @@ const renderSeekButton = (side: "left" | "right") => {
             <View style={styles.centerOverlay} pointerEvents="none">
               <LoadingIndicator
                 text="Switching server"
-                size={expanded ? 96 : 56}
               />
             </View>
           )}
@@ -2961,7 +2961,6 @@ const renderSeekButton = (side: "left" | "right") => {
               <View style={styles.centerOverlay} pointerEvents="none">
                 <LoadingIndicator
                   text={!hasRendered ? "Starting stream" : "Buffering"}
-                  size={expanded ? 96 : 56}
                 />
               </View>
             )}
@@ -2979,7 +2978,7 @@ const renderSeekButton = (side: "left" | "right") => {
             </View>
           )}
 
-          {error && !switching && (
+          {(error || browserDownload) && !switching && (
             <View style={styles.errorBackdrop}>
               <View style={styles.errorCard}>
                 <MaterialCommunityIcons
@@ -2987,18 +2986,22 @@ const renderSeekButton = (side: "left" | "right") => {
                   size={34}
                   color="#f87171"
                 />
-                <Text style={styles.errorTitle}>Playback failed</Text>
-                <Text style={styles.errorMessage}>{error.message}</Text>
+                <Text style={styles.errorTitle}>{browserDownload ? "Browser download" : "Playback failed"}</Text>
+                <Text style={styles.errorMessage}>
+                  {browserDownload ? "Open this source in your browser." : error?.message}
+                </Text>
                 <View style={styles.errorActions}>
                   <TouchableOpacity
                     style={[
                       styles.errorButton,
                       { borderColor: primaryColor },
                     ]}
-                    onPress={retryStream}
+                    onPress={browserDownload
+                      ? () => void Linking.openURL(browserDownload.link).catch(() => setToast("Could not open the download page."))
+                      : retryStream}
                   >
                     <Ionicons
-                      name="refresh"
+                      name={browserDownload ? "open-outline" : "refresh"}
                       size={16}
                       color={primaryColor}
                     />
@@ -3008,7 +3011,7 @@ const renderSeekButton = (side: "left" | "right") => {
                         { color: primaryColor },
                       ]}
                     >
-                      Retry
+                      {browserDownload ? "Open" : "Retry"}
                     </Text>
                   </TouchableOpacity>
                   {normalizedStreams.length > 1 && (
@@ -3080,25 +3083,25 @@ const renderSeekButton = (side: "left" | "right") => {
               </TouchableOpacity>
               {showSourcesButton ? (
                 <TouchableOpacity
-                  style={styles.iconButton}
+                  style={styles.pill}
                   onPress={() => setPanel("sources")}
                   accessibilityLabel="Providers and qualities"
                 >
                   <MaterialCommunityIcons
                     name="server-network"
-                    size={22}
+                    size={17}
                     color={ICON}
                   />
                 </TouchableOpacity>
               ) : null}
               <TouchableOpacity
-                style={styles.iconButton}
+                style={styles.pill}
                 onPress={() => setPanel("subtitleSettings")}
                 accessibilityLabel="Subtitle settings"
               >
                 <MaterialCommunityIcons
                   name="format-letter-case"
-                  size={22}
+                  size={17}
                   color={ICON}
                 />
               </TouchableOpacity>
@@ -3244,7 +3247,7 @@ const renderSeekButton = (side: "left" | "right") => {
                   accessibilityLabel="Minimize to mini-player"
                 >
                   <MaterialCommunityIcons
-                    name="picture-in-picture-bottom-right-outline"
+                    name="headphones"
                     size={21}
                     color={ICON}
                   />
@@ -3394,7 +3397,7 @@ const renderSeekButton = (side: "left" | "right") => {
               />
               <View style={styles.panel}>
                 <Text style={styles.panelTitle}>{PANEL_TITLES[panel]}</Text>
-                <ScrollView
+                <ScrollView showsHorizontalScrollIndicator={false}
                   showsVerticalScrollIndicator={false}
                   bounces={false}
                 >
@@ -3760,7 +3763,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 2,
     width: "100%",
-    gap: 2,
+    gap: 5,
   },
   centerPlayback: {
     position: "absolute",

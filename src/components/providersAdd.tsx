@@ -501,6 +501,7 @@ export default function AddProviders() {
   return (
     <View style={[styles.container, { backgroundColor: "#050505" }]}>
       <FlatList
+        showsHorizontalScrollIndicator={false}
         data={filteredProviders}
         keyExtractor={(item: any) => item.value}
         renderItem={({ item, index }) => renderProviderCard({ item, index })}

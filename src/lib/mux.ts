@@ -90,7 +90,11 @@ export function prepareDownloadStreams(streams: PlayableStream[]): PlayableStrea
         ...stream,
         // It downloads with sound now, so drop the "(video)" marker.
         server: stream.server.replace(/\s*\(video\)\s*$/i, ""),
-        companionAudio: { link: audio.link, headers: audio.headers },
+        companionAudio: {
+          link: audio.link,
+          headers: audio.headers,
+          size: Number(audio.raw?.size) || undefined,
+        },
       });
       continue;
     }

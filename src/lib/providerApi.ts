@@ -32,7 +32,10 @@ export const executeProvider = (
       // them, or it would start its own slow urls.json download.
       await waitForNetworkWarmup();
       setNetworkProvider(providerId);
-      return LocalProviderRunner.has(providerId)
+      // Providers whose catalog the sandbox serves from a bundled copy run
+      // there even when a local runner exists.
+      return !SandboxManager.hasBundledCatalog(providerId, method) &&
+        LocalProviderRunner.has(providerId)
         ? LocalProviderRunner.execute(providerId, module, method, args, signal)
         : SandboxManager.execute(providerId, module, method, args, signal);
     },

@@ -29,8 +29,15 @@ export type DownloadDirectSource = {
   link: string;
   headers?: Record<string, string>;
   format?: string;
-  /** Separate audio file joined to the video after downloading. */
-  audio?: { link: string; headers?: Record<string, string> };
+  /**
+   * Audio-only file joined to the video after downloading. `size` is known
+   * for YouTube's adaptive files and lets builds without the native muxer
+   * join them in JS.
+   */
+  audio?: { link: string; headers?: Record<string, string>; size?: number };
+  /** Byte size of `link`, needed to download it in ranges. */
+  size?: number;
+  height?: number;
 };
 
 export type DownloadJob = {
