@@ -5,6 +5,7 @@ import React, {
   useMemo,
   memo,
 } from "react";
+import { useFooterScroll, useFooterSpace } from "@/navigation/footerBar";
 import {
   View,
   Text,
@@ -14,7 +15,7 @@ import {
   Dimensions,
   Animated,
 } from "react-native";
-import { Image } from "expo-image";
+import PosterImage from "@/components/PosterImage";
 import { useCatalog, usePosts } from "@/hooks/useProvider";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -39,6 +40,8 @@ const AnimatedFlatList = Animated.createAnimatedComponent(FlatList);
 
 export default function HomeScreen({ navigation }: any) {
   const activeProvider = useProviderStore((state) => state.activeProvider);
+  const footerScroll = useFooterScroll();
+  const footerSpace = useFooterSpace();
   const {
     data: catalogs,
     isLoading: isCatalogLoading,
@@ -133,7 +136,7 @@ export default function HomeScreen({ navigation }: any) {
         <Header />
         <View className="flex-1 bg-background justify-center items-center p-4">
           <Text className="text-white text-center">
-            Could not load this provider’s catalog.
+            The gates of this realm did not open.
           </Text>
           <Text className="text-gray-400 text-center text-xs mt-3">
             {(catalogError as any)?.message || String(catalogError)}
@@ -156,7 +159,7 @@ export default function HomeScreen({ navigation }: any) {
   return (
     <View style={{ flex: 1, backgroundColor: "#000" }}>
       <FlatList showsHorizontalScrollIndicator={false}
-        data={validCatalogs}
+        data={validCatalogs} {...footerScroll}
         ListHeaderComponent={
           <>
             <Header />
@@ -179,7 +182,7 @@ export default function HomeScreen({ navigation }: any) {
         keyExtractor={keyExtractor}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 100 }}
+        contentContainerStyle={{ paddingBottom: footerSpace }}
         initialNumToRender={3}
         maxToRenderPerBatch={3}
         windowSize={5}
@@ -195,7 +198,7 @@ const keyExtractor = (item: any) => String(item.id || item.title);
 function CarouselSkeleton() {
   return (
     <View style={styles.carouselWrapper}>
-      <Skeleton style={styles.carouselCard} />
+      <Skeleton style={[styles.carouselCard, styles.carouselBone]} />
     </View>
   );
 }
@@ -374,8 +377,10 @@ const HotstarCarousel = memo(function HotstarCarousel({
                 onPress={() => handlePlay(item)}
                 style={{ width: "100%", height: "100%" }}
               >
-                <Image
-                  source={{ uri: item.image }}
+                <PosterImage
+                  uri={item.image}
+                  title={item.title}
+                  link={item.link}
                   style={styles.cardImage}
                   contentFit="cover"
                   transition={250}
@@ -570,8 +575,10 @@ const CategorySection = memo(function CategorySection({
               })
             }
           >
-            <Image
-              source={{ uri: item.image }}
+            <PosterImage
+              uri={item.image}
+              title={item.title}
+              link={item.link}
               style={{
                 width: 128,
                 height: 192,
@@ -600,6 +607,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
+  // One card stands alone here, so it sits in the middle.
+  carouselBone: { alignSelf: "center", marginRight: 0, marginTop: 10 },
   carouselCard: {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,

@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, PanResponder, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { formatClock, getBrightness, getVolume, setBrightness, setVolume } from "../utils";
+import { formatClock } from "../utils";
+import SkipHud, { type SkipFlash } from "./SkipHud";
 
 type Props = {
   playing: boolean;
@@ -10,9 +11,13 @@ type Props = {
   duration: number;
   fullscreen: boolean;
   locked: boolean;
+  /** Captions are showing. */
+  captionsOn: boolean;
   title?: string;
   channel?: string;
   autoplay: boolean;
+  /** A live channel: no time, seek bar or skipping. */
+  isLive?: boolean;
   onToggle: () => void;
   onSeek: (seconds: number) => void;
   onSkip: (delta: number) => void;
@@ -97,21 +102,18 @@ function SeekBar({
 
 /**
  * YouTube-style overlay. Top: minimize, autoplay, captions, settings. Centre:
- * previous / play / next. Bottom: time, fullscreen, seek bar. Gestures: double
- * tap a side to skip 10s (keep tapping for 20s, 30s...), and in fullscreen
- * swipe the left half for brightness and the right half for volume.
+ * previous / play / next. Bottom: time, fullscreen, seek bar. Double tap a side
+ * to skip 10s, and keep tapping to skip further. Vertical swipes belong to
+ * YtWatchHost, which moves the whole player.
  */
 export default function YtControls(p: Props) {
-  const [visible, setVisible] = useState(true);
+  const [visible, setVisible] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
-  const [hud, setHud] = useState<{ kind: "seek" | "brightness" | "volume"; side: "left" | "right"; text: string; value?: number } | null>(null);
+  const [skip, setSkip] = useState<SkipFlash | null>(null);
   const [lockHint, setLockHint] = useState(false);
-  const fade = useRef(new Animated.Value(1)).current;
+  const fade = useRef(new Animated.Value(0)).current;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const hudTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const layerSize = useRef({ w: 1, h: 1 });
-  const fullscreenRef = useRef(p.fullscreen);
-  fullscreenRef.current = p.fullscreen;
   const props = useRef(p);
   props.current = p;
 
@@ -130,82 +132,38 @@ export default function YtControls(p: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, p.playing, scrubbing]);
 
-  useEffect(
-    () => () => {
-      if (hudTimer.current) clearTimeout(hudTimer.current);
-    },
-    [],
-  );
-
-  const flashHud = (next: NonNullable<typeof hud>, hold = 700) => {
-    setHud(next);
-    if (hudTimer.current) clearTimeout(hudTimer.current);
-    hudTimer.current = setTimeout(() => setHud(null), hold);
-  };
-
   const poke = (fn: () => void) => () => {
     fn();
     setVisible(true);
     if (p.playing) arm();
   };
 
-  // ---- touch layer: tap / double tap / vertical swipe ----
+  // ---- touch layer: tap / double tap ----
   const tap = useRef<{ t: number; side: string; chain: number; timer: ReturnType<typeof setTimeout> | null; reset: ReturnType<typeof setTimeout> | null }>({
     t: 0, side: "", chain: 0, timer: null, reset: null,
   });
-  const swipe = useRef<{ mode: "none" | "brightness" | "volume"; base: number; moved: boolean }>({ mode: "none", base: 0.5, moved: false });
 
   const touch = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: () => {
-        swipe.current = { mode: "none", base: 0.5, moved: false };
-      },
-      onPanResponderMove: (e, g) => {
-        if (!fullscreenRef.current) return;
-        const s = swipe.current;
-        if (s.mode === "none") {
-          if (Math.abs(g.dy) > 12 && Math.abs(g.dy) > Math.abs(g.dx)) {
-            const left = e.nativeEvent.locationX - g.dx < layerSize.current.w / 2;
-            s.mode = left ? "brightness" : "volume";
-            s.moved = true;
-            (left ? getBrightness() : getVolume()).then((v) => {
-              s.base = v;
-            });
-          }
-          return;
-        }
-        const value = clamp(s.base - g.dy / (layerSize.current.h * 0.7), 0, 1);
-        if (s.mode === "brightness") setBrightness(value);
-        else setVolume(value);
-        flashHud(
-          {
-            kind: s.mode,
-            side: s.mode === "brightness" ? "left" : "right",
-            text: `${Math.round(value * 100)}%`,
-            value,
-          },
-          900,
-        );
-      },
+      // The swipes of YtWatchHost are native; blocking them would cancel them.
+      onShouldBlockNativeResponder: () => false,
       onPanResponderRelease: (e, g) => {
-        const s = swipe.current;
-        if (s.moved || Math.abs(g.dx) > 12 || Math.abs(g.dy) > 12) return;
+        if (Math.abs(g.dx) > 12 || Math.abs(g.dy) > 12) return;
         const x = e.nativeEvent.locationX;
         const w = layerSize.current.w;
         const side = x < w * 0.4 ? "left" : x > w * 0.6 ? "right" : "mid";
         const now = Date.now();
         const t = tap.current;
 
-        const chaining = side !== "mid" && t.side === side && (t.chain > 0 || now - t.t < 320);
+        const chaining = !props.current.isLive && side !== "mid" && t.side === side && (t.chain > 0 || now - t.t < 320);
         if (chaining) {
           if (t.timer) clearTimeout(t.timer);
           t.chain += 1;
           t.t = now;
           const delta = side === "left" ? -10 : 10;
           props.current.onSkip(delta);
-          flashHud({ kind: "seek", side, text: `${side === "left" ? "-" : "+"}${t.chain * 10} seconds` }, 800);
+          setSkip({ side: side as "left" | "right", text: `${side === "left" ? "-" : "+"}${t.chain * 10}`, id: now });
           if (t.reset) clearTimeout(t.reset);
           t.reset = setTimeout(() => {
             t.chain = 0;
@@ -265,7 +223,7 @@ export default function YtControls(p: Props) {
 
         <View style={[styles.top, p.fullscreen && { paddingHorizontal: 12 }]} pointerEvents="box-none">
           <TouchableOpacity style={styles.icon} onPress={poke(p.onMinimize)} accessibilityLabel="Minimize player">
-            <Ionicons name="chevron-down" size={23} color="#fff" />
+            <Ionicons name="chevron-down" size={26} color="#fff" />
           </TouchableOpacity>
           {p.fullscreen ? (
             <View style={styles.titleBlock} pointerEvents="none">
@@ -281,13 +239,13 @@ export default function YtControls(p: Props) {
           ) : (
             <View style={{ flex: 1 }} />
           )}
-          <TouchableOpacity style={styles.pill} onPress={poke(p.onAutoplay)} accessibilityRole="switch" accessibilityState={{ checked: p.autoplay }} accessibilityLabel="Autoplay">
+          {p.isLive ? null : <TouchableOpacity style={styles.pill} onPress={poke(p.onAutoplay)} accessibilityRole="switch" accessibilityState={{ checked: p.autoplay }} accessibilityLabel="Autoplay">
             <View style={[styles.pillKnob, p.autoplay && styles.pillKnobOn]}>
               <Ionicons name={p.autoplay ? "play" : "pause"} size={10} color="#222" />
             </View>
-          </TouchableOpacity>
+          </TouchableOpacity>}
           <TouchableOpacity style={styles.icon} onPress={poke(p.onCaptions)} accessibilityLabel="Captions">
-             <MaterialCommunityIcons name="closed-caption-outline"size={25}color="#fff" />
+            <MaterialCommunityIcons name={p.captionsOn ? "closed-caption" : "closed-caption-outline"} size={25} color="#fff" />
           </TouchableOpacity>
           <TouchableOpacity style={styles.icon} onPress={poke(p.onSettings)} accessibilityLabel="Settings">
             <Ionicons name="settings-outline" size={21} color="#fff" />
@@ -299,7 +257,8 @@ export default function YtControls(p: Props) {
             <Ionicons name="play-skip-back" size={25} color="#fff" />
           </TouchableOpacity>
           <TouchableOpacity style={styles.play} onPress={poke(p.onToggle)} accessibilityLabel={p.playing ? "Pause" : "Play"}>
-            <Ionicons name={p.playing ? "pause" : "play"} size={50} color="#fff" />
+            {/* The spinner takes this place while the video loads. */}
+            {p.buffering ? null : <Ionicons name={p.playing ? "pause" : "play"} size={50} color="#fff" />}
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.side, !p.onNext && { opacity: 0.4 }]}
@@ -313,9 +272,16 @@ export default function YtControls(p: Props) {
 
         <View style={styles.bottom} pointerEvents="box-none">
           <View style={[styles.timeRow, { paddingHorizontal: inset || 12 }]} pointerEvents="box-none">
-            <Text style={styles.time}>
-              {formatClock(p.position)} / {formatClock(p.duration)}
-            </Text>
+            {p.isLive ? (
+              <View style={styles.live}>
+                <View style={styles.liveDot} />
+                <Text style={styles.time}>LIVE</Text>
+              </View>
+            ) : (
+              <Text style={styles.time}>
+                {formatClock(p.position)} / {formatClock(p.duration)}
+              </Text>
+            )}
             <View style={{ flex: 1 }} />
             <TouchableOpacity style={styles.iconSm} onPress={poke(p.onFullscreen)} accessibilityLabel={p.fullscreen ? "Exit fullscreen" : "Fullscreen"}>
               <MaterialCommunityIcons name={p.fullscreen ? "arrow-collapse" : "arrow-expand"} size={p.fullscreen ? 27 : 23} color="#fff" />
@@ -323,7 +289,7 @@ export default function YtControls(p: Props) {
           </View>
           {p.fullscreen ? (
             <>
-              <SeekBar position={p.position} duration={p.duration} inset={inset} onSeek={p.onSeek} onScrub={setScrubbing} />
+              {p.isLive ? null : <SeekBar position={p.position} duration={p.duration} inset={inset} onSeek={p.onSeek} onScrub={setScrubbing} />}
               {p.extra ? <View style={styles.extra}>{p.extra}</View> : null}
             </>
           ) : null}
@@ -331,20 +297,13 @@ export default function YtControls(p: Props) {
       </Animated.View>
 
       {/* Inline: the thin seek bar stays visible even with the controls hidden. */}
-      {!p.fullscreen ? (
+      {!p.fullscreen && !p.isLive ? (
         <View style={styles.seekWrap} pointerEvents="box-none">
           <SeekBar position={p.position} duration={p.duration} inset={0} onSeek={p.onSeek} onScrub={setScrubbing} />
         </View>
       ) : null}
 
-      {hud ? (
-        <View style={[styles.hud, hud.kind === "seek" ? (hud.side === "left" ? styles.hudLeft : styles.hudRight) : styles.hudCenter]} pointerEvents="none">
-          {hud.kind !== "seek" ? (
-            <Ionicons name={hud.kind === "brightness" ? "sunny-outline" : (hud.value ?? 0) === 0 ? "volume-mute-outline" : "volume-high-outline"} size={22} color="#fff" />
-          ) : null}
-          <Text style={styles.hudText}>{hud.text}</Text>
-        </View>
-      ) : null}
+      <SkipHud flash={skip} />
     </View>
   );
 }
@@ -366,17 +325,14 @@ const styles = StyleSheet.create({
   bottom: { position: "absolute", left: 0, right: 0, bottom: 0 },
   timeRow: { flexDirection: "row", alignItems: "center", paddingBottom: 8 },
   time: { color: "#fff", fontSize: 13, fontWeight: "500" },
+  live: { flexDirection: "row", alignItems: "center", gap: 7 },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#ff2d2d" },
   extra: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 14 },
   seekWrap: { position: "absolute", left: 0, right: 0, bottom: 0 },
   seekHit: { height: 24, justifyContent: "flex-end" },
   track: { height: 3, backgroundColor: "rgba(255,255,255,0.3)" },
   fill: { height: 3, backgroundColor: "#ff0000" },
   knob: { position: "absolute", bottom: -5, width: 14, height: 14, borderRadius: 7, backgroundColor: "#ff0000" },
-  hud: { position: "absolute", top: "40%", flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(0,0,0,0.65)", borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8 },
-  hudLeft: { left: "14%" },
-  hudRight: { right: "14%" },
-  hudCenter: { alignSelf: "center" },
-  hudText: { color: "#fff", fontSize: 14, fontWeight: "600" },
   unlock: { position: "absolute", alignSelf: "center", top: "42%", flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "rgba(0,0,0,0.7)", borderRadius: 24, paddingHorizontal: 18, paddingVertical: 12 },
   unlockText: { color: "#fff", fontSize: 14, fontWeight: "600" },
 });

@@ -27,9 +27,29 @@ const PROVIDERS = [
     load: () => require("./bundles/4khdhub.js"),
   },
   {
+    id: "CricfyProvider",
+    modules: ["catalog","posts","meta","stream","episodes"],
+    load: () => require("./bundles/CricfyProvider.js"),
+  },
+  {
+    id: "JioTvplus",
+    modules: ["catalog","posts","meta","stream","episodes"],
+    load: () => require("./bundles/JioTvplus.js"),
+  },
+  {
     id: "Joya9tv",
     modules: ["catalog","posts","meta","stream","episodes"],
     load: () => require("./bundles/Joya9tv.js"),
+  },
+  {
+    id: "PlayZTV",
+    modules: ["catalog","posts","meta","stream","episodes"],
+    load: () => require("./bundles/PlayZTV.js"),
+  },
+  {
+    id: "Sportzx",
+    modules: ["catalog","posts","meta","stream","episodes"],
+    load: () => require("./bundles/Sportzx.js"),
   },
   {
     id: "anikoto",
@@ -67,6 +87,11 @@ const PROVIDERS = [
     load: () => require("./bundles/disneyMirror.js"),
   },
   {
+    id: "disneyPlus",
+    modules: ["catalog","posts","meta","stream","episodes"],
+    load: () => require("./bundles/disneyPlus.js"),
+  },
+  {
     id: "drive",
     modules: ["catalog","posts","meta","stream","episodes"],
     load: () => require("./bundles/drive.js"),
@@ -97,6 +122,11 @@ const PROVIDERS = [
     load: () => require("./bundles/hiAnime.js"),
   },
   {
+    id: "hotstar",
+    modules: ["catalog","posts","meta","stream","episodes"],
+    load: () => require("./bundles/hotstar.js"),
+  },
+  {
     id: "kickAssAnime",
     modules: ["catalog","posts","meta","stream"],
     load: () => require("./bundles/kickAssAnime.js"),
@@ -115,6 +145,11 @@ const PROVIDERS = [
     id: "luxMovies",
     modules: ["catalog","posts","meta","stream","episodes"],
     load: () => require("./bundles/luxMovies.js"),
+  },
+  {
+    id: "marvel",
+    modules: ["catalog","posts","meta","stream","episodes"],
+    load: () => require("./bundles/marvel.js"),
   },
   {
     id: "movieBoxWeb",
@@ -157,9 +192,29 @@ const PROVIDERS = [
     load: () => require("./bundles/mxplayer.js"),
   },
   {
+    id: "netflix",
+    modules: ["catalog","posts","meta","stream","episodes"],
+    load: () => require("./bundles/netflix.js"),
+  },
+  {
     id: "netflixMirror",
     modules: ["catalog","posts","meta","stream","episodes"],
     load: () => require("./bundles/netflixMirror.js"),
+  },
+  {
+    id: "pixar",
+    modules: ["catalog","posts","meta","stream","episodes"],
+    load: () => require("./bundles/pixar.js"),
+  },
+  {
+    id: "play4u",
+    modules: ["catalog","posts","meta","stream","episodes"],
+    load: () => require("./bundles/play4u.js"),
+  },
+  {
+    id: "primeVideo",
+    modules: ["catalog","posts","meta","stream","episodes"],
+    load: () => require("./bundles/primeVideo.js"),
   },
   {
     id: "primeMirror",
@@ -170,6 +225,11 @@ const PROVIDERS = [
     id: "showbox",
     modules: ["catalog","posts","meta","stream","episodes"],
     load: () => require("./bundles/showbox.js"),
+  },
+  {
+    id: "starWars",
+    modules: ["catalog","posts","meta","stream","episodes"],
+    load: () => require("./bundles/starWars.js"),
   },
   {
     id: "torrentio",

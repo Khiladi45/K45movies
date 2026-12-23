@@ -38,11 +38,15 @@ export type DownloadDirectSource = {
   /** Byte size of `link`, needed to download it in ranges. */
   size?: number;
   height?: number;
+  /** Server name from the quality sheet, to find it again on retry. */
+  server?: string;
 };
 
 export type DownloadJob = {
   id: string;
   link: string;
+  /** Link the provider resolves streams from, when it is not `link`. */
+  sourceLink?: string;
   title: string;
   providerId: string;
   type?: string;
@@ -58,6 +62,8 @@ export type DownloadJob = {
   fileUri?: string;
   /** Quality picked in the download sheet; skips re-resolving the provider. */
   direct?: DownloadDirectSource;
+  /** Set by a retry: `direct` may have expired, so resolve it again. */
+  refreshDirect?: boolean;
   storage: "app" | "custom";
   /** Folder URI captured when the download started. */
   storageUri?: string;
@@ -100,6 +106,7 @@ const normalizeJob = (job: Partial<DownloadJob>): DownloadJob | null => {
   return {
     id: job.id,
     link: job.link,
+    sourceLink: job.sourceLink,
     title: job.title || "Untitled",
     providerId: job.providerId || "",
     type: job.type,

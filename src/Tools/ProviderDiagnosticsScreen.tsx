@@ -65,7 +65,7 @@ const STAGES: Omit<StageResult, "status">[] = [
   {
     id: "manifest",
     label: "Manifest",
-    description: "Provider is listed and its bundle is available",
+    description: "Realm is listed and its bundle is available",
   },
   {
     id: "init",
@@ -75,7 +75,7 @@ const STAGES: Omit<StageResult, "status">[] = [
   {
     id: "search",
     label: "Search",
-    description: "Run a real search request through the provider",
+    description: "Run a real search request through the realm",
   },
   {
     id: "metadata",
@@ -578,7 +578,7 @@ export default function ProviderDiagnosticsScreen({ navigation }: any) {
         >
           <Ionicons name="chevron-back" size={26} color="#fff" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Provider diagnostics</Text>
+        <Text style={styles.headerTitle}>Realm diagnostics</Text>
         <View style={{ width: 34 }} />
       </View>
 
@@ -595,7 +595,7 @@ export default function ProviderDiagnosticsScreen({ navigation }: any) {
           and request headers are never shown.
         </Text>
 
-        <Text style={styles.sectionTitle}>PROVIDER</Text>
+        <Text style={styles.sectionTitle}>REALM</Text>
         {providers.length === 0 ? (
           <View style={styles.emptyCard}>
             <Ionicons name="extension-puzzle-outline" size={22} color="#777" />

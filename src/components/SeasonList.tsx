@@ -9,12 +9,19 @@ import {
   StyleSheet,
   ScrollView,
 } from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEpisodes } from "@/hooks/useProvider";
 import { useThemeStore } from "@/store/useThemeStore";
 import { createMMKV } from "react-native-mmkv";
 import DownloadButton from "@/components/DownloadButton";
 import Skeleton from "@/components/Skeleton";
+import {
+  ProgressBar,
+  progressDetail,
+  useDownloadSpeed,
+} from "@/components/DownloadProgress";
+import { isActiveDownload, useDownloadsStore } from "@/store/useDownloadsStore";
 
 const mmkv = createMMKV();
 
@@ -40,6 +47,30 @@ export interface PlayCtx {
   itemIndex: number;
   items: DirectLink[];
   isEpisode: boolean;
+}
+
+/** The live progress under a row while its file downloads. */
+function RowDownloadStrip({ link, color }: { link: string; color: string }) {
+  const job = useDownloadsStore((s) => s.jobs.find((j) => j.id === link));
+  const active = !!job && isActiveDownload(job.status);
+  const speed = useDownloadSpeed(active ? job : undefined);
+  if (!job || !active) return null;
+  return (
+    <Animated.View
+      entering={FadeIn.duration(220)}
+      exiting={FadeOut.duration(160)}
+      style={styles.strip}
+    >
+      <ProgressBar
+        progress={job.progress}
+        colors={[color, "#fbbf24"]}
+        height={5}
+      />
+      <Text style={styles.stripText} numberOfLines={1}>
+        {progressDetail(job, speed)}
+      </Text>
+    </Animated.View>
+  );
 }
 
 interface SeasonListProps {
@@ -148,27 +179,29 @@ export default function SeasonList({
     const isFetching = fetchingLink === item.link;
     const hasDescription = !!item.description?.trim();
 
+    const play = () => {
+      const items: DirectLink[] = isEpisode
+        ? episodeList
+        : activeSeason?.directLinks || [];
+      const found = linkList.indexOf(activeSeason);
+      onPlay(item.link, type, data, {
+        qualityIndex: found >= 0 ? found : 0,
+        itemIndex: Math.max(
+          0,
+          items.findIndex((entry) => entry?.link === item.link),
+        ),
+        items,
+        isEpisode,
+      });
+    };
+
     return (
       <View key={`${item.link}-${index}`} style={styles.rowWrap}>
         <View style={styles.row}>
           <TouchableOpacity
             style={styles.rowPress}
             activeOpacity={0.65}
-            onPress={() => {
-              const items: DirectLink[] = isEpisode
-                ? episodeList
-                : activeSeason?.directLinks || [];
-              const found = linkList.indexOf(activeSeason);
-              onPlay(item.link, type, data, {
-                qualityIndex: found >= 0 ? found : 0,
-                itemIndex: Math.max(
-                  0,
-                  items.findIndex((entry) => entry?.link === item.link),
-                ),
-                items,
-                isEpisode,
-              });
-            }}
+            onPress={play}
           >
             {item.image ? (
               <View style={styles.thumbBox}>
@@ -208,14 +241,6 @@ export default function SeasonList({
                 </Text>
               )}
             </View>
-
-            {isFetching ? (
-              <Skeleton
-                style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: primaryColor }}
-              />
-            ) : (
-              <Ionicons name="play-circle" size={26} color={primaryColor} />
-            )}
           </TouchableOpacity>
 
           <View style={styles.rowActions}>
@@ -243,11 +268,26 @@ export default function SeasonList({
               providerId={providerValue}
               type={type}
               image={item.image || poster}
-              size={20}
-              color="#999"
+              size={22}
             />
+            <TouchableOpacity
+              onPress={play}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={`Play ${displayTitle}`}
+              style={styles.playBtn}
+            >
+              {isFetching ? (
+                <Skeleton
+                  style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: primaryColor }}
+                />
+              ) : (
+                <Ionicons name="play-circle" size={34} color={primaryColor} />
+              )}
+            </TouchableOpacity>
           </View>
         </View>
+        <RowDownloadStrip link={item.link} color={primaryColor} />
       </View>
     );
   };
@@ -546,6 +586,9 @@ const styles = StyleSheet.create({
   rowDesc: { color: "#777", fontSize: 12 },
   rowActions: { flexDirection: "row", alignItems: "center", gap: 4 },
   actionBtn: { padding: 8 },
+  playBtn: { width: 38, height: 38, alignItems: "center", justifyContent: "center" },
+  strip: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, gap: 5 },
+  stripText: { color: "#a3a3a3", fontSize: 11.5, fontWeight: "600" },
 
   dropdownOverlay: {
     flex: 1,

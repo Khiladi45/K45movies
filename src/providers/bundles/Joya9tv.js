@@ -1,2 +1,1386 @@
-var K=Object.defineProperty,Ae=Object.defineProperties,We=Object.getOwnPropertyDescriptor,qe=Object.getOwnPropertyDescriptors,De=Object.getOwnPropertyNames,ae=Object.getOwnPropertySymbols;var le=Object.prototype.hasOwnProperty,Be=Object.prototype.propertyIsEnumerable;var ce=(e,r,t)=>r in e?K(e,r,{enumerable:!0,configurable:!0,writable:!0,value:t}):e[r]=t,D=(e,r)=>{for(var t in r||(r={}))le.call(r,t)&&ce(e,t,r[t]);if(ae)for(var t of ae(r))Be.call(r,t)&&ce(e,t,r[t]);return e},B=(e,r)=>Ae(e,qe(r));var G=(e,r,t)=>()=>{if(t)throw t[0];try{return e&&(r=e(e=0)),r}catch(o){throw t=[o],o}};var je=(e,r)=>()=>{try{return r||e((r={exports:{}}).exports,r),r.exports}catch(t){throw r=0,t}},V=(e,r)=>{for(var t in r)K(e,t,{get:r[t],enumerable:!0})},Ge=(e,r,t,o)=>{if(r&&typeof r=="object"||typeof r=="function")for(let n of De(r))!le.call(e,n)&&n!==t&&K(e,n,{get:()=>r[n],enumerable:!(o=We(r,n))||o.enumerable});return e};var M=e=>Ge(K({},"__esModule",{value:!0}),e);var P=(e,r,t)=>new Promise((o,n)=>{var i=y=>{try{u(t.next(y))}catch(x){n(x)}},c=y=>{try{u(t.throw(y))}catch(x){n(x)}},u=y=>y.done?o(y.value):Promise.resolve(y.value).then(i,c);u((t=t.apply(e,r)).next())});var j=je((yt,fe)=>{"use strict";var N=globalThis.console||{},Fe=/\bhttps?:\/\/[^\s"'<>`]+/gi,Ce=/\b(authorization|proxy-authorization|cookie|set-cookie)\s*[:=]\s*[^\n\r]+/gi,Ie=/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi,He=/((?:^|[?&;\s])(?:x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|token|api[-_]?key|key|auth|password|passwd|secret|session(?:id)?|sp|se|sv|st|skoid|sktid)=)[^\s&"'<>]*/gi,Oe=/^(authorization|proxy-authorization|cookie|set-cookie|x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|tokens?|access[_-]?token|refresh[_-]?token|api[_-]?key|key|auth|password|passwd|secret|session(?:id)?|signed[_-]?url|url)$/i,ue=2e3,ze=4,J=50;function Ve(e){let r=/^(https?):\/\/(?:[^/?#@\s]*@)?([^/?#\s]+)/i.exec(e);return r?r[1].toLowerCase()+"://"+r[2]+"/\u2026":"[url]"}function X(e){let r=e.replace(Fe,Ve).replace(Ce,"$1: [redacted]").replace(Ie,"$1 [redacted]").replace(He,"$1[redacted]");return r.length>ue&&(r=r.slice(0,ue)+`\u2026 (${e.length} chars)`),r}function ee(e,r,t){if(e==null)return e;let o=typeof e;if(o==="string")return X(e);if(o==="number"||o==="boolean"||o==="bigint")return e;if(o==="function")return"[function]";if(o==="symbol")return String(e);if(r>=ze)return Array.isArray(e)?"[Array]":"[Object]";if(t.has(e))return"[circular]";if(t.add(e),e instanceof Error)return{name:e.name,message:X(String(e.message||"")),stack:X(String(e.stack||""))};if(Array.isArray(e)){let c=e.slice(0,J).map(u=>ee(u,r+1,t));return e.length>J&&c.push(`\u2026 (${e.length-J} more)`),c}let n={},i=Object.keys(e).slice(0,J);for(let c of i)n[c]=Oe.test(c)?"[redacted]":ee(e[c],r+1,t);return n}function Me(e){let r=typeof WeakSet=="function"?new WeakSet:null;return Array.prototype.map.call(e,t=>r?ee(t,0,r):X(String(t)))}var Ne=new Set(["log","info","debug"]),de=Object.create(N);for(let e of["log","info","warn","error","debug"]){let r=typeof N[e]=="function"?N[e]:N.log,t=Ne.has(e);de[e]=function(...o){if(!(t&&!globalThis.__K45_PROVIDER_LOGS__))try{typeof r=="function"&&r.apply(N,Me(o))}catch(n){}}}fe.exports={console:de}});var ge={};V(ge,{catalog:()=>Ke});var bt,Ke,he=G(()=>{"use strict";bt=j().console,Ke=[{title:"Hollywood-Movies",filter:"genre/hollywood-movies/"},{title:"Bangali-Movies",filter:"genre/bengali-movies/"}]});function Qe(){var r;let e=typeof providerGlobal!="undefined"&&providerGlobal?providerGlobal:globalThis;return(r=e.__vegaProviderBaseUrlCache__)!=null||(e.__vegaProviderBaseUrlCache__={expiresAt:0}),e.__vegaProviderBaseUrlCache__}function Ye(){return P(this,null,function*(){let e=Qe();if(e.data&&Date.now()<e.expiresAt)return e.data;if(e.request)return e.request;let r=fetch(Je).then(t=>P(null,null,function*(){if(!t.ok)throw new Error(`URL configuration request failed: ${t.status}`);let o=yield t.json();return te.log("Fetched provider URL configuration"),e.data=o,e.expiresAt=Date.now()+Xe,o})).catch(t=>{if(e.data)return te.warn("Using stale provider URL configuration",t),e.data;throw t}).finally(()=>{e.request=void 0});return Object.defineProperty(e,"request",{configurable:!0,enumerable:!1,value:r,writable:!0}),r})}var te,Je,Xe,Q,re=G(()=>{"use strict";te=j().console,Je="https://raw.githubusercontent.com/Khiladi45/K45movies-api/main/urls.json",Xe=3600*1e3;Q=e=>P(null,null,function*(){var r,t;try{return(t=(r=(yield Ye())[e])==null?void 0:r.url)!=null?t:""}catch(o){throw te.error(`Error fetching baseUrl: ${e}`,o),o}})});function Ze(e){if(e instanceof Error)return e.message;if(typeof e=="string")return e;try{return JSON.stringify(e)}catch(r){return String(e)}}function W(e,r,t){var y,x;let o=t==null?void 0:t.response,n=o==null?void 0:o.status,i=o==null?void 0:o.statusText,c=((y=o==null?void 0:o.config)==null?void 0:y.url)||((x=t==null?void 0:t.config)==null?void 0:x.url),u=[n?`HTTP ${n}${i?` ${i}`:""}`:"",c?`URL ${c}`:"",Ze(t)].filter(Boolean);throw new Error(`${e} ${r} failed: ${u.join(" | ")}`)}var $t,F=G(()=>{"use strict";$t=j().console});var me={};V(me,{getPosts:()=>rt,getSearchPosts:()=>ot});function rt(n){return P(this,arguments,function*({filter:e,page:r=1,signal:t,providerContext:o}){return pe({filter:e,page:r,query:"",signal:t,providerContext:o})})}function ot(n){return P(this,arguments,function*({searchQuery:e,page:r=1,signal:t,providerContext:o}){return pe({filter:"",page:r,query:e,signal:t,providerContext:o})})}function pe(i){return P(this,arguments,function*({filter:e,query:r,page:t=1,signal:o,providerContext:n}){try{let c=yield Q("joya9tv"),u;if(r&&r.trim()&&r.trim().toLowerCase()!=="what are you looking for?"){let v=new URLSearchParams;v.append("s",r.trim()),t>1&&v.append("paged",t.toString()),u=`${c}/?${v.toString()}`}else e?u=e.startsWith("/")?`${c}${e.replace(/\/$/,"")}${t>1?`/page/${t}`:""}`:`${c}/${e}${t>1?`/page/${t}`:""}`:u=`${c}${t>1?`/page/${t}`:""}`;let{cheerio:y}=n,x=yield fetch(u,{headers:tt,signal:o});if(!x.ok)throw new Error(`HTTP ${x.status} ${x.statusText} | URL ${u}`);let b=yield x.text(),R=y.load(b||""),S=v=>v!=null&&v.startsWith("http")?v:new URL(v,c).href,k=new Set,m=[];return R("article.item.movies").each((v,w)=>{let g=R(w),a=g.find("div.data h3 a").attr("href")||"";if(!a)return;let h=new URL(a,`${c}/`);if(a=`${h.pathname}${h.search}${h.hash}`,k.has(a))return;let d=g.find("div.data h3 a").text().trim();if(!d)return;let U=g.find("div.poster img").attr("src")||"",l=U?S(U):"";k.add(a),m.push({title:d,link:a,image:l})}),R(".result-item article").each((v,w)=>{let g=R(w),a=g.find("a").attr("href")||"";if(!a)return;let h=new URL(a,`${c}/`);if(a=`${h.pathname}${h.search}${h.hash}`,k.has(a))return;let d=g.find("a").attr("title")||g.find("img").attr("alt")||"";if(d=d.trim(),!d)return;let U=g.find("img").attr("src")||"",l=U?S(U):"";k.add(a),m.push({title:d,link:a,image:l})}),et.log(`fetchPosts: Fetched ${m.length} posts from ${u}`),m.slice(0,100)}catch(c){W("Joya9TV",r&&r.trim()?"search posts":"posts",c)}})}var et,tt,we=G(()=>{"use strict";re();F();et=j().console,tt={Referer:"https://www.google.com","User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36",Accept:"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8","Accept-Language":"en-US,en;q=0.9",Pragma:"no-cache","Cache-Control":"no-cache"}});var ye={};V(ye,{getMeta:()=>st});var Et,nt,st,be=G(()=>{"use strict";re();F();Et=j().console,nt={Accept:"text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7","Cache-Control":"no-store","Accept-Language":"en-US,en;q=0.9",DNT:"1","sec-ch-ua":'"Not_A Brand";v="8", "Chromium";v="120", "Microsoft Edge";v="120"',"sec-ch-ua-mobile":"?0","sec-ch-ua-platform":'"Windows"',"Sec-Fetch-Dest":"document","Sec-Fetch-Mode":"navigate","Sec-Fetch-Site":"none","Sec-Fetch-User":"?1",Cookie:"xla=s4t; _ga=GA1.1.1081149560.1756378968; _ga_BLZGKYN5PF=GS2.1.s1756378968$o1$g1$t1756378984$j44$l0$h0","Upgrade-Insecure-Requests":"1","User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0"},st=function(t){return P(this,arguments,function*({link:e,providerContext:r}){var c,u;let{cheerio:o}=r,n=yield Q("joya9tv"),i=new URL(e,`${n}/`).href;try{let y=yield fetch(i,{headers:B(D({},nt),{Referer:n})});if(!y.ok)throw new Error(`HTTP ${y.status} ${y.statusText} | URL ${i}`);let x=yield y.text(),b=o.load(x),R=b(".content.right").first(),S={title:"",synopsis:"",image:"",imdbId:"",type:"movie",linkList:[]};/S\d+|Season \d+|TV Series\/Shows/i.test(R.find("h1").text()+b(".sgeneros").text())?S.type="series":S.type="movie";let k=b("h1").first().text().trim(),m=k.replace(/ Download.*|\[Episode \d+ Added\]/g,"").trim();m=m.split(/\(2025\)| S\d+/i)[0].trim()||"Unknown Title",S.title=m;let v=(c=R.html())==null?void 0:c.match(/tt\d+/);S.imdbId=v?v[0]:"";let w=R.find(".poster img[src]").first().attr("src")||"";w.startsWith("//")&&(w="https:"+w),(w.includes("no-thumbnail")||w.includes("placeholder"))&&(w=""),S.image=w,S.synopsis=b("#info .wp-content").text().trim()||"";let g=[];b("#download .links_table table tbody").find("tr").each((d,U)=>{var $;let l=b(U),T=l.find("strong.quality").text().trim(),_=l.find("td:nth-child(4)").text().trim(),A=l.find("td a").first(),L=A.attr("href"),z=A.text().trim();if(T&&L){let f=S.type,s=[{title:z||"Download Link",link:L,type:f}],p=($=k.match(/S(\d+)/))==null?void 0:$[1],E=`${S.title}`;p&&(E+=` Season ${p}`),E+=` - ${T}`,_&&(E+=` (${_})`),g.push({title:E,quality:T.replace(/[^0-9p]/g,""),directLinks:s})}}),S.linkList=g,S.webUrl=i;let h=yield(u=r.kvStore)==null?void 0:u.get("Joya9tv_quickDownload");return S.quickDownload=!!h,S}catch(y){W("Joya9TV","metadata",y)}})}});function at(e){return P(this,null,function*(){let r=Date.now();if(oe&&r-ke<10800*1e3)return oe;try{let o=(yield e.get("https://gofile.io/js/wt.obf.js",{headers:{"User-Agent":Y,Referer:"https://gofile.io/"}})).data,n=new Function("navigator","window","document","location",`${o}
-return generateWT;`),i={userAgent:Y,language:ne},c={navigator:i,location:{href:"https://gofile.io/",protocol:"https:",host:"gofile.io"}},u=n(i,c,{},c.location);if(typeof u=="function")return oe=u,ke=r,u}catch(t){it.warn("gofile: failed to fetch/execute wt.obf.js:",(t==null?void 0:t.message)||t)}return t=>t})}function ct(e,r){return P(this,null,function*(){var i,c;if(H)return H;let t=r==null?void 0:r.kvStore;try{let u=yield t==null?void 0:t.get("gofile_account_token");if(u&&typeof u=="string")return H=u,u}catch(u){}let n=(c=(i=(yield e.post(`${ve}/accounts`,{},{headers:{"User-Agent":Y,Origin:"https://gofile.io",Referer:"https://gofile.io/"}})).data)==null?void 0:i.data)==null?void 0:c.token;if(!n)throw new Error("Gofile did not return an account token");H=n;try{yield t==null?void 0:t.set("gofile_account_token",n)}catch(u){}return n})}function $e(e){var r;if((e==null?void 0:e.type)==="file"&&(e!=null&&e.link))return e;for(let t of Object.values((r=e==null?void 0:e.children)!=null?r:{})){let o=$e(t);if(o)return o}}function Se(e,r,t){return P(this,null,function*(){var o,n,i,c,u,y,x;try{let b=yield ct(r,t),S=(yield at(r))(b),k=yield r.get(`${ve}/contents/${e}`,{params:{contentFilter:"",page:1,pageSize:1e3,sortField:"name",sortDirection:1},headers:{Accept:"*/*","Accept-Language":`${ne},en;q=0.9`,Authorization:`Bearer ${b}`,Origin:"https://gofile.io",Referer:"https://gofile.io/","User-Agent":Y,"X-BL":ne,"X-Website-Token":S}});if(((o=k.data)==null?void 0:o.status)!=="ok"){if(((n=k.data)==null?void 0:n.status)==="error-auth"||k.status===401){H=null;try{yield(i=t==null?void 0:t.kvStore)==null?void 0:i.delete("gofile_account_token")}catch(v){}}throw new Error(`Gofile API returned ${(u=(c=k.data)==null?void 0:c.status)!=null?u:"invalid data"}`)}let m=$e(k.data.data);if(!(m!=null&&m.link))throw new Error("No downloadable file found in Gofile response");return{link:m.link,token:b}}catch(b){if(((y=b==null?void 0:b.response)==null?void 0:y.status)===401){H=null;try{yield(x=t==null?void 0:t.kvStore)==null?void 0:x.delete("gofile_account_token")}catch(R){}}W("Gofile",`extract ${e}`,b)}})}var it,ve,ne,Y,H,oe,ke,xe=G(()=>{"use strict";F();it=j().console,ve="https://api.gofile.io",ne="en-US",Y="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",H=null,oe=null,ke=0});function se(e,r,t){return P(this,null,function*(){try{let n=new URL(e).pathname.split("/").filter(Boolean).pop();if(!n)return null;let i=yield Se(n,r,t);return!(i!=null&&i.link)||!(i!=null&&i.token)?null:{server:"Gofile",link:i.link,type:"mkv",headers:{Referer:"https://gofile.io/",Cookie:`accountToken=${i.token}`}}}catch(o){return q.log("hubcloudExtractor: resolveGofileLink error:",o),null}})}function Ue(e,r,t,o,n,i,c,u){return P(this,null,function*(){var y,x,b,R,S,k,m;try{n.Cookie||(n.Cookie="ext_name=ojplmecpdpgccookcobabopnaifgidhf; xla=s4t; cf_clearance=woQrFGXtLfmEMBEiGUsVHrUBMT8s3cmguIzmMjmvpkg-1770053679-1.2.1.1-xBrQdciOJsweUF6F2T_OtH6jmyanN_TduQ0yslc_XqjU6RcHSxI7.YOKv6ry7oYo64868HYoULnVyww536H2eVI3R2e4wKzsky6abjPdfQPxqpUaXjxfJ02o6jl3_Vkwr4uiaU7Wy596Vdst3y78HXvVmKdIohhtPvp.vZ9_L7wvWdce0GRixjh_6JiqWmWMws46hwEt3hboaS1e1e4EoWCvj5b0M_jVwvSxBOAW5emFzvT3QrnRh4nyYmKDERnY"),q.log("hubcloudExtractor",e);let v=e.split("/").slice(0,3).join("/"),w=[],g=i==null?void 0:i.openWebView,a;try{a=yield t(`${e}`,{headers:n,signal:r})}catch($){if(((y=$.response)==null?void 0:y.status)===403)if(g){q.log(`hubcloudExtractor: WAF detected (403) for ${e}, using solver...`);let f=B(D({},n),{Referer:v}),s=yield g(v,{title:"Solve the captcha below and click done",description:"Required to bypass anti-bot protection.",headers:f,waitForCookie:"cf_clearance",force:!0});s.userAgent&&(n["User-Agent"]=s.userAgent),n.Cookie=(n.Cookie?n.Cookie+"; ":"")+s.cookies,a=yield t(`${e}`,{headers:n,signal:r})}else throw q.log(`hubcloudExtractor: 403 Forbidden for ${e}, but openWebView solver is not available!`),$;else throw $}let h=a.data,d=o.load(h),U=d("a[href*='gofile.io']");for(let $ of U){let f=d($).attr("href");if(f){let s=yield se(f,t,i);s&&!w.some(p=>p.link===s.link)&&w.push(s)}}let l=ut(h)||d(".fa-file-download.fa-lg").parent().attr("href")||e;if(q.log("vcloudLink",l),l!=null&&l.startsWith("/")&&(l=`${v}${l}`,q.log("New vcloudLink",l)),l!=null&&l.includes("gofile.io")){let $=yield se(l,t,i);$&&!w.some(f=>f.link===$.link)&&w.push($)}let T="";if(l&&!l.includes("gofile.io")&&l!==e)try{T=(yield t.get(l,{headers:n,signal:r})).data}catch($){if(((x=$.response)==null?void 0:x.status)===403&&g){q.log(`hubcloudExtractor: WAF detected (403) for ${l}, using solver...`);let f=l.split("/").slice(0,3).join("/"),s=B(D({},n),{Referer:f}),p=yield g(f,{title:"Solve the captcha below and click done",description:"Required to bypass anti-bot protection.",headers:s,waitForCookie:"cf_clearance",force:!0});p.userAgent&&(n["User-Agent"]=p.userAgent),n.Cookie=(n.Cookie?n.Cookie+"; ":"")+p.cookies,T=(yield t.get(l,{headers:n,signal:r})).data}else throw $}let _=o.load(T),A=_(".btn-success.btn-lg.h6,.btn-danger,.btn-secondary");for(let $ of A){let s=_($).attr("href")||"";switch(!0){case(s==null?void 0:s.includes("pixeld")):if(q.log("Pixeldrain link found:",s),!(s!=null&&s.includes("api"))){let p=ft(h,T);p&&(q.log("Special case for token negn6f",p),s=p);let E=(b=s.split("/").pop())==null?void 0:b.split("?")[0];s=`${s.split("/").slice(0,-2).join("/")}/api/file/${E}?download`}w.push({server:"Pixeldrain",link:s,type:"mkv"});break;case((s==null?void 0:s.includes(".dev"))&&!(s!=null&&s.includes("/?id="))):w.push({server:"CF Worker",link:s,type:"mkv"});break;case((s==null?void 0:s.includes("hubcloud"))||(s==null?void 0:s.includes("/?id="))):try{let p=s;try{if(typeof fetch!="undefined"){let E=yield fetch(s,{headers:n,signal:r,redirect:"follow"});E.url&&E.url.includes("googleusercontent")?p=E.url.split("?link=")[1]||E.url:E.url&&E.url!==s&&(p=E.url)}}catch(E){}if(!p.includes("googleusercontent"))try{let E=yield t.get(p,{headers:n,signal:r,maxRedirects:0,validateStatus:C=>C>=200&&C<400});if((R=E.headers)!=null&&R.location&&(p=E.headers.location),p.includes("googleusercontent"))p=p.split("?link=")[1]||p;else if(p.includes("http")){let C=yield t.get(p,{headers:n,signal:r,maxRedirects:0,validateStatus:I=>I>=200&&I<400});if((S=C.headers)!=null&&S.location){let I=C.headers.location;p=I.includes("?link=")?I.split("?link=")[1]:I}}}catch(E){}p.includes("?link=")&&(p=p.split("?link=")[1]||p),w.push({server:"GDrive (download only)",link:p,type:"mkv"})}catch(p){q.log("hubcloudExtractor error in hubcloud link: ",p)}break;case(s==null?void 0:s.includes("gofile.io")):try{let p=yield se(s,t,i);p&&!w.some(E=>E.link===p.link)&&w.push(p)}catch(p){q.log("hubcloudExtractor error in gofile link: ",p)}break;case(s==null?void 0:s.includes("cloudflarestorage")):w.push({server:"CF Storage",link:s,type:"mkv"});break;case((s==null?void 0:s.includes("fastdl"))||(s==null?void 0:s.includes("fsl."))):w.push({server:"FastDl",link:s,type:"mkv"});break;case(s.includes("hubcdn")&&!s.includes("/?id=")):w.push({server:"HubCdn",link:s,type:"mkv"});break;default:(s!=null&&s.includes(".mkv")||s!=null&&s.includes("?token="))&&w.push({server:"CF Worker",link:s,type:"mkv"});break}}let L="auto";try{let $=u?`${u}_preferredDownloadServer`:"";L=(($?yield(k=i==null?void 0:i.kvStore)==null?void 0:k.get($):void 0)||(yield(m=i==null?void 0:i.kvStore)==null?void 0:m.get("preferredDownloadServer"))||"auto").toLowerCase().trim()}catch($){}let z=($="")=>{let f=$.toLowerCase();return c&&L!=="auto"&&L!==""&&f.includes(L)?0:c?f.includes("cf storage")||f.includes("storage")||f.includes("resumable")?1:f.includes("gdrive")||f.includes("google")||f.includes("instant")?2:f.includes("pixeldrain")?3:f.includes("gofile")?4:f.includes("fastdl")||f.includes("fsl")?5:f.includes("hubcdn")?6:f.includes("cf worker")||f.includes("worker")||f.includes("fast cloud")?8:10:f.includes("cf storage")||f.includes("storage")?1:f.includes("cf worker")||f.includes("worker")||f.includes("fast cloud")?2:f.includes("gofile")?3:f.includes("pixeldrain")?4:f.includes("fastdl")||f.includes("fsl")?5:f.includes("hubcdn")?6:f.includes("gdrive")||f.includes("google")?7:10};return w.sort(($,f)=>z($.server)-z(f.server)),q.log("streamLinks",w),w}catch(v){W("HubCloud",`extract ${e}`,v)}})}var q,lt,ut,dt,ft,Re=G(()=>{"use strict";F();xe();q=j().console,lt=function(e){return e===void 0?"":atob(e.toString())},ut=e=>{var o,n,i;let r=e.match(/(?:var|let|const)\s+\w+\s*=\s*atob\(atob\(['"]([^'"]+)['"]\)\)/);if(r!=null&&r[1])return atob(atob(r[1]));let t=e.match(/var\s+url\s*=\s*['"]([^'"]+)['"]/);return lt((i=(n=(o=t==null?void 0:t[1])==null?void 0:o.split("r="))==null?void 0:n[1])!=null?i:"")||(t==null?void 0:t[1])||""},dt=e=>{let r=e.match(/var\s+pxl\s*=\s*['"]([^'"]+)['"];?/i);return(r==null?void 0:r[1])||""},ft=(...e)=>{for(let r of e){if(!r)continue;let t=dt(r);if(t)return t}return""}});function ie(e,r,t,o,n,i){return P(this,null,function*(){var c,u,y,x,b,R,S;try{let k;try{yield t.get(e,{headers:n,signal:r})}catch(a){if(((c=a.response)==null?void 0:c.status)===403&&(i!=null&&i.openWebView)){O.log("gdflix: WAF detected (403), using solver...");let h=e.split("/").slice(0,3).join("/");k=(yield i.openWebView(e,{title:"Solve the captcha below and click done",description:"Required to bypass GDFlix anti-bot protection.",headers:B(D({},n),{Referer:h}),force:!0,waitForCookie:"cf_clearance"})).cookies}else throw a}k&&(n.Cookie=k);let m=[],v=yield t(`${e}`,{headers:n,signal:r});O.log("gdflixExtractor",e);let w=v.data,g=o.load(w);if((u=g("body").attr("onload"))!=null&&u.includes("location.replace")){let a=(b=(x=(y=g("body").attr("onload"))==null?void 0:y.split("location.replace('"))==null?void 0:x[1].split("'"))==null?void 0:b[0];if(O.log("newLink",a),a){let h=yield t.get(a,{headers:n,signal:r});g=o.load(h.data)}}try{let a=e.split("/").slice(0,3).join("/"),h=g(".btn-secondary").attr("href")||"";if(O.log("resumeDrive",h),h.includes("indexbot")){let d=yield t.get(h,{headers:n}),U=d.data.match(/formData\.append\('token', '([a-f0-9]+)'\)/)[1],l=new FormData;l.append("token",U);let T=d.data.match(/fetch\('\/download\?id=([a-zA-Z0-9\/+]+)'/)[1],_=h.split("/download")[0],L=yield(yield fetch(_+"/download?id="+T,{method:"POST",body:l,headers:{Referer:h,Cookie:"PHPSESSID=7e9658ce7c805dab5bbcea9046f7f308"}})).json();O.log("resumeBotDownloadData",L.url),m.push({server:"ResumeBot",link:L.url,type:"mkv"})}else{let d=a+h,l=(yield t.get(d,{headers:n})).data,_=o.load(l)(".btn-success").attr("href");_&&m.push({server:"ResumeCloud",link:_,type:"mkv"})}}catch(a){O.log("Resume link not found")}try{let a=g(".btn-danger").attr("href")||"";if(a&&a.startsWith("http")){if(a.includes("url=")){let h=decodeURIComponent(a.split("url=")[1]);h&&h.startsWith("http")&&m.push({server:"Instant Download",link:h,type:"mkv"})}try{let h=yield t.get(a,{headers:B(D({},n),{Referer:e}),maxRedirects:0,validateStatus:U=>U>=200&&U<400,signal:r}),d=(R=h.headers)==null?void 0:R.location;if(d){let U=null;d.includes("url=")?U=decodeURIComponent(d.split("url=")[1]):(d.includes("googleusercontent.com")||d.startsWith("http"))&&(U=d),U&&U.startsWith("http")&&m.push({server:"Instant Download",link:U,type:"mkv"})}else if(typeof h.data=="string"){let U=h.data.match(/window\.location\.href\s*=\s*["']([^"']+)["']/);if(U){let l=U[1],T=new URL(a).origin,_=l.startsWith("http")?l:T+l,A=yield t.get(_,{headers:B(D({},n),{Referer:a}),signal:r}),L=(S=A.headers)==null?void 0:S.location;if(L&&L.startsWith("http"))m.push({server:"Instant Download",link:L,type:"mkv"});else if(typeof A.data=="string"){let $=o.load(A.data)("#downloadBtn, a.btn-danger, a.btn-success").attr("href");$&&$.startsWith("http")&&m.push({server:"Instant Download",link:$,type:"mkv"})}}}}catch(h){}}}catch(a){}return m}catch(k){return streamLinks}})}var O,Ee=G(()=>{"use strict";O=j().console});var Pe={};V(Pe,{getStream:()=>ht});function ht(i){return P(this,arguments,function*({link:e,type:r,signal:t,providerContext:o,isDownload:n}){var x,b,R,S;let{axios:c,cheerio:u,commonHeaders:y}=o;try{let k=[];if(Z.log("Joya9tv getStream link:",e),e.includes("gdflix"))return yield ie(e,t,c,u,y,o);let m="",v="",w="";if(e.includes("hubcloud")||e.includes("hubcdn"))m=e;else{let g=yield fetch(`${e}`,{headers:gt,signal:t});if(!g.ok)throw new Error(`HTTP ${g.status} ${g.statusText} | URL ${e}`);let a=yield g.text(),h=u.load(a);if(h("a[href]").each((d,U)=>{var T;let l=((T=h(U).attr("href"))==null?void 0:T.trim())||"";l&&(!m&&(l.includes("hubcloud")||l.includes("hubcdn"))?m=l:!v&&l.includes("gdflix")?v=l:!w&&l.includes("filepress")&&(w=l))}),!m){let d=a.match(/<a\s+href="([^"]*hubcloud\.[^"]*)"/i)||a.match(/<a\s+href="([^"]*hubcdn\.[^"]*)"/i);d!=null&&d[1]&&(m=d[1])}if(!v){let d=a.match(/<a\s+href="([^"]*gdflix\.[^"]*)"/i);d!=null&&d[1]&&(v=d[1])}try{let d=w||h('.btn.btn-sm.btn-outline[style="background:linear-gradient(135deg,rgb(252,185,0) 0%,rgb(0,0,0)); color: #fdf8f2;"]').parent().attr("href");if(d){let U=d.split("/").pop(),l=d.split("/").slice(0,-2).join("/"),T=yield c.post(l+"/api/file/downlaod/",{id:U,method:"indexDownlaod",captchaValue:null},{headers:{"Content-Type":"application/json",Referer:l}});if((x=T.data)!=null&&x.status){let _=(b=T.data)==null?void 0:b.data,A=yield c.post(l+"/api/file/downlaod2/",{id:_,method:"indexDownlaod",captchaValue:null},{headers:{"Content-Type":"application/json",Referer:l}});(S=(R=A.data)==null?void 0:R.data)!=null&&S[0]&&k.push({server:"filepress",link:A.data.data[0],type:"mkv"})}}}catch(d){Z.log("filepress error:",d)}}if(m)try{let g=yield Ue(m,t,c,u,y,o,n,"Joya9tv");Array.isArray(g)&&g.length>0&&k.push(...g)}catch(g){Z.log("hubcloudExtractor error:",g)}if(v)try{let g=yield ie(v,t,c,u,y,o);Array.isArray(g)&&g.length>0&&k.push(...g)}catch(g){Z.log("gdflixExtractor error:",g)}return k}catch(k){W("Joya9TV","stream",k)}})}var Z,gt,Te=G(()=>{"use strict";Re();Ee();F();Z=j().console,gt={accept:"text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7","accept-language":"en-US,en;q=0.9,en-IN;q=0.8","cache-control":"no-cache",pragma:"no-cache",priority:"u=0, i","sec-ch-ua":'"Chromium";v="140", "Not=A?Brand";v="24", "Microsoft Edge";v="140"',"sec-ch-ua-mobile":"?0","sec-ch-ua-platform":'"Windows"',"sec-fetch-dest":"document","sec-fetch-mode":"navigate","sec-fetch-site":"none","sec-fetch-user":"?1","upgrade-insecure-requests":"1"}});var _e={};V(_e,{getEpisodes:()=>mt});var pt,mt,Le=G(()=>{"use strict";F();pt=j().console,mt=function({url:e,providerContext:r}){let{axios:t,cheerio:o,commonHeaders:n}=r;return pt.log("getEpisodeLinks",e),t.get(e,{headers:n}).then(i=>{var x;let c=o.load(i.data),u=c("ul:has(p.font-bold:contains('Episode'))").first(),y=[];return u.find("p.font-bold").each((b,R)=>{let S=c(R),k=S.text().trim();if(!k)return;let m=S.parent();for(;m.next().length&&!m.next().find("p.font-bold").length;)m=m.next(),m.find("a[href]").each((v,w)=>{var h;let a=(h=c(w).attr("href"))==null?void 0:h.trim();a&&(a.includes("hubcloud")||a.includes("gdflix")||a.includes("cloud")||a.includes("dotlink")||a.includes("vcloud")||a.includes("filepress")||a.includes("multicloud"))&&y.push({title:k.replace(/ Links$/i,""),link:a})})}),(x=r.kvStore)==null?void 0:x.get("Joya9tv_quickDownload").then(b=>y.map(R=>B(D({},R),{quickDownload:b!=null?b:!0})))}).catch(i=>{W("Joya9TV","episodes",i)})}});Object.assign(exports,(he(),M(ge)));Object.assign(exports,(we(),M(me)));Object.assign(exports,(be(),M(ye)));Object.assign(exports,(Te(),M(Pe)));Object.assign(exports,(Le(),M(_e)));
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __esm = (fn, res, err) => function __init() {
+  if (err) throw err[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e) {
+    throw err = [e], e;
+  }
+};
+var __commonJS = (cb, mod) => function __require() {
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
+
+// src/providers/shims/safeConsole.js
+var require_safeConsole = __commonJS({
+  "src/providers/shims/safeConsole.js"(exports2, module2) {
+    "use strict";
+    var real = globalThis.console || {};
+    var URL_RE = /\bhttps?:\/\/[^\s"'<>`]+/gi;
+    var HEADER_RE = /\b(authorization|proxy-authorization|cookie|set-cookie)\s*[:=]\s*[^\n\r]+/gi;
+    var BEARER_RE = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi;
+    var SECRET_RE = /((?:^|[?&;\s])(?:x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|token|api[-_]?key|key|auth|password|passwd|secret|session(?:id)?|sp|se|sv|st|skoid|sktid)=)[^\s&"'<>]*/gi;
+    var SECRET_KEY_RE = /^(authorization|proxy-authorization|cookie|set-cookie|x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|tokens?|access[_-]?token|refresh[_-]?token|api[_-]?key|key|auth|password|passwd|secret|session(?:id)?|signed[_-]?url|url)$/i;
+    var MAX_STRING = 2e3;
+    var MAX_DEPTH = 4;
+    var MAX_ITEMS = 50;
+    function scrubUrl(url) {
+      const match = /^(https?):\/\/(?:[^/?#@\s]*@)?([^/?#\s]+)/i.exec(url);
+      return match ? match[1].toLowerCase() + "://" + match[2] + "/\u2026" : "[url]";
+    }
+    function sanitizeString(value) {
+      let out = value.replace(URL_RE, scrubUrl).replace(HEADER_RE, "$1: [redacted]").replace(BEARER_RE, "$1 [redacted]").replace(SECRET_RE, "$1[redacted]");
+      if (out.length > MAX_STRING) {
+        out = out.slice(0, MAX_STRING) + `\u2026 (${value.length} chars)`;
+      }
+      return out;
+    }
+    function sanitizeValue(value, depth, seen) {
+      if (value == null) return value;
+      const type = typeof value;
+      if (type === "string") return sanitizeString(value);
+      if (type === "number" || type === "boolean" || type === "bigint") return value;
+      if (type === "function") return "[function]";
+      if (type === "symbol") return String(value);
+      if (depth >= MAX_DEPTH) return Array.isArray(value) ? "[Array]" : "[Object]";
+      if (seen.has(value)) return "[circular]";
+      seen.add(value);
+      if (value instanceof Error) {
+        return {
+          name: value.name,
+          message: sanitizeString(String(value.message || "")),
+          stack: sanitizeString(String(value.stack || ""))
+        };
+      }
+      if (Array.isArray(value)) {
+        const out2 = value.slice(0, MAX_ITEMS).map((item) => sanitizeValue(item, depth + 1, seen));
+        if (value.length > MAX_ITEMS) out2.push(`\u2026 (${value.length - MAX_ITEMS} more)`);
+        return out2;
+      }
+      const out = {};
+      const keys = Object.keys(value).slice(0, MAX_ITEMS);
+      for (const key of keys) {
+        out[key] = SECRET_KEY_RE.test(key) ? "[redacted]" : sanitizeValue(value[key], depth + 1, seen);
+      }
+      return out;
+    }
+    function sanitize(args) {
+      const seen = typeof WeakSet === "function" ? /* @__PURE__ */ new WeakSet() : null;
+      return Array.prototype.map.call(
+        args,
+        (arg) => seen ? sanitizeValue(arg, 0, seen) : sanitizeString(String(arg))
+      );
+    }
+    var QUIET_LEVELS = /* @__PURE__ */ new Set(["log", "info", "debug"]);
+    var safeConsole = Object.create(real);
+    for (const method of ["log", "info", "warn", "error", "debug"]) {
+      const target = typeof real[method] === "function" ? real[method] : real.log;
+      const quiet = QUIET_LEVELS.has(method);
+      safeConsole[method] = function(...args) {
+        if (quiet && !globalThis.__K45_PROVIDER_LOGS__) return;
+        try {
+          if (typeof target === "function") target.apply(real, sanitize(args));
+        } catch (e) {
+        }
+      };
+    }
+    module2.exports = { console: safeConsole };
+  }
+});
+
+// ../K45movies-api/providers/Joya9tv/catalog.ts
+var catalog_exports = {};
+__export(catalog_exports, {
+  catalog: () => catalog
+});
+var console, catalog;
+var init_catalog = __esm({
+  "../K45movies-api/providers/Joya9tv/catalog.ts"() {
+    "use strict";
+    console = require_safeConsole().console;
+    catalog = [
+      {
+        title: "Hollywood-Movies",
+        filter: "genre/hollywood-movies/"
+        // baseUrl se latest page fetch hoga
+      },
+      {
+        title: "Bangali-Movies",
+        filter: "genre/bengali-movies/"
+      }
+    ];
+  }
+});
+
+// ../K45movies-api/providers/getBaseUrl.ts
+function getCache() {
+  var _a;
+  const state = typeof providerGlobal !== "undefined" && providerGlobal ? providerGlobal : globalThis;
+  (_a = state.__vegaProviderBaseUrlCache__) != null ? _a : state.__vegaProviderBaseUrlCache__ = { expiresAt: 0 };
+  return state.__vegaProviderBaseUrlCache__;
+}
+function fetchProviderUrls() {
+  return __async(this, null, function* () {
+    const cache = getCache();
+    if (cache.data && Date.now() < cache.expiresAt) {
+      return cache.data;
+    }
+    if (cache.request) {
+      return cache.request;
+    }
+    const request = fetch(urlsEndpoint).then((response) => __async(null, null, function* () {
+      if (!response.ok) {
+        throw new Error(`URL configuration request failed: ${response.status}`);
+      }
+      const data = yield response.json();
+      console2.log("Fetched provider URL configuration");
+      cache.data = data;
+      cache.expiresAt = Date.now() + cacheTtl;
+      return data;
+    })).catch((error) => {
+      if (cache.data) {
+        console2.warn("Using stale provider URL configuration", error);
+        return cache.data;
+      }
+      throw error;
+    }).finally(() => {
+      cache.request = void 0;
+    });
+    Object.defineProperty(cache, "request", {
+      configurable: true,
+      enumerable: false,
+      value: request,
+      writable: true
+    });
+    return request;
+  });
+}
+var console2, urlsEndpoint, cacheTtl, getBaseUrl;
+var init_getBaseUrl = __esm({
+  "../K45movies-api/providers/getBaseUrl.ts"() {
+    "use strict";
+    console2 = require_safeConsole().console;
+    urlsEndpoint = "https://raw.githubusercontent.com/Khiladi45/K45movies-api/main/urls.json";
+    cacheTtl = 60 * 60 * 1e3;
+    getBaseUrl = (providerValue) => __async(null, null, function* () {
+      var _a, _b;
+      try {
+        const providerUrls = yield fetchProviderUrls();
+        return (_b = (_a = providerUrls[providerValue]) == null ? void 0 : _a.url) != null ? _b : "";
+      } catch (error) {
+        console2.error(`Error fetching baseUrl: ${providerValue}`, error);
+        throw error;
+      }
+    });
+  }
+});
+
+// ../K45movies-api/providers/providerErrors.ts
+function getErrorMessage(error) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  try {
+    return JSON.stringify(error);
+  } catch (e) {
+    return String(error);
+  }
+}
+function throwProviderError(provider, operation, error) {
+  var _a, _b;
+  const response = error == null ? void 0 : error.response;
+  const status = response == null ? void 0 : response.status;
+  const statusText = response == null ? void 0 : response.statusText;
+  const url = ((_a = response == null ? void 0 : response.config) == null ? void 0 : _a.url) || ((_b = error == null ? void 0 : error.config) == null ? void 0 : _b.url);
+  const details = [
+    status ? `HTTP ${status}${statusText ? ` ${statusText}` : ""}` : "",
+    url ? `URL ${url}` : "",
+    getErrorMessage(error)
+  ].filter(Boolean);
+  throw new Error(`${provider} ${operation} failed: ${details.join(" | ")}`);
+}
+var console3;
+var init_providerErrors = __esm({
+  "../K45movies-api/providers/providerErrors.ts"() {
+    "use strict";
+    console3 = require_safeConsole().console;
+  }
+});
+
+// ../K45movies-api/providers/Joya9tv/posts.ts
+var posts_exports = {};
+__export(posts_exports, {
+  getPosts: () => getPosts,
+  getSearchPosts: () => getSearchPosts
+});
+function getPosts(_0) {
+  return __async(this, arguments, function* ({
+    filter,
+    page = 1,
+    signal,
+    providerContext
+  }) {
+    return fetchPosts({ filter, page, query: "", signal, providerContext });
+  });
+}
+function getSearchPosts(_0) {
+  return __async(this, arguments, function* ({
+    searchQuery,
+    page = 1,
+    signal,
+    providerContext
+  }) {
+    return fetchPosts({
+      filter: "",
+      page,
+      query: searchQuery,
+      signal,
+      providerContext
+    });
+  });
+}
+function fetchPosts(_0) {
+  return __async(this, arguments, function* ({
+    filter,
+    query,
+    page = 1,
+    signal,
+    providerContext
+  }) {
+    try {
+      const baseUrl = yield getBaseUrl("joya9tv");
+      let url;
+      if (query && query.trim() && query.trim().toLowerCase() !== "what are you looking for?") {
+        const params = new URLSearchParams();
+        params.append("s", query.trim());
+        if (page > 1) params.append("paged", page.toString());
+        url = `${baseUrl}/?${params.toString()}`;
+      } else if (filter) {
+        url = filter.startsWith("/") ? `${baseUrl}${filter.replace(/\/$/, "")}${page > 1 ? `/page/${page}` : ""}` : `${baseUrl}/${filter}${page > 1 ? `/page/${page}` : ""}`;
+      } else {
+        url = `${baseUrl}${page > 1 ? `/page/${page}` : ""}`;
+      }
+      const { cheerio } = providerContext;
+      const res = yield fetch(url, { headers: defaultHeaders, signal });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} ${res.statusText} | URL ${url}`);
+      }
+      const data = yield res.text();
+      const $ = cheerio.load(data || "");
+      const resolveUrl = (href) => (href == null ? void 0 : href.startsWith("http")) ? href : new URL(href, baseUrl).href;
+      const seen = /* @__PURE__ */ new Set();
+      const catalog2 = [];
+      $("article.item.movies").each((_, el) => {
+        const card = $(el);
+        let link = card.find("div.data h3 a").attr("href") || "";
+        if (!link) return;
+        const postUrl = new URL(link, `${baseUrl}/`);
+        link = `${postUrl.pathname}${postUrl.search}${postUrl.hash}`;
+        if (seen.has(link)) return;
+        let title = card.find("div.data h3 a").text().trim();
+        if (!title) return;
+        let img = card.find("div.poster img").attr("src") || "";
+        const image = img ? resolveUrl(img) : "";
+        seen.add(link);
+        catalog2.push({ title, link, image });
+      });
+      $(".result-item article").each((_, el) => {
+        const card = $(el);
+        let link = card.find("a").attr("href") || "";
+        if (!link) return;
+        const postUrl = new URL(link, `${baseUrl}/`);
+        link = `${postUrl.pathname}${postUrl.search}${postUrl.hash}`;
+        if (seen.has(link)) return;
+        let title = card.find("a").attr("title") || card.find("img").attr("alt") || "";
+        title = title.trim();
+        if (!title) return;
+        let img = card.find("img").attr("src") || "";
+        const image = img ? resolveUrl(img) : "";
+        seen.add(link);
+        catalog2.push({ title, link, image });
+      });
+      console4.log(`fetchPosts: Fetched ${catalog2.length} posts from ${url}`);
+      return catalog2.slice(0, 100);
+    } catch (err) {
+      throwProviderError(
+        "Joya9TV",
+        query && query.trim() ? "search posts" : "posts",
+        err
+      );
+    }
+  });
+}
+var console4, defaultHeaders;
+var init_posts = __esm({
+  "../K45movies-api/providers/Joya9tv/posts.ts"() {
+    "use strict";
+    init_getBaseUrl();
+    init_providerErrors();
+    console4 = require_safeConsole().console;
+    defaultHeaders = {
+      Referer: "https://www.google.com",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36",
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "Accept-Language": "en-US,en;q=0.9",
+      Pragma: "no-cache",
+      "Cache-Control": "no-cache"
+    };
+  }
+});
+
+// ../K45movies-api/providers/Joya9tv/meta.ts
+var meta_exports = {};
+__export(meta_exports, {
+  getMeta: () => getMeta
+});
+var console5, headers, getMeta;
+var init_meta = __esm({
+  "../K45movies-api/providers/Joya9tv/meta.ts"() {
+    "use strict";
+    init_getBaseUrl();
+    init_providerErrors();
+    console5 = require_safeConsole().console;
+    headers = {
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+      "Cache-Control": "no-store",
+      "Accept-Language": "en-US,en;q=0.9",
+      DNT: "1",
+      "sec-ch-ua": '"Not_A Brand";v="8", "Chromium";v="120", "Microsoft Edge";v="120"',
+      "sec-ch-ua-mobile": "?0",
+      "sec-ch-ua-platform": '"Windows"',
+      "Sec-Fetch-Dest": "document",
+      "Sec-Fetch-Mode": "navigate",
+      "Sec-Fetch-Site": "none",
+      "Sec-Fetch-User": "?1",
+      Cookie: "xla=s4t; _ga=GA1.1.1081149560.1756378968; _ga_BLZGKYN5PF=GS2.1.s1756378968$o1$g1$t1756378984$j44$l0$h0",
+      "Upgrade-Insecure-Requests": "1",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0"
+    };
+    getMeta = function(_0) {
+      return __async(this, arguments, function* ({
+        link,
+        providerContext
+      }) {
+        var _a, _b;
+        const { cheerio } = providerContext;
+        const baseUrl = yield getBaseUrl("joya9tv");
+        const url = new URL(link, `${baseUrl}/`).href;
+        try {
+          const response = yield fetch(url, {
+            headers: __spreadProps(__spreadValues({}, headers), { Referer: baseUrl })
+          });
+          if (!response.ok) {
+            throw new Error(
+              `HTTP ${response.status} ${response.statusText} | URL ${url}`
+            );
+          }
+          const data = yield response.text();
+          const $ = cheerio.load(data);
+          const infoContainer = $(".content.right").first();
+          const result = {
+            title: "",
+            synopsis: "",
+            image: "",
+            imdbId: "",
+            type: "movie",
+            linkList: []
+          };
+          if (/S\d+|Season \d+|TV Series\/Shows/i.test(
+            infoContainer.find("h1").text() + $(".sgeneros").text()
+          )) {
+            result.type = "series";
+          } else {
+            result.type = "movie";
+          }
+          const rawTitle = $("h1").first().text().trim();
+          let finalTitle = rawTitle.replace(/ Download.*|\[Episode \d+ Added\]/g, "").trim();
+          finalTitle = finalTitle.split(/\(2025\)| S\d+/i)[0].trim() || "Unknown Title";
+          result.title = finalTitle;
+          const imdbMatch = (_a = infoContainer.html()) == null ? void 0 : _a.match(/tt\d+/);
+          result.imdbId = imdbMatch ? imdbMatch[0] : "";
+          let image = infoContainer.find(".poster img[src]").first().attr("src") || "";
+          if (image.startsWith("//")) image = "https:" + image;
+          if (image.includes("no-thumbnail") || image.includes("placeholder"))
+            image = "";
+          result.image = image;
+          result.synopsis = $("#info .wp-content").text().trim() || "";
+          const links = [];
+          const downloadTable = $("#download .links_table table tbody");
+          downloadTable.find("tr").each((index, element) => {
+            var _a2;
+            const row = $(element);
+            const quality = row.find("strong.quality").text().trim();
+            const size = row.find("td:nth-child(4)").text().trim();
+            const directLinkAnchor = row.find("td a").first();
+            const directLink = directLinkAnchor.attr("href");
+            const linkTitle = directLinkAnchor.text().trim();
+            if (quality && directLink) {
+              const assertedType = result.type;
+              const directLinks = [
+                {
+                  title: linkTitle || "Download Link",
+                  link: directLink,
+                  type: assertedType
+                  // Use the asserted type
+                }
+              ];
+              const seasonMatch = (_a2 = rawTitle.match(/S(\d+)/)) == null ? void 0 : _a2[1];
+              let fullTitle = `${result.title}`;
+              if (seasonMatch) fullTitle += ` Season ${seasonMatch}`;
+              fullTitle += ` - ${quality}`;
+              if (size) fullTitle += ` (${size})`;
+              links.push({
+                title: fullTitle,
+                quality: quality.replace(/[^0-9p]/g, ""),
+                // Clean to just 480p, 720p, 1080p
+                // The direct link is to a page that lists all episodes, so it acts as the episodesLink
+                directLinks
+              });
+            }
+          });
+          result.linkList = links;
+          result.webUrl = url;
+          const quickDownload = yield (_b = providerContext.kvStore) == null ? void 0 : _b.get("Joya9tv_quickDownload");
+          result.quickDownload = Boolean(quickDownload);
+          return result;
+        } catch (err) {
+          throwProviderError("Joya9TV", "metadata", err);
+        }
+      });
+    };
+  }
+});
+
+// ../K45movies-api/providers/extractors/gofile.ts
+function getOrFetchGenerateWT(axios) {
+  return __async(this, null, function* () {
+    const now = Date.now();
+    if (cachedGenerateWT && now - cachedWTTime < 3 * 60 * 60 * 1e3) {
+      return cachedGenerateWT;
+    }
+    try {
+      const res = yield axios.get("https://gofile.io/js/wt.obf.js", {
+        headers: {
+          "User-Agent": GOFILE_USER_AGENT,
+          Referer: "https://gofile.io/"
+        }
+      });
+      const code = res.data;
+      const runner = new Function(
+        "navigator",
+        "window",
+        "document",
+        "location",
+        `${code}
+return generateWT;`
+      );
+      const fakeNav = {
+        userAgent: GOFILE_USER_AGENT,
+        language: GOFILE_LANGUAGE
+      };
+      const fakeWin = {
+        navigator: fakeNav,
+        location: {
+          href: "https://gofile.io/",
+          protocol: "https:",
+          host: "gofile.io"
+        }
+      };
+      const generateWT = runner(fakeNav, fakeWin, {}, fakeWin.location);
+      if (typeof generateWT === "function") {
+        cachedGenerateWT = generateWT;
+        cachedWTTime = now;
+        return generateWT;
+      }
+    } catch (err) {
+      console6.warn("gofile: failed to fetch/execute wt.obf.js:", (err == null ? void 0 : err.message) || err);
+    }
+    return (accountToken) => accountToken;
+  });
+}
+function getOrFetchToken(axios, providerContext) {
+  return __async(this, null, function* () {
+    var _a, _b;
+    if (cachedAccountToken) return cachedAccountToken;
+    const kvStore = providerContext == null ? void 0 : providerContext.kvStore;
+    try {
+      const saved = yield kvStore == null ? void 0 : kvStore.get("gofile_account_token");
+      if (saved && typeof saved === "string") {
+        cachedAccountToken = saved;
+        return saved;
+      }
+    } catch (e) {
+    }
+    const accountResponse = yield axios.post(
+      `${GOFILE_API}/accounts`,
+      {},
+      {
+        headers: {
+          "User-Agent": GOFILE_USER_AGENT,
+          Origin: "https://gofile.io",
+          Referer: "https://gofile.io/"
+        }
+      }
+    );
+    const token = (_b = (_a = accountResponse.data) == null ? void 0 : _a.data) == null ? void 0 : _b.token;
+    if (!token) throw new Error("Gofile did not return an account token");
+    cachedAccountToken = token;
+    try {
+      yield kvStore == null ? void 0 : kvStore.set("gofile_account_token", token);
+    } catch (e) {
+    }
+    return token;
+  });
+}
+function findFirstFile(content) {
+  var _a;
+  if ((content == null ? void 0 : content.type) === "file" && (content == null ? void 0 : content.link)) return content;
+  for (const child of Object.values((_a = content == null ? void 0 : content.children) != null ? _a : {})) {
+    const file = findFirstFile(child);
+    if (file) return file;
+  }
+  return void 0;
+}
+function gofileExtractor(id, axios, providerContext) {
+  return __async(this, null, function* () {
+    var _a, _b, _c, _d, _e, _f, _g;
+    try {
+      const token = yield getOrFetchToken(axios, providerContext);
+      const generateWT = yield getOrFetchGenerateWT(axios);
+      const websiteToken = generateWT(token);
+      const response = yield axios.get(`${GOFILE_API}/contents/${id}`, {
+        params: {
+          contentFilter: "",
+          page: 1,
+          pageSize: 1e3,
+          sortField: "name",
+          sortDirection: 1
+        },
+        headers: {
+          Accept: "*/*",
+          "Accept-Language": `${GOFILE_LANGUAGE},en;q=0.9`,
+          Authorization: `Bearer ${token}`,
+          Origin: "https://gofile.io",
+          Referer: "https://gofile.io/",
+          "User-Agent": GOFILE_USER_AGENT,
+          "X-BL": GOFILE_LANGUAGE,
+          "X-Website-Token": websiteToken
+        }
+      });
+      if (((_a = response.data) == null ? void 0 : _a.status) !== "ok") {
+        if (((_b = response.data) == null ? void 0 : _b.status) === "error-auth" || response.status === 401) {
+          cachedAccountToken = null;
+          try {
+            yield (_c = providerContext == null ? void 0 : providerContext.kvStore) == null ? void 0 : _c.delete("gofile_account_token");
+          } catch (e) {
+          }
+        }
+        throw new Error(
+          `Gofile API returned ${(_e = (_d = response.data) == null ? void 0 : _d.status) != null ? _e : "invalid data"}`
+        );
+      }
+      const file = findFirstFile(response.data.data);
+      if (!(file == null ? void 0 : file.link)) throw new Error("No downloadable file found in Gofile response");
+      return { link: file.link, token };
+    } catch (error) {
+      if (((_f = error == null ? void 0 : error.response) == null ? void 0 : _f.status) === 401) {
+        cachedAccountToken = null;
+        try {
+          yield (_g = providerContext == null ? void 0 : providerContext.kvStore) == null ? void 0 : _g.delete("gofile_account_token");
+        } catch (e) {
+        }
+      }
+      throwProviderError("Gofile", `extract ${id}`, error);
+    }
+  });
+}
+var console6, GOFILE_API, GOFILE_LANGUAGE, GOFILE_USER_AGENT, cachedAccountToken, cachedGenerateWT, cachedWTTime;
+var init_gofile = __esm({
+  "../K45movies-api/providers/extractors/gofile.ts"() {
+    "use strict";
+    init_providerErrors();
+    console6 = require_safeConsole().console;
+    GOFILE_API = "https://api.gofile.io";
+    GOFILE_LANGUAGE = "en-US";
+    GOFILE_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+    cachedAccountToken = null;
+    cachedGenerateWT = null;
+    cachedWTTime = 0;
+  }
+});
+
+// ../K45movies-api/providers/extractors/hubcloud.ts
+function resolveGofileLink(gofileLink, axios, providerContext) {
+  return __async(this, null, function* () {
+    try {
+      const gofileUrl = new URL(gofileLink);
+      const id = gofileUrl.pathname.split("/").filter(Boolean).pop();
+      if (!id) return null;
+      const gfResult = yield gofileExtractor(id, axios, providerContext);
+      if (!(gfResult == null ? void 0 : gfResult.link) || !(gfResult == null ? void 0 : gfResult.token)) return null;
+      return {
+        server: "Gofile",
+        link: gfResult.link,
+        type: "mkv",
+        headers: {
+          Referer: "https://gofile.io/",
+          Cookie: `accountToken=${gfResult.token}`
+        }
+      };
+    } catch (error) {
+      console7.log("hubcloudExtractor: resolveGofileLink error:", error);
+      return null;
+    }
+  });
+}
+function hubcloudExtractor(link, signal, axios, cheerio, headers3, providerContext, isDownload, providerValue) {
+  return __async(this, null, function* () {
+    var _a, _b, _c, _d, _e, _f, _g;
+    try {
+      if (!headers3["Cookie"]) {
+        headers3["Cookie"] = "ext_name=ojplmecpdpgccookcobabopnaifgidhf; xla=s4t; cf_clearance=woQrFGXtLfmEMBEiGUsVHrUBMT8s3cmguIzmMjmvpkg-1770053679-1.2.1.1-xBrQdciOJsweUF6F2T_OtH6jmyanN_TduQ0yslc_XqjU6RcHSxI7.YOKv6ry7oYo64868HYoULnVyww536H2eVI3R2e4wKzsky6abjPdfQPxqpUaXjxfJ02o6jl3_Vkwr4uiaU7Wy596Vdst3y78HXvVmKdIohhtPvp.vZ9_L7wvWdce0GRixjh_6JiqWmWMws46hwEt3hboaS1e1e4EoWCvj5b0M_jVwvSxBOAW5emFzvT3QrnRh4nyYmKDERnY";
+      }
+      console7.log("hubcloudExtractor", link);
+      const baseUrl = link.split("/").slice(0, 3).join("/");
+      const streamLinks2 = [];
+      const openWebView = providerContext == null ? void 0 : providerContext.openWebView;
+      let vLinkRes;
+      try {
+        vLinkRes = yield axios(`${link}`, { headers: headers3, signal });
+      } catch (error) {
+        if (((_a = error.response) == null ? void 0 : _a.status) === 403) {
+          if (openWebView) {
+            console7.log(
+              `hubcloudExtractor: WAF detected (403) for ${link}, using solver...`
+            );
+            const cleanHeaders = __spreadProps(__spreadValues({}, headers3), { Referer: baseUrl });
+            const wafResult = yield openWebView(baseUrl, {
+              title: "Solve the captcha below and click done",
+              description: "Required to bypass anti-bot protection.",
+              headers: cleanHeaders,
+              waitForCookie: "cf_clearance",
+              force: true
+            });
+            if (wafResult.userAgent) headers3["User-Agent"] = wafResult.userAgent;
+            headers3["Cookie"] = (headers3["Cookie"] ? headers3["Cookie"] + "; " : "") + wafResult.cookies;
+            vLinkRes = yield axios(`${link}`, { headers: headers3, signal });
+          } else {
+            console7.log(
+              `hubcloudExtractor: 403 Forbidden for ${link}, but openWebView solver is not available!`
+            );
+            throw error;
+          }
+        } else {
+          throw error;
+        }
+      }
+      const vLinkText = vLinkRes.data;
+      const $vLink = cheerio.load(vLinkText);
+      const vLinkGofileBtns = $vLink("a[href*='gofile.io']");
+      for (const el of vLinkGofileBtns) {
+        const gfHref = $vLink(el).attr("href");
+        if (gfHref) {
+          const gfStream = yield resolveGofileLink(gfHref, axios, providerContext);
+          if (gfStream && !streamLinks2.some((s) => s.link === gfStream.link)) {
+            streamLinks2.push(gfStream);
+          }
+        }
+      }
+      let vcloudLink = extractUrlFromScript(vLinkText) || $vLink(".fa-file-download.fa-lg").parent().attr("href") || link;
+      console7.log("vcloudLink", vcloudLink);
+      if (vcloudLink == null ? void 0 : vcloudLink.startsWith("/")) {
+        vcloudLink = `${baseUrl}${vcloudLink}`;
+        console7.log("New vcloudLink", vcloudLink);
+      }
+      if (vcloudLink == null ? void 0 : vcloudLink.includes("gofile.io")) {
+        const gfStream = yield resolveGofileLink(vcloudLink, axios, providerContext);
+        if (gfStream && !streamLinks2.some((s) => s.link === gfStream.link)) {
+          streamLinks2.push(gfStream);
+        }
+      }
+      let vcloudText = "";
+      if (vcloudLink && !vcloudLink.includes("gofile.io") && vcloudLink !== link) {
+        try {
+          const vcloudRes = yield axios.get(vcloudLink, { headers: headers3, signal });
+          vcloudText = vcloudRes.data;
+        } catch (error) {
+          if (((_b = error.response) == null ? void 0 : _b.status) === 403 && openWebView) {
+            console7.log(
+              `hubcloudExtractor: WAF detected (403) for ${vcloudLink}, using solver...`
+            );
+            const vcloudBaseUrl = vcloudLink.split("/").slice(0, 3).join("/");
+            const cleanHeaders2 = __spreadProps(__spreadValues({}, headers3), { Referer: vcloudBaseUrl });
+            const wafResult = yield openWebView(vcloudBaseUrl, {
+              title: "Solve the captcha below and click done",
+              description: "Required to bypass anti-bot protection.",
+              headers: cleanHeaders2,
+              waitForCookie: "cf_clearance",
+              force: true
+            });
+            if (wafResult.userAgent) headers3["User-Agent"] = wafResult.userAgent;
+            headers3["Cookie"] = (headers3["Cookie"] ? headers3["Cookie"] + "; " : "") + wafResult.cookies;
+            const retryRes = yield axios.get(vcloudLink, { headers: headers3, signal });
+            vcloudText = retryRes.data;
+          } else {
+            throw error;
+          }
+        }
+      }
+      const $ = cheerio.load(vcloudText);
+      const linkClass = $(".btn-success.btn-lg.h6,.btn-danger,.btn-secondary");
+      for (const element of linkClass) {
+        const itm = $(element);
+        let link2 = itm.attr("href") || "";
+        switch (true) {
+          case (link2 == null ? void 0 : link2.includes("pixeld")):
+            console7.log("Pixeldrain link found:", link2);
+            if (!(link2 == null ? void 0 : link2.includes("api"))) {
+              const redirectedPixelDrainUrl = getRedirectedPixelDrainUrl(
+                vLinkText,
+                vcloudText
+              );
+              if (redirectedPixelDrainUrl) {
+                console7.log(
+                  "Special case for token negn6f",
+                  redirectedPixelDrainUrl
+                );
+                link2 = redirectedPixelDrainUrl;
+              }
+              const token = (_c = link2.split("/").pop()) == null ? void 0 : _c.split("?")[0];
+              const baseUrl2 = link2.split("/").slice(0, -2).join("/");
+              link2 = `${baseUrl2}/api/file/${token}?download`;
+            }
+            streamLinks2.push({ server: "Pixeldrain", link: link2, type: "mkv" });
+            break;
+          case ((link2 == null ? void 0 : link2.includes(".dev")) && !(link2 == null ? void 0 : link2.includes("/?id="))):
+            streamLinks2.push({ server: "CF Worker", link: link2, type: "mkv" });
+            break;
+          case ((link2 == null ? void 0 : link2.includes("hubcloud")) || (link2 == null ? void 0 : link2.includes("/?id="))):
+            try {
+              let newLink = link2;
+              try {
+                if (typeof fetch !== "undefined") {
+                  const fRes = yield fetch(link2, {
+                    headers: headers3,
+                    signal,
+                    redirect: "follow"
+                  });
+                  if (fRes.url && fRes.url.includes("googleusercontent")) {
+                    newLink = fRes.url.split("?link=")[1] || fRes.url;
+                  } else if (fRes.url && fRes.url !== link2) {
+                    newLink = fRes.url;
+                  }
+                }
+              } catch (e) {
+              }
+              if (!newLink.includes("googleusercontent")) {
+                try {
+                  const res1 = yield axios.get(newLink, {
+                    headers: headers3,
+                    signal,
+                    maxRedirects: 0,
+                    validateStatus: (s) => s >= 200 && s < 400
+                  });
+                  if ((_d = res1.headers) == null ? void 0 : _d["location"]) {
+                    newLink = res1.headers["location"];
+                  }
+                  if (newLink.includes("googleusercontent")) {
+                    newLink = newLink.split("?link=")[1] || newLink;
+                  } else if (newLink.includes("http")) {
+                    const res2 = yield axios.get(newLink, {
+                      headers: headers3,
+                      signal,
+                      maxRedirects: 0,
+                      validateStatus: (s) => s >= 200 && s < 400
+                    });
+                    if ((_e = res2.headers) == null ? void 0 : _e["location"]) {
+                      const loc2 = res2.headers["location"];
+                      newLink = loc2.includes("?link=") ? loc2.split("?link=")[1] : loc2;
+                    }
+                  }
+                } catch (e) {
+                }
+              }
+              if (newLink.includes("?link=")) {
+                newLink = newLink.split("?link=")[1] || newLink;
+              }
+              streamLinks2.push({
+                server: "GDrive (download only)",
+                link: newLink,
+                type: "mkv"
+              });
+            } catch (error) {
+              console7.log("hubcloudExtractor error in hubcloud link: ", error);
+            }
+            break;
+          case (link2 == null ? void 0 : link2.includes("gofile.io")):
+            try {
+              const gfStream = yield resolveGofileLink(link2, axios, providerContext);
+              if (gfStream && !streamLinks2.some((s) => s.link === gfStream.link)) {
+                streamLinks2.push(gfStream);
+              }
+            } catch (error) {
+              console7.log("hubcloudExtractor error in gofile link: ", error);
+            }
+            break;
+          case (link2 == null ? void 0 : link2.includes("cloudflarestorage")):
+            streamLinks2.push({ server: "CF Storage", link: link2, type: "mkv" });
+            break;
+          case ((link2 == null ? void 0 : link2.includes("fastdl")) || (link2 == null ? void 0 : link2.includes("fsl."))):
+            streamLinks2.push({ server: "FastDl", link: link2, type: "mkv" });
+            break;
+          case (link2.includes("hubcdn") && !link2.includes("/?id=")):
+            streamLinks2.push({
+              server: "HubCdn",
+              link: link2,
+              type: "mkv"
+            });
+            break;
+          default:
+            if ((link2 == null ? void 0 : link2.includes(".mkv")) || (link2 == null ? void 0 : link2.includes("?token="))) {
+              const serverName = "CF Worker";
+              streamLinks2.push({ server: serverName, link: link2, type: "mkv" });
+            }
+            break;
+        }
+      }
+      let preferredServer = "auto";
+      try {
+        const specificKey = providerValue ? `${providerValue}_preferredDownloadServer` : "";
+        preferredServer = ((specificKey ? yield (_f = providerContext == null ? void 0 : providerContext.kvStore) == null ? void 0 : _f.get(specificKey) : void 0) || (yield (_g = providerContext == null ? void 0 : providerContext.kvStore) == null ? void 0 : _g.get("preferredDownloadServer")) || "auto").toLowerCase().trim();
+      } catch (e) {
+      }
+      const getPriority = (serverName = "") => {
+        const s = serverName.toLowerCase();
+        if (isDownload && preferredServer !== "auto" && preferredServer !== "" && s.includes(preferredServer)) {
+          return 0;
+        }
+        if (isDownload) {
+          if (s.includes("cf storage") || s.includes("storage") || s.includes("resumable")) return 1;
+          if (s.includes("gdrive") || s.includes("google") || s.includes("instant")) return 2;
+          if (s.includes("pixeldrain")) return 3;
+          if (s.includes("gofile")) return 4;
+          if (s.includes("fastdl") || s.includes("fsl")) return 5;
+          if (s.includes("hubcdn")) return 6;
+          if (s.includes("cf worker") || s.includes("worker") || s.includes("fast cloud")) return 8;
+          return 10;
+        } else {
+          if (s.includes("cf storage") || s.includes("storage")) return 1;
+          if (s.includes("cf worker") || s.includes("worker") || s.includes("fast cloud")) return 2;
+          if (s.includes("gofile")) return 3;
+          if (s.includes("pixeldrain")) return 4;
+          if (s.includes("fastdl") || s.includes("fsl")) return 5;
+          if (s.includes("hubcdn")) return 6;
+          if (s.includes("gdrive") || s.includes("google")) return 7;
+          return 10;
+        }
+      };
+      streamLinks2.sort((a, b) => getPriority(a.server) - getPriority(b.server));
+      console7.log("streamLinks", streamLinks2);
+      return streamLinks2;
+    } catch (error) {
+      throwProviderError("HubCloud", `extract ${link}`, error);
+    }
+  });
+}
+var console7, hubcloudDecode, extractUrlFromScript, getPixelDrainUrl, getRedirectedPixelDrainUrl;
+var init_hubcloud = __esm({
+  "../K45movies-api/providers/extractors/hubcloud.ts"() {
+    "use strict";
+    init_providerErrors();
+    init_gofile();
+    console7 = require_safeConsole().console;
+    hubcloudDecode = function(value) {
+      if (value === void 0) {
+        return "";
+      }
+      return atob(value.toString());
+    };
+    extractUrlFromScript = (html) => {
+      var _a, _b, _c;
+      const doubleAtobMatch = html.match(
+        /(?:var|let|const)\s+\w+\s*=\s*atob\(atob\(['"]([^'"]+)['"]\)\)/
+      );
+      if (doubleAtobMatch == null ? void 0 : doubleAtobMatch[1]) {
+        return atob(atob(doubleAtobMatch[1]));
+      }
+      const plainMatch = html.match(/var\s+url\s*=\s*['"]([^'"]+)['"]/);
+      return hubcloudDecode((_c = (_b = (_a = plainMatch == null ? void 0 : plainMatch[1]) == null ? void 0 : _a.split("r=")) == null ? void 0 : _b[1]) != null ? _c : "") || (plainMatch == null ? void 0 : plainMatch[1]) || "";
+    };
+    getPixelDrainUrl = (html) => {
+      const match = html.match(/var\s+pxl\s*=\s*['"]([^'"]+)['"];?/i);
+      return (match == null ? void 0 : match[1]) || "";
+    };
+    getRedirectedPixelDrainUrl = (...htmlSources) => {
+      for (const html of htmlSources) {
+        if (!html) {
+          continue;
+        }
+        const redirectedUrl = getPixelDrainUrl(html);
+        if (redirectedUrl) {
+          return redirectedUrl;
+        }
+      }
+      return "";
+    };
+  }
+});
+
+// ../K45movies-api/providers/extractors/gdflix.ts
+function gdflixExtractor(link, signal, axios, cheerio, headers3, providerContext) {
+  return __async(this, null, function* () {
+    var _a, _b, _c, _d, _e, _f, _g;
+    try {
+      let wafCookies;
+      try {
+        yield axios.get(link, { headers: headers3, signal });
+      } catch (error) {
+        if (((_a = error.response) == null ? void 0 : _a.status) === 403 && (providerContext == null ? void 0 : providerContext.openWebView)) {
+          console8.log("gdflix: WAF detected (403), using solver...");
+          const baseUrl = link.split("/").slice(0, 3).join("/");
+          const wafResult = yield providerContext.openWebView(link, {
+            title: "Solve the captcha below and click done",
+            description: "Required to bypass GDFlix anti-bot protection.",
+            headers: __spreadProps(__spreadValues({}, headers3), { Referer: baseUrl }),
+            force: true,
+            waitForCookie: "cf_clearance"
+          });
+          wafCookies = wafResult.cookies;
+        } else {
+          throw error;
+        }
+      }
+      if (wafCookies) {
+        headers3["Cookie"] = wafCookies;
+      }
+      const streamLinks2 = [];
+      const res = yield axios(`${link}`, { headers: headers3, signal });
+      console8.log("gdflixExtractor", link);
+      const data = res.data;
+      let $drive = cheerio.load(data);
+      if ((_b = $drive("body").attr("onload")) == null ? void 0 : _b.includes("location.replace")) {
+        const newLink = (_e = (_d = (_c = $drive("body").attr("onload")) == null ? void 0 : _c.split("location.replace('")) == null ? void 0 : _d[1].split("'")) == null ? void 0 : _e[0];
+        console8.log("newLink", newLink);
+        if (newLink) {
+          const newRes = yield axios.get(newLink, { headers: headers3, signal });
+          $drive = cheerio.load(newRes.data);
+        }
+      }
+      try {
+        const baseUrl = link.split("/").slice(0, 3).join("/");
+        const resumeDrive = $drive(".btn-secondary").attr("href") || "";
+        console8.log("resumeDrive", resumeDrive);
+        if (resumeDrive.includes("indexbot")) {
+          const resumeBotRes = yield axios.get(resumeDrive, { headers: headers3 });
+          const resumeBotToken = resumeBotRes.data.match(
+            /formData\.append\('token', '([a-f0-9]+)'\)/
+          )[1];
+          const resumeBotBody = new FormData();
+          resumeBotBody.append("token", resumeBotToken);
+          const resumeBotPath = resumeBotRes.data.match(
+            /fetch\('\/download\?id=([a-zA-Z0-9\/+]+)'/
+          )[1];
+          const resumeBotBaseUrl = resumeDrive.split("/download")[0];
+          const resumeBotDownload = yield fetch(
+            resumeBotBaseUrl + "/download?id=" + resumeBotPath,
+            {
+              method: "POST",
+              body: resumeBotBody,
+              headers: {
+                Referer: resumeDrive,
+                Cookie: "PHPSESSID=7e9658ce7c805dab5bbcea9046f7f308"
+              }
+            }
+          );
+          const resumeBotDownloadData = yield resumeBotDownload.json();
+          console8.log("resumeBotDownloadData", resumeBotDownloadData.url);
+          streamLinks2.push({
+            server: "ResumeBot",
+            link: resumeBotDownloadData.url,
+            type: "mkv"
+          });
+        } else {
+          const url = baseUrl + resumeDrive;
+          const resumeDriveRes = yield axios.get(url, { headers: headers3 });
+          const resumeDriveHtml = resumeDriveRes.data;
+          const $resumeDrive = cheerio.load(resumeDriveHtml);
+          const resumeLink = $resumeDrive(".btn-success").attr("href");
+          if (resumeLink) {
+            streamLinks2.push({
+              server: "ResumeCloud",
+              link: resumeLink,
+              type: "mkv"
+            });
+          }
+        }
+      } catch (err) {
+        console8.log("Resume link not found");
+      }
+      try {
+        const seed = $drive(".btn-danger").attr("href") || "";
+        if (seed && seed.startsWith("http")) {
+          if (seed.includes("url=")) {
+            const directPart = decodeURIComponent(seed.split("url=")[1]);
+            if (directPart && directPart.startsWith("http")) {
+              streamLinks2.push({ server: "Instant Download", link: directPart, type: "mkv" });
+            }
+          }
+          try {
+            const vRes = yield axios.get(seed, {
+              headers: __spreadProps(__spreadValues({}, headers3), { Referer: link }),
+              maxRedirects: 0,
+              validateStatus: (s) => s >= 200 && s < 400,
+              signal
+            });
+            const loc = (_f = vRes.headers) == null ? void 0 : _f.location;
+            if (loc) {
+              let directGoogleUrl = null;
+              if (loc.includes("url=")) {
+                directGoogleUrl = decodeURIComponent(loc.split("url=")[1]);
+              } else if (loc.includes("googleusercontent.com") || loc.startsWith("http")) {
+                directGoogleUrl = loc;
+              }
+              if (directGoogleUrl && directGoogleUrl.startsWith("http")) {
+                streamLinks2.push({ server: "Instant Download", link: directGoogleUrl, type: "mkv" });
+              }
+            } else if (typeof vRes.data === "string") {
+              const upMatch = vRes.data.match(/window\.location\.href\s*=\s*["']([^"']+)["']/);
+              if (upMatch) {
+                const upPath = upMatch[1];
+                const vOrigin = new URL(seed).origin;
+                const upUrl = upPath.startsWith("http") ? upPath : vOrigin + upPath;
+                const upRes = yield axios.get(upUrl, {
+                  headers: __spreadProps(__spreadValues({}, headers3), { Referer: seed }),
+                  signal
+                });
+                const loc2 = (_g = upRes.headers) == null ? void 0 : _g.location;
+                if (loc2 && loc2.startsWith("http")) {
+                  streamLinks2.push({ server: "Instant Download", link: loc2, type: "mkv" });
+                } else if (typeof upRes.data === "string") {
+                  const $up = cheerio.load(upRes.data);
+                  const dlBtn = $up("#downloadBtn, a.btn-danger, a.btn-success").attr("href");
+                  if (dlBtn && dlBtn.startsWith("http")) {
+                    streamLinks2.push({ server: "Instant Download", link: dlBtn, type: "mkv" });
+                  }
+                }
+              }
+            }
+          } catch (e) {
+          }
+        }
+      } catch (e) {
+      }
+      return streamLinks2;
+    } catch (error) {
+      return streamLinks;
+    }
+  });
+}
+var console8;
+var init_gdflix = __esm({
+  "../K45movies-api/providers/extractors/gdflix.ts"() {
+    "use strict";
+    console8 = require_safeConsole().console;
+  }
+});
+
+// ../K45movies-api/providers/Joya9tv/stream.ts
+var stream_exports = {};
+__export(stream_exports, {
+  getStream: () => getStream
+});
+function getStream(_0) {
+  return __async(this, arguments, function* ({
+    link,
+    type,
+    signal,
+    providerContext,
+    isDownload
+  }) {
+    var _a, _b, _c, _d;
+    const { axios, cheerio, commonHeaders } = providerContext;
+    try {
+      const streamLinks2 = [];
+      console9.log("Joya9tv getStream link:", link);
+      if (link.includes("gdflix")) {
+        return yield gdflixExtractor(
+          link,
+          signal,
+          axios,
+          cheerio,
+          commonHeaders,
+          providerContext
+        );
+      }
+      let hubcloudLink = "";
+      let gdflixLink = "";
+      let filepressLink = "";
+      if (link.includes("hubcloud") || link.includes("hubcdn")) {
+        hubcloudLink = link;
+      } else {
+        const dotlinkRes = yield fetch(`${link}`, { headers: headers2, signal });
+        if (!dotlinkRes.ok) {
+          throw new Error(
+            `HTTP ${dotlinkRes.status} ${dotlinkRes.statusText} | URL ${link}`
+          );
+        }
+        const dotlinkText = yield dotlinkRes.text();
+        const $ = cheerio.load(dotlinkText);
+        $("a[href]").each((_, el) => {
+          var _a2;
+          const href = ((_a2 = $(el).attr("href")) == null ? void 0 : _a2.trim()) || "";
+          if (!href) return;
+          if (!hubcloudLink && (href.includes("hubcloud") || href.includes("hubcdn"))) {
+            hubcloudLink = href;
+          } else if (!gdflixLink && href.includes("gdflix")) {
+            gdflixLink = href;
+          } else if (!filepressLink && href.includes("filepress")) {
+            filepressLink = href;
+          }
+        });
+        if (!hubcloudLink) {
+          const hubMatch = dotlinkText.match(/<a\s+href="([^"]*hubcloud\.[^"]*)"/i) || dotlinkText.match(/<a\s+href="([^"]*hubcdn\.[^"]*)"/i);
+          if (hubMatch == null ? void 0 : hubMatch[1]) {
+            hubcloudLink = hubMatch[1];
+          }
+        }
+        if (!gdflixLink) {
+          const gdMatch = dotlinkText.match(/<a\s+href="([^"]*gdflix\.[^"]*)"/i);
+          if (gdMatch == null ? void 0 : gdMatch[1]) {
+            gdflixLink = gdMatch[1];
+          }
+        }
+        try {
+          const fpTarget = filepressLink || $(
+            '.btn.btn-sm.btn-outline[style="background:linear-gradient(135deg,rgb(252,185,0) 0%,rgb(0,0,0)); color: #fdf8f2;"]'
+          ).parent().attr("href");
+          if (fpTarget) {
+            const filepressID = fpTarget.split("/").pop();
+            const filepressBaseUrl = fpTarget.split("/").slice(0, -2).join("/");
+            const filepressTokenRes = yield axios.post(
+              filepressBaseUrl + "/api/file/downlaod/",
+              {
+                id: filepressID,
+                method: "indexDownlaod",
+                captchaValue: null
+              },
+              {
+                headers: {
+                  "Content-Type": "application/json",
+                  Referer: filepressBaseUrl
+                }
+              }
+            );
+            if ((_a = filepressTokenRes.data) == null ? void 0 : _a.status) {
+              const filepressToken = (_b = filepressTokenRes.data) == null ? void 0 : _b.data;
+              const filepressStreamLink = yield axios.post(
+                filepressBaseUrl + "/api/file/downlaod2/",
+                {
+                  id: filepressToken,
+                  method: "indexDownlaod",
+                  captchaValue: null
+                },
+                {
+                  headers: {
+                    "Content-Type": "application/json",
+                    Referer: filepressBaseUrl
+                  }
+                }
+              );
+              if ((_d = (_c = filepressStreamLink.data) == null ? void 0 : _c.data) == null ? void 0 : _d[0]) {
+                streamLinks2.push({
+                  server: "filepress",
+                  link: filepressStreamLink.data.data[0],
+                  type: "mkv"
+                });
+              }
+            }
+          }
+        } catch (error) {
+          console9.log("filepress error:", error);
+        }
+      }
+      if (hubcloudLink) {
+        try {
+          const hubStreams = yield hubcloudExtractor(
+            hubcloudLink,
+            signal,
+            axios,
+            cheerio,
+            commonHeaders,
+            providerContext,
+            isDownload,
+            "Joya9tv"
+          );
+          if (Array.isArray(hubStreams) && hubStreams.length > 0) {
+            streamLinks2.push(...hubStreams);
+          }
+        } catch (err) {
+          console9.log("hubcloudExtractor error:", err);
+        }
+      }
+      if (gdflixLink) {
+        try {
+          const gdStreams = yield gdflixExtractor(
+            gdflixLink,
+            signal,
+            axios,
+            cheerio,
+            commonHeaders,
+            providerContext
+          );
+          if (Array.isArray(gdStreams) && gdStreams.length > 0) {
+            streamLinks2.push(...gdStreams);
+          }
+        } catch (err) {
+          console9.log("gdflixExtractor error:", err);
+        }
+      }
+      return streamLinks2;
+    } catch (error) {
+      throwProviderError("Joya9TV", "stream", error);
+    }
+  });
+}
+var console9, headers2;
+var init_stream = __esm({
+  "../K45movies-api/providers/Joya9tv/stream.ts"() {
+    "use strict";
+    init_hubcloud();
+    init_gdflix();
+    init_providerErrors();
+    console9 = require_safeConsole().console;
+    headers2 = {
+      accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+      "accept-language": "en-US,en;q=0.9,en-IN;q=0.8",
+      "cache-control": "no-cache",
+      pragma: "no-cache",
+      priority: "u=0, i",
+      "sec-ch-ua": '"Chromium";v="140", "Not=A?Brand";v="24", "Microsoft Edge";v="140"',
+      "sec-ch-ua-mobile": "?0",
+      "sec-ch-ua-platform": '"Windows"',
+      "sec-fetch-dest": "document",
+      "sec-fetch-mode": "navigate",
+      "sec-fetch-site": "none",
+      "sec-fetch-user": "?1",
+      "upgrade-insecure-requests": "1"
+    };
+  }
+});
+
+// ../K45movies-api/providers/Joya9tv/episodes.ts
+var episodes_exports = {};
+__export(episodes_exports, {
+  getEpisodes: () => getEpisodes
+});
+var console10, getEpisodes;
+var init_episodes = __esm({
+  "../K45movies-api/providers/Joya9tv/episodes.ts"() {
+    "use strict";
+    init_providerErrors();
+    console10 = require_safeConsole().console;
+    getEpisodes = function({
+      url,
+      providerContext
+    }) {
+      const { axios, cheerio, commonHeaders: headers3 } = providerContext;
+      console10.log("getEpisodeLinks", url);
+      return axios.get(url, { headers: headers3 }).then((res) => {
+        var _a;
+        const $ = cheerio.load(res.data);
+        const container = $("ul:has(p.font-bold:contains('Episode'))").first();
+        const episodes = [];
+        container.find("p.font-bold").each((_, element) => {
+          const el = $(element);
+          let title = el.text().trim();
+          if (!title) return;
+          let currentElement = el.parent();
+          while (currentElement.next().length && !currentElement.next().find("p.font-bold").length) {
+            currentElement = currentElement.next();
+            currentElement.find("a[href]").each((_2, a) => {
+              var _a2;
+              const anchor = $(a);
+              const href = (_a2 = anchor.attr("href")) == null ? void 0 : _a2.trim();
+              if (href && (href.includes("hubcloud") || href.includes("gdflix") || href.includes("cloud") || href.includes("dotlink") || href.includes("vcloud") || href.includes("filepress") || href.includes("multicloud"))) {
+                episodes.push({
+                  title: title.replace(/ Links$/i, ""),
+                  link: href
+                });
+              }
+            });
+          }
+        });
+        return (_a = providerContext.kvStore) == null ? void 0 : _a.get("Joya9tv_quickDownload").then((quickDownload) => {
+          return episodes.map((e) => __spreadProps(__spreadValues({}, e), {
+            quickDownload: quickDownload != null ? quickDownload : true
+          }));
+        });
+      }).catch((err) => {
+        throwProviderError("Joya9TV", "episodes", err);
+      });
+    };
+  }
+});
+
+// ../K45movies-api/providers/Joya9tv/Joya9tv.entry.js
+Object.assign(exports, (init_catalog(), __toCommonJS(catalog_exports)));
+Object.assign(exports, (init_posts(), __toCommonJS(posts_exports)));
+Object.assign(exports, (init_meta(), __toCommonJS(meta_exports)));
+Object.assign(exports, (init_stream(), __toCommonJS(stream_exports)));
+Object.assign(exports, (init_episodes(), __toCommonJS(episodes_exports)));

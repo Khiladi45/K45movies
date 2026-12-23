@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { createMMKV } from "react-native-mmkv";
+import { AVATAR_IDS, presetUri } from "@/lib/avatars";
 
 const mmkv = createMMKV();
 
@@ -87,24 +88,5 @@ export const useProfileStore = create<ProfileState>()(
   ),
 );
 
-// Preset superhero/hero avatars from DiceBear (free, no API key)
-export const PRESET_AVATARS = [
-  "https://api.dicebear.com/7.x/superhero/svg?seed=Hulk&backgroundColor=b6e3f4",
-  "https://api.dicebear.com/7.x/superhero/svg?seed=Spider&backgroundColor=ffd5dc",
-  "https://api.dicebear.com/7.x/superhero/svg?seed=Iron&backgroundColor=c0aede",
-  "https://api.dicebear.com/7.x/superhero/svg?seed=Thor&backgroundColor=d1d4f9",
-  "https://api.dicebear.com/7.x/superhero/svg?seed=Bat&backgroundColor=ffdfbf",
-  "https://api.dicebear.com/7.x/superhero/svg?seed=Wolf&backgroundColor=b6e3f4",
-  "https://api.dicebear.com/7.x/superhero/svg?seed=Lion&backgroundColor=ffd5dc",
-  "https://api.dicebear.com/7.x/superhero/svg?seed=Knight&backgroundColor=c0aede",
-  "https://api.dicebear.com/7.x/avataaars/svg?seed=hero1&backgroundColor=b6e3f4",
-  "https://api.dicebear.com/7.x/avataaars/svg?seed=hero2&backgroundColor=ffd5dc",
-  "https://api.dicebear.com/7.x/avataaars/svg?seed=hero3&backgroundColor=c0aede",
-  "https://api.dicebear.com/7.x/avataaars/svg?seed=hero4&backgroundColor=d1d4f9",
-  "https://api.dicebear.com/7.x/bottts/svg?seed=robot1&backgroundColor=b6e3f4",
-  "https://api.dicebear.com/7.x/bottts/svg?seed=robot2&backgroundColor=ffd5dc",
-  "https://api.dicebear.com/7.x/lorelei/svg?seed=fantasy1&backgroundColor=c0aede",
-  "https://api.dicebear.com/7.x/lorelei/svg?seed=fantasy2&backgroundColor=d1d4f9",
-  "https://api.dicebear.com/7.x/adventurer/svg?seed=adv1&backgroundColor=b6e3f4",
-  "https://api.dicebear.com/7.x/adventurer/svg?seed=adv2&backgroundColor=ffd5dc",
-];
+/** Movie characters drawn by ProfileAvatar. */
+export const PRESET_AVATARS = AVATAR_IDS.map(presetUri);

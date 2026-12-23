@@ -1,1 +1,909 @@
-var z=Object.defineProperty,yt=Object.defineProperties,xt=Object.getOwnPropertyDescriptor,vt=Object.getOwnPropertyDescriptors,wt=Object.getOwnPropertyNames,J=Object.getOwnPropertySymbols;var tt=Object.prototype.hasOwnProperty,kt=Object.prototype.propertyIsEnumerable;var Z=(t,e,r)=>e in t?z(t,e,{enumerable:!0,configurable:!0,writable:!0,value:r}):t[e]=r,Q=(t,e)=>{for(var r in e||(e={}))tt.call(e,r)&&Z(t,r,e[r]);if(J)for(var r of J(e))kt.call(e,r)&&Z(t,r,e[r]);return t},I=(t,e)=>yt(t,vt(e));var C=(t,e,r)=>()=>{if(r)throw r[0];try{return t&&(e=t(t=0)),e}catch(n){throw r=[n],n}};var Et=(t,e)=>()=>{try{return e||t((e={exports:{}}).exports,e),e.exports}catch(r){throw e=0,r}},R=(t,e)=>{for(var r in e)z(t,r,{get:e[r],enumerable:!0})},Pt=(t,e,r,n)=>{if(e&&typeof e=="object"||typeof e=="function")for(let l of wt(e))!tt.call(t,l)&&l!==r&&z(t,l,{get:()=>e[l],enumerable:!(n=xt(e,l))||n.enumerable});return t};var M=t=>Pt(z({},"__esModule",{value:!0}),t);var x=(t,e,r)=>new Promise((n,l)=>{var o=i=>{try{a(r.next(i))}catch(c){l(c)}},s=i=>{try{a(r.throw(i))}catch(c){l(c)}},a=i=>i.done?n(i.value):Promise.resolve(i.value).then(o,s);a((r=r.apply(t,e)).next())});var T=Et((oe,nt)=>{"use strict";var N=globalThis.console||{},St=/\bhttps?:\/\/[^\s"'<>`]+/gi,_t=/\b(authorization|proxy-authorization|cookie|set-cookie)\s*[:=]\s*[^\n\r]+/gi,$t=/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi,Lt=/((?:^|[?&;\s])(?:x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|token|api[-_]?key|key|auth|password|passwd|secret|session(?:id)?|sp|se|sv|st|skoid|sktid)=)[^\s&"'<>]*/gi,Tt=/^(authorization|proxy-authorization|cookie|set-cookie|x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|tokens?|access[_-]?token|refresh[_-]?token|api[_-]?key|key|auth|password|passwd|secret|session(?:id)?|signed[_-]?url|url)$/i,et=2e3,Ut=4,j=50;function Ct(t){let e=/^(https?):\/\/(?:[^/?#@\s]*@)?([^/?#\s]+)/i.exec(t);return e?e[1].toLowerCase()+"://"+e[2]+"/\u2026":"[url]"}function H(t){let e=t.replace(St,Ct).replace(_t,"$1: [redacted]").replace($t,"$1 [redacted]").replace(Lt,"$1[redacted]");return e.length>et&&(e=e.slice(0,et)+`\u2026 (${t.length} chars)`),e}function W(t,e,r){if(t==null)return t;let n=typeof t;if(n==="string")return H(t);if(n==="number"||n==="boolean"||n==="bigint")return t;if(n==="function")return"[function]";if(n==="symbol")return String(t);if(e>=Ut)return Array.isArray(t)?"[Array]":"[Object]";if(r.has(t))return"[circular]";if(r.add(t),t instanceof Error)return{name:t.name,message:H(String(t.message||"")),stack:H(String(t.stack||""))};if(Array.isArray(t)){let s=t.slice(0,j).map(a=>W(a,e+1,r));return t.length>j&&s.push(`\u2026 (${t.length-j} more)`),s}let l={},o=Object.keys(t).slice(0,j);for(let s of o)l[s]=Tt.test(s)?"[redacted]":W(t[s],e+1,r);return l}function At(t){let e=typeof WeakSet=="function"?new WeakSet:null;return Array.prototype.map.call(t,r=>e?W(r,0,e):H(String(r)))}var rt=Object.create(N);for(let t of["log","info","warn","error","debug"]){let e=typeof N[t]=="function"?N[t]:N.log;rt[t]=function(...r){try{typeof e=="function"&&e.apply(N,At(r))}catch(n){}}}nt.exports={console:rt}});var ot={};R(ot,{catalog:()=>qt,genres:()=>Rt});var ie,qt,Rt,it=C(()=>{"use strict";ie=T().console,qt=[{title:"Tamil 2026 Movies",filter:"/tamil-2026-movies/"},{title:"Tamil 2025 Movies",filter:"/tamil-2025-movies/"},{title:"Tamil 2024 Movies",filter:"/tamil-2024-movies/"},{title:"Tamil Dubbed Movies",filter:"/tamil-dubbed-movies/"},{title:"Tamil Web Series",filter:"/tamil-web-series-download/"},{title:"Latest Updates",filter:"/tamil-latest-updates/"}],Rt=[]});function Dt(){var e;let t=typeof providerGlobal!="undefined"&&providerGlobal?providerGlobal:globalThis;return(e=t.__vegaProviderBaseUrlCache__)!=null||(t.__vegaProviderBaseUrlCache__={expiresAt:0}),t.__vegaProviderBaseUrlCache__}function Ft(){return x(this,null,function*(){let t=Dt();if(t.data&&Date.now()<t.expiresAt)return t.data;if(t.request)return t.request;let e=fetch(Mt).then(r=>x(null,null,function*(){if(!r.ok)throw new Error(`URL configuration request failed: ${r.status}`);let n=yield r.json();return G.log("Fetched provider URL configuration"),t.data=n,t.expiresAt=Date.now()+Nt,n})).catch(r=>{if(t.data)return G.warn("Using stale provider URL configuration",r),t.data;throw r}).finally(()=>{t.request=void 0});return Object.defineProperty(t,"request",{configurable:!0,enumerable:!1,value:e,writable:!0}),e})}var G,Mt,Nt,A,O=C(()=>{"use strict";G=T().console,Mt="https://raw.githubusercontent.com/Khiladi45/K45movies-api/main/urls.json",Nt=3600*1e3;A=t=>x(null,null,function*(){var e,r;try{return(r=(e=(yield Ft())[t])==null?void 0:e.url)!=null?r:""}catch(n){throw G.error(`Error fetching baseUrl: ${t}`,n),n}})});function Bt(t){if(t instanceof Error)return t.message;if(typeof t=="string")return t;try{return JSON.stringify(t)}catch(e){return String(t)}}function U(t,e,r){var i,c;let n=r==null?void 0:r.response,l=n==null?void 0:n.status,o=n==null?void 0:n.statusText,s=((i=n==null?void 0:n.config)==null?void 0:i.url)||((c=r==null?void 0:r.config)==null?void 0:c.url),a=[l?`HTTP ${l}${o?` ${o}`:""}`:"",s?`URL ${s}`:"",Bt(r)].filter(Boolean);throw new Error(`${t} ${e} failed: ${a.join(" | ")}`)}var ce,D=C(()=>{"use strict";ce=T().console});function q(t,e,r,n,l){return x(this,null,function*(){var i;let o=new AbortController,s=setTimeout(()=>o.abort(),l),a=()=>o.abort();n==null||n.addEventListener("abort",a);try{let c=yield t.get(e,{headers:r,signal:o.signal,timeout:l});return typeof c.data=="string"?c.data:String((i=c.data)!=null?i:"")}finally{clearTimeout(s),n==null||n.removeEventListener("abort",a)}})}var ue,p,_,zt,F,$,st,jt,Ht,L,X,at,B=C(()=>{"use strict";ue=T().console,p=t=>(t||"").replace(/&nbsp;/gi," ").replace(/\s+/g," ").trim(),_=(t,e)=>{if(!e)return"";let r=e.trim();if(!r||r==="#")return"";try{return new URL(r,`${t}/`).href}catch(n){return r}},zt=t=>t.startsWith("/tamil-movies/")||t.startsWith("/movies.php")||t.includes("facebook")||t.includes("telegram"),F=t=>{try{let e=new URL(t),r=e.pathname.replace(/\/+$/,"").split("/").pop()||"",n=r.replace(/-(tamil-)?(movie|web-series)$/i,"");return!n||n===r?"":`${e.origin}/uploads/posters/${n}.jpg`}catch(e){return""}},$=(t,e)=>{let r=[],n=new Set;return t("div.f a[href]").each((l,o)=>{let s=(t(o).attr("href")||"").trim(),a=p(t(o).text()),i=p(t(o).closest("div.f").find("strong").first().text()),d=(/^(download|download now|watch|watch now|play)$/i.test(a)?i:a)||i;if(!s||s==="#"||!d||zt(s))return;let m=_(e,s);!m||n.has(m)||(n.add(m),r.push({title:d,url:m}))}),r},st=t=>{let e=Number(t);if(Number.isFinite(e))return e>=2e3?"2160":e>=1e3?"1080":e>=700?"720":e>=500?"480":e>=300?"360":String(e)},jt=t=>{if(t>=2e3)return"2160";if(t>=1e3)return"1080";if(t>=700)return"720";if(t>=500)return"480";if(t>=300)return"360"},Ht=(t,e)=>t>=3e3?"2160":t>=1800?"1080":t>=1200?"720":t>=800?"480":t>=600?"360":jt(e),L=(...t)=>{let e=p(t.filter(Boolean).join(" "));if(!e)return;let r=e.match(/(\d{3,4})\s*p\b/i);if(r)return st(r[1]);let n=e.match(/(\d{3,4})\s*[x×]\s*(\d{3,4})/i);if(n)return Ht(Number(n[1]),Number(n[2]));let l=e.match(/\b(2160|1080|720|480|360)\b/);if(l)return st(l[1])},X=t=>/\.(mp4|mkv|m3u8|webm|avi)(\?|#|$)/i.test(t)||/\/(download|open)\.php\?dl=/i.test(t),at=t=>{var r;let e=(r=t.match(/\/(\d+)(?:\/|$|\?)/))==null?void 0:r[1];return e?/\/download\/file\//.test(t)?`file:${e}`:/\/download\/page\//.test(t)?`page:${e}`:/\/stream\/page\//.test(t)?`stream:${e}`:null:null}});var ct={};R(ct,{getPosts:()=>Qt,getSearchPosts:()=>It});function V(t,e){return x(this,null,function*(){let r=yield fetch(t,{signal:e});if(!r.ok)throw new Error(`HTTP ${r.status} ${r.statusText} | URL ${t}`);return r.text()})}function Wt(l){return x(this,arguments,function*({url:t,signal:e,cheerio:r,operation:n}){try{let o=yield V(t,e),s=r.load(o),a=new URL(t).origin;return $(s,a).map(i=>({title:i.title,link:i.url,image:F(i.url)}))}catch(o){U("Moviesda",n,o)}})}var pe,Ot,K,Qt,It,lt=C(()=>{"use strict";O();D();B();pe=T().console,Ot=8,K=(t,e)=>{if(!e||e<=1)return t;let r=new URL(t);return r.searchParams.set("page",String(e)),r.href},Qt=function(l){return x(this,arguments,function*({filter:t,page:e,signal:r,providerContext:n}){let{cheerio:o}=n,s=yield A("moviesda"),a=K(`${s}${t||"/"}`,e);return Wt({url:a,signal:r,cheerio:o,operation:"posts"})})},It=function(n){return x(this,arguments,function*({searchQuery:t,signal:e,providerContext:r}){let{cheerio:l}=r,o=p(t),s=o.charAt(0).toLowerCase();if(!/[a-z]/.test(s))return[];try{let a=yield A("moviesda"),i=`${a}/tamil-movies/${s}/`,c=yield V(K(i,1),e),d=l.load(c),m=Number(p(d("#totalPages").text()))||1,w=[];for(let h=2;h<=Math.min(m,Ot);h++)w.push(h);let y=yield Promise.all(w.map(h=>V(K(i,h),e).catch(()=>""))),u=o.toLowerCase().split(/\s+/).filter(Boolean),E=[],k=new Set,g=h=>{let P=h.toLowerCase();return u.every(f=>/^\d+$/.test(f)?new RegExp(`\\b${f}\\b`).test(P):P.includes(f))};for(let h of[c,...y]){if(!h)continue;let P=l.load(h);for(let f of $(P,a)){let b=p(f.title);g(b)&&(k.has(f.url)||(k.add(f.url),E.push({title:b,link:f.url,image:F(f.url)})))}}return E}catch(a){U("Moviesda","search posts",a)}})}});var ut={};R(ut,{getMeta:()=>Xt});function Kt(t,e,r,n,l){return x(this,null,function*(){var i;let o=t.map(c=>I(Q({},c),{depth:0})),s=[],a=0;for(;o.length>0;){let c=[];for(let d of o){let m=(i=d.depth)!=null?i:0;if(L(d.title)||m>=2||a>=Gt){s.push(d);continue}a++;let w=[];try{let y=yield q(e,d.url,l,void 0,1e4);w=$(r.load(y),n)}catch(y){}if(w.length===0){s.push(d);continue}for(let y of w)c.push(I(Q({},y),{parent:d.title,depth:m+1}))}o=c}return s})}function Vt(t,e){let r=new Map;for(let o of t)r.set(o.title,(r.get(o.title)||0)+1);let n=[],l=new Set;for(let o of t){if(!o.url||l.has(o.url))continue;l.add(o.url);let a=(r.get(o.title)||0)>1&&o.parent?`${o.parent} \xB7 ${o.title}`:o.title,i=L(o.title,o.url);e==="series"?n.push({title:a,quality:i,episodesLink:o.url}):n.push({title:a,quality:i,directLinks:[{title:a,link:o.url,type:"movie"}]})}return n.sort((o,s)=>Number(s.quality||0)-Number(o.quality||0))}var ye,Gt,Xt,dt=C(()=>{"use strict";O();D();B();ye=T().console,Gt=8,Xt=function(r){return x(this,arguments,function*({link:t,providerContext:e}){let{axios:n,cheerio:l,commonHeaders:o}=e,s=yield A("moviesda"),a=_(s,t);try{let i=yield q(n,a,o,void 0,12e3),c=l.load(i),d={};c("ul.movie-info li").each((b,v)=>{let S=p(c(v).find("strong").first().text()).replace(/:\s*$/,"").toLowerCase(),Y=p(c(v).find("span").first().text());S&&Y&&(d[S]=Y)});let m=(p(d.movie)||p(c("h1").first().text())||p(c("title").text())).replace(/\s*(?:Tamil\s+)?(?:Web Series|Movie[s]?)\s+Download\s+Moviesda.*$/i,"").replace(/\s*[-|]\s*Moviesda.*$/i,"").trim(),w=_(s,c("picture img[src]").first().attr("src")||c(".movie-info-container img[src]").first().attr("src")||c("img.screenshot-img[src]").first().attr("src")||"")||F(a),y=p(c(".movie-synopsis").text()).replace(/^synopsis\s*:?\s*/i,"")||p(c("p.pageDescr").text()),u=p(d.genres).split(",").map(b=>p(b)).filter(Boolean),E=p(d.starring).split(",").map(b=>p(b)).filter(Boolean),k=p(d["movie rating"]).replace(/\s*\/\s*10$/,""),g=$(c,s),h=/web-series/i.test(a)||/season\s*\d+/i.test(g.map(b=>b.title).join(" "))?"series":"movie",P=c(".folder .left ul li a[href], .folder .dlink a[href]").length,f=[];if(g.length>0){let b=yield Kt(g,n,l,s,o);f=Vt(b,h)}if(f.length===0&&P){let b=L(m,a);f=[h==="series"?{title:m||"Episodes",quality:b,episodesLink:a}:{title:m||"Download",quality:b,directLinks:[{title:m||"Download",link:a,type:"movie"}]}]}return f.length===0&&h==="series"&&(f=[{title:m||"Episodes",episodesLink:a}]),{title:m,synopsis:y,image:w,imdbId:"",tags:u,cast:E,rating:k,type:h,linkList:f,webUrl:a}}catch(i){U("Moviesda","metadata",i)}})}});var pt={};R(pt,{getStream:()=>ee});function ee(n){return x(this,arguments,function*({link:t,signal:e,providerContext:r}){let{axios:l,cheerio:o,commonHeaders:s}=r,a=s||{},i=[],c=new Set,d=new Set,m=[{url:t,depth:0,quality:L(t)}],w=Date.now(),y=(u,E)=>{if(!u||i.length>=ft||i.some(g=>g.link===u))return;let k=u.match(/\.(mp4|mkv|webm)(?:\?|#|$)/i);i.push({server:`Moviesda ${i.length+1}`,link:u,type:k?k[1].toLowerCase():"mp4",quality:E,headers:a})};try{for(;m.length>0&&i.length<ft&&!(Date.now()-w>Jt);){let u=m.shift();if(!u.url||c.has(u.url))continue;if(c.add(u.url),X(u.url)){y(u.url,u.quality||L(u.url));continue}let E=at(u.url);if(E&&d.has(E)||(E&&d.add(E),u.depth>Zt))continue;let k="";try{k=yield q(l,u.url,a,e,Yt)}catch(v){if(u.depth===0)throw v;continue}let g=o.load(k),h=L(g("title").text(),g(".line").eq(1).text(),g(".details").text(),u.url)||u.quality,P=_(u.url,g("video source[src]").first().attr("src")||g("source[src]").first().attr("src")||g("video[src]").first().attr("src"));if(P){y(P,h);continue}let f=[],b=v=>{let S=_(u.url,v);S&&f.push(S)};g(".download .dlink a[href], .dlink a[href]").each((v,S)=>b(g(S).attr("href"))),f.length===0&&g(".folder .left ul li a[href]").each((v,S)=>b(g(S).attr("href"))),f.length===0&&$(g,u.url).forEach(v=>b(v.url)),f.length===0&&(k.match(/https?:\/\/[^"'\s<>]+(?:\.mp4|\.mkv|\.m3u8|(?:download|open)\.php\?dl=[^"'\s<>]*)/gi)||[]).forEach(S=>b(S));for(let v of Array.from(new Set(f)).slice(0,te)){if(X(v)){y(v,L(v)||h);continue}m.push({url:v,depth:u.depth+1,quality:L(v)||h})}}}catch(u){i.length===0&&U("Moviesda","stream",u)}return i})}var Pe,Yt,Jt,ft,Zt,te,mt=C(()=>{"use strict";D();B();Pe=T().console,Yt=12e3,Jt=3e4,ft=2,Zt=6,te=4});var ht={};R(ht,{getEpisodes:()=>re});function gt(t){let e=t.match(/(\d+)/);return e?Number(e[1]):Number.MAX_SAFE_INTEGER}var Te,re,bt=C(()=>{"use strict";O();D();B();Te=T().console,re=function(r){return x(this,arguments,function*({url:t,providerContext:e}){let{axios:n,cheerio:l,commonHeaders:o}=e,s=yield A("moviesda"),a=_(s,t);try{let i=yield q(n,a,o,void 0,12e3),c=l.load(i),d=[],m=new Set;return c(".folder").each((w,y)=>{let u=c(y).find(".left ul li a[href]").first(),E=u.attr("href");if(!E)return;let k=_(s,E);if(!k||m.has(k))return;m.add(k);let g=p(u.text())||p(c(y).find(".tblimg img").attr("alt")),h=_(s,c(y).find(".tblimg img[src]").first().attr("src")),P=p(c(y).find(".left ul li").eq(1).text()).replace(/^file size\s*:\s*/i,""),f=g.match(/\bEpi(?:sode)?\s*[-_ ]?(\d+)/i),b=f?`Episode ${f[1].padStart(2,"0")}`:g.replace(/^moviesda\.mobi\s*-\s*/i,"").replace(/\.mp4$/i,"")||`Episode ${d.length+1}`;d.push({title:b,link:k,image:h,description:P||void 0})}),d.length>0?d.sort((w,y)=>gt(w.title)-gt(y.title)):$(c,s).map(w=>({title:w.title,link:w.url}))}catch(i){U("Moviesda","episodes",i)}})}});Object.assign(exports,(it(),M(ot)));Object.assign(exports,(lt(),M(ct)));Object.assign(exports,(dt(),M(ut)));Object.assign(exports,(mt(),M(pt)));Object.assign(exports,(bt(),M(ht)));
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __esm = (fn, res, err) => function __init() {
+  if (err) throw err[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e) {
+    throw err = [e], e;
+  }
+};
+var __commonJS = (cb, mod) => function __require() {
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
+
+// src/providers/shims/safeConsole.js
+var require_safeConsole = __commonJS({
+  "src/providers/shims/safeConsole.js"(exports2, module2) {
+    "use strict";
+    var real = globalThis.console || {};
+    var URL_RE = /\bhttps?:\/\/[^\s"'<>`]+/gi;
+    var HEADER_RE = /\b(authorization|proxy-authorization|cookie|set-cookie)\s*[:=]\s*[^\n\r]+/gi;
+    var BEARER_RE = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi;
+    var SECRET_RE = /((?:^|[?&;\s])(?:x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|token|api[-_]?key|key|auth|password|passwd|secret|session(?:id)?|sp|se|sv|st|skoid|sktid)=)[^\s&"'<>]*/gi;
+    var SECRET_KEY_RE = /^(authorization|proxy-authorization|cookie|set-cookie|x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|tokens?|access[_-]?token|refresh[_-]?token|api[_-]?key|key|auth|password|passwd|secret|session(?:id)?|signed[_-]?url|url)$/i;
+    var MAX_STRING = 2e3;
+    var MAX_DEPTH2 = 4;
+    var MAX_ITEMS = 50;
+    function scrubUrl(url) {
+      const match = /^(https?):\/\/(?:[^/?#@\s]*@)?([^/?#\s]+)/i.exec(url);
+      return match ? match[1].toLowerCase() + "://" + match[2] + "/\u2026" : "[url]";
+    }
+    function sanitizeString(value) {
+      let out = value.replace(URL_RE, scrubUrl).replace(HEADER_RE, "$1: [redacted]").replace(BEARER_RE, "$1 [redacted]").replace(SECRET_RE, "$1[redacted]");
+      if (out.length > MAX_STRING) {
+        out = out.slice(0, MAX_STRING) + `\u2026 (${value.length} chars)`;
+      }
+      return out;
+    }
+    function sanitizeValue(value, depth, seen) {
+      if (value == null) return value;
+      const type = typeof value;
+      if (type === "string") return sanitizeString(value);
+      if (type === "number" || type === "boolean" || type === "bigint") return value;
+      if (type === "function") return "[function]";
+      if (type === "symbol") return String(value);
+      if (depth >= MAX_DEPTH2) return Array.isArray(value) ? "[Array]" : "[Object]";
+      if (seen.has(value)) return "[circular]";
+      seen.add(value);
+      if (value instanceof Error) {
+        return {
+          name: value.name,
+          message: sanitizeString(String(value.message || "")),
+          stack: sanitizeString(String(value.stack || ""))
+        };
+      }
+      if (Array.isArray(value)) {
+        const out2 = value.slice(0, MAX_ITEMS).map((item) => sanitizeValue(item, depth + 1, seen));
+        if (value.length > MAX_ITEMS) out2.push(`\u2026 (${value.length - MAX_ITEMS} more)`);
+        return out2;
+      }
+      const out = {};
+      const keys = Object.keys(value).slice(0, MAX_ITEMS);
+      for (const key of keys) {
+        out[key] = SECRET_KEY_RE.test(key) ? "[redacted]" : sanitizeValue(value[key], depth + 1, seen);
+      }
+      return out;
+    }
+    function sanitize(args) {
+      const seen = typeof WeakSet === "function" ? /* @__PURE__ */ new WeakSet() : null;
+      return Array.prototype.map.call(
+        args,
+        (arg) => seen ? sanitizeValue(arg, 0, seen) : sanitizeString(String(arg))
+      );
+    }
+    var QUIET_LEVELS = /* @__PURE__ */ new Set(["log", "info", "debug"]);
+    var safeConsole = Object.create(real);
+    for (const method of ["log", "info", "warn", "error", "debug"]) {
+      const target = typeof real[method] === "function" ? real[method] : real.log;
+      const quiet = QUIET_LEVELS.has(method);
+      safeConsole[method] = function(...args) {
+        if (quiet && !globalThis.__K45_PROVIDER_LOGS__) return;
+        try {
+          if (typeof target === "function") target.apply(real, sanitize(args));
+        } catch (e) {
+        }
+      };
+    }
+    module2.exports = { console: safeConsole };
+  }
+});
+
+// ../K45movies-api/providers/moviesda/catalog.ts
+var catalog_exports = {};
+__export(catalog_exports, {
+  catalog: () => catalog,
+  genres: () => genres
+});
+var console, catalog, genres;
+var init_catalog = __esm({
+  "../K45movies-api/providers/moviesda/catalog.ts"() {
+    "use strict";
+    console = require_safeConsole().console;
+    catalog = [
+      {
+        title: "Tamil 2026 Movies",
+        filter: "/tamil-2026-movies/"
+      },
+      {
+        title: "Tamil 2025 Movies",
+        filter: "/tamil-2025-movies/"
+      },
+      {
+        title: "Tamil 2024 Movies",
+        filter: "/tamil-2024-movies/"
+      },
+      {
+        title: "Tamil Dubbed Movies",
+        filter: "/tamil-dubbed-movies/"
+      },
+      {
+        title: "Tamil Web Series",
+        filter: "/tamil-web-series-download/"
+      },
+      {
+        title: "Latest Updates",
+        filter: "/tamil-latest-updates/"
+      }
+    ];
+    genres = [];
+  }
+});
+
+// ../K45movies-api/providers/getBaseUrl.ts
+function getCache() {
+  var _a;
+  const state = typeof providerGlobal !== "undefined" && providerGlobal ? providerGlobal : globalThis;
+  (_a = state.__vegaProviderBaseUrlCache__) != null ? _a : state.__vegaProviderBaseUrlCache__ = { expiresAt: 0 };
+  return state.__vegaProviderBaseUrlCache__;
+}
+function fetchProviderUrls() {
+  return __async(this, null, function* () {
+    const cache = getCache();
+    if (cache.data && Date.now() < cache.expiresAt) {
+      return cache.data;
+    }
+    if (cache.request) {
+      return cache.request;
+    }
+    const request = fetch(urlsEndpoint).then((response) => __async(null, null, function* () {
+      if (!response.ok) {
+        throw new Error(`URL configuration request failed: ${response.status}`);
+      }
+      const data = yield response.json();
+      console2.log("Fetched provider URL configuration");
+      cache.data = data;
+      cache.expiresAt = Date.now() + cacheTtl;
+      return data;
+    })).catch((error) => {
+      if (cache.data) {
+        console2.warn("Using stale provider URL configuration", error);
+        return cache.data;
+      }
+      throw error;
+    }).finally(() => {
+      cache.request = void 0;
+    });
+    Object.defineProperty(cache, "request", {
+      configurable: true,
+      enumerable: false,
+      value: request,
+      writable: true
+    });
+    return request;
+  });
+}
+var console2, urlsEndpoint, cacheTtl, getBaseUrl;
+var init_getBaseUrl = __esm({
+  "../K45movies-api/providers/getBaseUrl.ts"() {
+    "use strict";
+    console2 = require_safeConsole().console;
+    urlsEndpoint = "https://raw.githubusercontent.com/Khiladi45/K45movies-api/main/urls.json";
+    cacheTtl = 60 * 60 * 1e3;
+    getBaseUrl = (providerValue) => __async(null, null, function* () {
+      var _a, _b;
+      try {
+        const providerUrls = yield fetchProviderUrls();
+        return (_b = (_a = providerUrls[providerValue]) == null ? void 0 : _a.url) != null ? _b : "";
+      } catch (error) {
+        console2.error(`Error fetching baseUrl: ${providerValue}`, error);
+        throw error;
+      }
+    });
+  }
+});
+
+// ../K45movies-api/providers/providerErrors.ts
+function getErrorMessage(error) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  try {
+    return JSON.stringify(error);
+  } catch (e) {
+    return String(error);
+  }
+}
+function throwProviderError(provider, operation, error) {
+  var _a, _b;
+  const response = error == null ? void 0 : error.response;
+  const status = response == null ? void 0 : response.status;
+  const statusText = response == null ? void 0 : response.statusText;
+  const url = ((_a = response == null ? void 0 : response.config) == null ? void 0 : _a.url) || ((_b = error == null ? void 0 : error.config) == null ? void 0 : _b.url);
+  const details = [
+    status ? `HTTP ${status}${statusText ? ` ${statusText}` : ""}` : "",
+    url ? `URL ${url}` : "",
+    getErrorMessage(error)
+  ].filter(Boolean);
+  throw new Error(`${provider} ${operation} failed: ${details.join(" | ")}`);
+}
+var console3;
+var init_providerErrors = __esm({
+  "../K45movies-api/providers/providerErrors.ts"() {
+    "use strict";
+    console3 = require_safeConsole().console;
+  }
+});
+
+// ../K45movies-api/providers/moviesda/utils.ts
+function fetchWithDeadline(axios, url, headers, signal, deadlineMs) {
+  return __async(this, null, function* () {
+    var _a;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), deadlineMs);
+    const onOuterAbort = () => controller.abort();
+    signal == null ? void 0 : signal.addEventListener("abort", onOuterAbort);
+    try {
+      const res = yield axios.get(url, {
+        headers,
+        signal: controller.signal,
+        timeout: deadlineMs
+      });
+      return typeof res.data === "string" ? res.data : String((_a = res.data) != null ? _a : "");
+    } finally {
+      clearTimeout(timer);
+      signal == null ? void 0 : signal.removeEventListener("abort", onOuterAbort);
+    }
+  });
+}
+var console4, cleanText, absoluteUrl, isFolderNavLink, posterFor, collectFolderLinks, normalizeQuality, heightToQuality, resolutionToQuality, getQuality, isDirectMedia, streamStageKey;
+var init_utils = __esm({
+  "../K45movies-api/providers/moviesda/utils.ts"() {
+    "use strict";
+    console4 = require_safeConsole().console;
+    cleanText = (value) => (value || "").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
+    absoluteUrl = (baseUrl, href) => {
+      if (!href) return "";
+      const value = href.trim();
+      if (!value || value === "#") return "";
+      try {
+        return new URL(value, `${baseUrl}/`).href;
+      } catch (e) {
+        return value;
+      }
+    };
+    isFolderNavLink = (href) => href.startsWith("/tamil-movies/") || href.startsWith("/movies.php") || href.includes("facebook") || href.includes("telegram");
+    posterFor = (url) => {
+      try {
+        const parsed = new URL(url);
+        const slug = parsed.pathname.replace(/\/+$/, "").split("/").pop() || "";
+        const base = slug.replace(/-(tamil-)?(movie|web-series)$/i, "");
+        if (!base || base === slug) return "";
+        return `${parsed.origin}/uploads/posters/${base}.jpg`;
+      } catch (e) {
+        return "";
+      }
+    };
+    collectFolderLinks = ($, baseUrl) => {
+      const links = [];
+      const seen = /* @__PURE__ */ new Set();
+      $("div.f a[href]").each((_i, el) => {
+        const href = ($(el).attr("href") || "").trim();
+        const anchorText = cleanText($(el).text());
+        const strongText = cleanText(
+          $(el).closest("div.f").find("strong").first().text()
+        );
+        const label = /^(download|download now|watch|watch now|play)$/i.test(
+          anchorText
+        ) ? strongText : anchorText;
+        const title = label || strongText;
+        if (!href || href === "#" || !title || isFolderNavLink(href)) return;
+        const url = absoluteUrl(baseUrl, href);
+        if (!url || seen.has(url)) return;
+        seen.add(url);
+        links.push({ title, url });
+      });
+      return links;
+    };
+    normalizeQuality = (value) => {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return void 0;
+      if (n >= 2e3) return "2160";
+      if (n >= 1e3) return "1080";
+      if (n >= 700) return "720";
+      if (n >= 500) return "480";
+      if (n >= 300) return "360";
+      return String(n);
+    };
+    heightToQuality = (height) => {
+      if (height >= 2e3) return "2160";
+      if (height >= 1e3) return "1080";
+      if (height >= 700) return "720";
+      if (height >= 500) return "480";
+      if (height >= 300) return "360";
+      return void 0;
+    };
+    resolutionToQuality = (width, height) => {
+      if (width >= 3e3) return "2160";
+      if (width >= 1800) return "1080";
+      if (width >= 1200) return "720";
+      if (width >= 800) return "480";
+      if (width >= 600) return "360";
+      return heightToQuality(height);
+    };
+    getQuality = (...parts) => {
+      const text = cleanText(parts.filter(Boolean).join(" "));
+      if (!text) return void 0;
+      const p = text.match(/(\d{3,4})\s*p\b/i);
+      if (p) return normalizeQuality(p[1]);
+      const res = text.match(/(\d{3,4})\s*[x×]\s*(\d{3,4})/i);
+      if (res) return resolutionToQuality(Number(res[1]), Number(res[2]));
+      const k = text.match(/\b(2160|1080|720|480|360)\b/);
+      if (k) return normalizeQuality(k[1]);
+      return void 0;
+    };
+    isDirectMedia = (url) => /\.(mp4|mkv|m3u8|webm|avi)(\?|#|$)/i.test(url) || /\/(download|open)\.php\?dl=/i.test(url);
+    streamStageKey = (url) => {
+      var _a;
+      const id = (_a = url.match(/\/(\d+)(?:\/|$|\?)/)) == null ? void 0 : _a[1];
+      if (!id) return null;
+      if (/\/download\/file\//.test(url)) return `file:${id}`;
+      if (/\/download\/page\//.test(url)) return `page:${id}`;
+      if (/\/stream\/page\//.test(url)) return `stream:${id}`;
+      return null;
+    };
+  }
+});
+
+// ../K45movies-api/providers/moviesda/posts.ts
+var posts_exports = {};
+__export(posts_exports, {
+  getPosts: () => getPosts,
+  getSearchPosts: () => getSearchPosts
+});
+function fetchText(url, signal) {
+  return __async(this, null, function* () {
+    const res = yield fetch(url, { signal });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status} ${res.statusText} | URL ${url}`);
+    }
+    return res.text();
+  });
+}
+function posts(_0) {
+  return __async(this, arguments, function* ({
+    url,
+    signal,
+    cheerio,
+    operation
+  }) {
+    try {
+      const data = yield fetchText(url, signal);
+      const $ = cheerio.load(data);
+      const baseUrl = new URL(url).origin;
+      return collectFolderLinks($, baseUrl).map((item) => ({
+        title: item.title,
+        link: item.url,
+        image: posterFor(item.url)
+      }));
+    } catch (err) {
+      throwProviderError("Moviesda", operation, err);
+    }
+  });
+}
+var console5, MAX_SEARCH_LETTER_PAGES, withPage, getPosts, getSearchPosts;
+var init_posts = __esm({
+  "../K45movies-api/providers/moviesda/posts.ts"() {
+    "use strict";
+    init_getBaseUrl();
+    init_providerErrors();
+    init_utils();
+    console5 = require_safeConsole().console;
+    MAX_SEARCH_LETTER_PAGES = 8;
+    withPage = (url, page) => {
+      if (!page || page <= 1) return url;
+      const target = new URL(url);
+      target.searchParams.set("page", String(page));
+      return target.href;
+    };
+    getPosts = function(_0) {
+      return __async(this, arguments, function* ({
+        filter,
+        page,
+        signal,
+        providerContext
+      }) {
+        const { cheerio } = providerContext;
+        const baseUrl = yield getBaseUrl("moviesda");
+        const url = withPage(`${baseUrl}${filter || "/"}`, page);
+        return posts({ url, signal, cheerio, operation: "posts" });
+      });
+    };
+    getSearchPosts = function(_0) {
+      return __async(this, arguments, function* ({
+        searchQuery,
+        signal,
+        providerContext
+      }) {
+        const { cheerio } = providerContext;
+        const query = cleanText(searchQuery);
+        const first = query.charAt(0).toLowerCase();
+        if (!/[a-z]/.test(first)) return [];
+        try {
+          const baseUrl = yield getBaseUrl("moviesda");
+          const letterUrl = `${baseUrl}/tamil-movies/${first}/`;
+          const firstHtml = yield fetchText(withPage(letterUrl, 1), signal);
+          const $first = cheerio.load(firstHtml);
+          const totalPages = Number(cleanText($first("#totalPages").text())) || 1;
+          const pageNumbers = [];
+          for (let p = 2; p <= Math.min(totalPages, MAX_SEARCH_LETTER_PAGES); p++) {
+            pageNumbers.push(p);
+          }
+          const extraHtml = yield Promise.all(
+            pageNumbers.map(
+              (p) => fetchText(withPage(letterUrl, p), signal).catch(() => "")
+            )
+          );
+          const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
+          const results = [];
+          const seen = /* @__PURE__ */ new Set();
+          const matches = (title) => {
+            const lower = title.toLowerCase();
+            return tokens.every(
+              (token) => /^\d+$/.test(token) ? new RegExp(`\\b${token}\\b`).test(lower) : lower.includes(token)
+            );
+          };
+          for (const html of [firstHtml, ...extraHtml]) {
+            if (!html) continue;
+            const $ = cheerio.load(html);
+            for (const item of collectFolderLinks($, baseUrl)) {
+              const title = cleanText(item.title);
+              if (!matches(title)) continue;
+              if (seen.has(item.url)) continue;
+              seen.add(item.url);
+              results.push({
+                title,
+                link: item.url,
+                image: posterFor(item.url)
+              });
+            }
+          }
+          return results;
+        } catch (err) {
+          throwProviderError("Moviesda", "search posts", err);
+        }
+      });
+    };
+  }
+});
+
+// ../K45movies-api/providers/moviesda/meta.ts
+var meta_exports = {};
+__export(meta_exports, {
+  getMeta: () => getMeta
+});
+function resolveQualityNodes(start, axios, cheerio, baseUrl, headers) {
+  return __async(this, null, function* () {
+    var _a;
+    let frontier = start.map((item) => __spreadProps(__spreadValues({}, item), {
+      depth: 0
+    }));
+    const leaves = [];
+    let fetches = 0;
+    while (frontier.length > 0) {
+      const next = [];
+      for (const node of frontier) {
+        const depth = (_a = node.depth) != null ? _a : 0;
+        if (getQuality(node.title) || depth >= 2 || fetches >= MAX_PAGE_FETCHES) {
+          leaves.push(node);
+          continue;
+        }
+        fetches++;
+        let sub = [];
+        try {
+          const html = yield fetchWithDeadline(
+            axios,
+            node.url,
+            headers,
+            void 0,
+            1e4
+          );
+          sub = collectFolderLinks(cheerio.load(html), baseUrl);
+        } catch (e) {
+        }
+        if (sub.length === 0) {
+          leaves.push(node);
+          continue;
+        }
+        for (const child of sub) {
+          next.push(__spreadProps(__spreadValues({}, child), { parent: node.title, depth: depth + 1 }));
+        }
+      }
+      frontier = next;
+    }
+    return leaves;
+  });
+}
+function buildLinks(nodes, type) {
+  const titleCounts = /* @__PURE__ */ new Map();
+  for (const node of nodes) {
+    titleCounts.set(node.title, (titleCounts.get(node.title) || 0) + 1);
+  }
+  const links = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const node of nodes) {
+    if (!node.url || seen.has(node.url)) continue;
+    seen.add(node.url);
+    const duplicateTitle = (titleCounts.get(node.title) || 0) > 1;
+    const label = duplicateTitle && node.parent ? `${node.parent} \xB7 ${node.title}` : node.title;
+    const quality = getQuality(node.title, node.url);
+    if (type === "series") {
+      links.push({ title: label, quality, episodesLink: node.url });
+    } else {
+      links.push({
+        title: label,
+        quality,
+        directLinks: [{ title: label, link: node.url, type: "movie" }]
+      });
+    }
+  }
+  return links.sort(
+    (a, b) => Number(b.quality || 0) - Number(a.quality || 0)
+  );
+}
+var console6, MAX_PAGE_FETCHES, getMeta;
+var init_meta = __esm({
+  "../K45movies-api/providers/moviesda/meta.ts"() {
+    "use strict";
+    init_getBaseUrl();
+    init_providerErrors();
+    init_utils();
+    console6 = require_safeConsole().console;
+    MAX_PAGE_FETCHES = 8;
+    getMeta = function(_0) {
+      return __async(this, arguments, function* ({
+        link,
+        providerContext
+      }) {
+        const { axios, cheerio, commonHeaders } = providerContext;
+        const baseUrl = yield getBaseUrl("moviesda");
+        const url = absoluteUrl(baseUrl, link);
+        try {
+          const html = yield fetchWithDeadline(
+            axios,
+            url,
+            commonHeaders,
+            void 0,
+            12e3
+          );
+          const $ = cheerio.load(html);
+          const infoRows = {};
+          $("ul.movie-info li").each((_i, el) => {
+            const key = cleanText($(el).find("strong").first().text()).replace(/:\s*$/, "").toLowerCase();
+            const value = cleanText($(el).find("span").first().text());
+            if (key && value) infoRows[key] = value;
+          });
+          const title = (cleanText(infoRows.movie) || cleanText($("h1").first().text()) || cleanText($("title").text())).replace(
+            /\s*(?:Tamil\s+)?(?:Web Series|Movie[s]?)\s+Download\s+Moviesda.*$/i,
+            ""
+          ).replace(/\s*[-|]\s*Moviesda.*$/i, "").trim();
+          const image = absoluteUrl(
+            baseUrl,
+            $("picture img[src]").first().attr("src") || $(".movie-info-container img[src]").first().attr("src") || $("img.screenshot-img[src]").first().attr("src") || ""
+          ) || posterFor(url);
+          const synopsis = cleanText($(".movie-synopsis").text()).replace(
+            /^synopsis\s*:?\s*/i,
+            ""
+          ) || cleanText($("p.pageDescr").text());
+          const tags = cleanText(infoRows.genres).split(",").map((tag) => cleanText(tag)).filter(Boolean);
+          const cast = cleanText(infoRows.starring).split(",").map((name) => cleanText(name)).filter(Boolean);
+          const rating = cleanText(infoRows["movie rating"]).replace(/\s*\/\s*10$/, "");
+          const children = collectFolderLinks($, baseUrl);
+          const type = /web-series/i.test(url) || /season\s*\d+/i.test(children.map((child) => child.title).join(" ")) ? "series" : "movie";
+          const hasDirectFolders = $(
+            ".folder .left ul li a[href], .folder .dlink a[href]"
+          ).length;
+          let linkList = [];
+          if (children.length > 0) {
+            const leaves = yield resolveQualityNodes(
+              children,
+              axios,
+              cheerio,
+              baseUrl,
+              commonHeaders
+            );
+            linkList = buildLinks(leaves, type);
+          }
+          if (linkList.length === 0 && hasDirectFolders) {
+            const quality = getQuality(title, url);
+            linkList = [
+              type === "series" ? { title: title || "Episodes", quality, episodesLink: url } : {
+                title: title || "Download",
+                quality,
+                directLinks: [
+                  { title: title || "Download", link: url, type: "movie" }
+                ]
+              }
+            ];
+          }
+          if (linkList.length === 0 && type === "series") {
+            linkList = [{ title: title || "Episodes", episodesLink: url }];
+          }
+          return {
+            title,
+            synopsis,
+            image,
+            imdbId: "",
+            tags,
+            cast,
+            rating,
+            type,
+            linkList,
+            webUrl: url
+          };
+        } catch (err) {
+          throwProviderError("Moviesda", "metadata", err);
+        }
+      });
+    };
+  }
+});
+
+// ../K45movies-api/providers/moviesda/stream.ts
+var stream_exports = {};
+__export(stream_exports, {
+  getStream: () => getStream
+});
+function getStream(_0) {
+  return __async(this, arguments, function* ({
+    link,
+    signal,
+    providerContext
+  }) {
+    const { axios, cheerio, commonHeaders } = providerContext;
+    const headers = commonHeaders || {};
+    const streams = [];
+    const visited = /* @__PURE__ */ new Set();
+    const visitedStages = /* @__PURE__ */ new Set();
+    const queue = [
+      { url: link, depth: 0, quality: getQuality(link) }
+    ];
+    const startedAt = Date.now();
+    const addStream = (streamLink, quality) => {
+      if (!streamLink || streams.length >= STREAMS_EARLY_EXIT) return;
+      if (streams.some((stream) => stream.link === streamLink)) return;
+      const extension = streamLink.match(/\.(mp4|mkv|webm)(?:\?|#|$)/i);
+      streams.push({
+        server: `Moviesda ${streams.length + 1}`,
+        link: streamLink,
+        type: extension ? extension[1].toLowerCase() : "mp4",
+        quality,
+        headers
+      });
+    };
+    try {
+      while (queue.length > 0 && streams.length < STREAMS_EARLY_EXIT) {
+        if (Date.now() - startedAt > TOTAL_DEADLINE_MS) break;
+        const current = queue.shift();
+        if (!current.url || visited.has(current.url)) continue;
+        visited.add(current.url);
+        if (isDirectMedia(current.url)) {
+          addStream(current.url, current.quality || getQuality(current.url));
+          continue;
+        }
+        const stageKey = streamStageKey(current.url);
+        if (stageKey && visitedStages.has(stageKey)) continue;
+        if (stageKey) visitedStages.add(stageKey);
+        if (current.depth > MAX_DEPTH) continue;
+        let html = "";
+        try {
+          html = yield fetchWithDeadline(
+            axios,
+            current.url,
+            headers,
+            signal,
+            REQUEST_DEADLINE_MS
+          );
+        } catch (err) {
+          if (current.depth === 0) throw err;
+          continue;
+        }
+        const $ = cheerio.load(html);
+        const pageQuality = getQuality(
+          $("title").text(),
+          $(".line").eq(1).text(),
+          $(".details").text(),
+          current.url
+        ) || current.quality;
+        const mediaSource = absoluteUrl(
+          current.url,
+          $("video source[src]").first().attr("src") || $("source[src]").first().attr("src") || $("video[src]").first().attr("src")
+        );
+        if (mediaSource) {
+          addStream(mediaSource, pageQuality);
+          continue;
+        }
+        const hrefs = [];
+        const addHref = (href) => {
+          const absolute = absoluteUrl(current.url, href);
+          if (absolute) hrefs.push(absolute);
+        };
+        $(".download .dlink a[href], .dlink a[href]").each(
+          (_i, el) => addHref($(el).attr("href"))
+        );
+        if (hrefs.length === 0) {
+          $(".folder .left ul li a[href]").each(
+            (_i, el) => addHref($(el).attr("href"))
+          );
+        }
+        if (hrefs.length === 0) {
+          collectFolderLinks($, current.url).forEach(
+            (item) => addHref(item.url)
+          );
+        }
+        if (hrefs.length === 0) {
+          const embedded = html.match(
+            /https?:\/\/[^"'\s<>]+(?:\.mp4|\.mkv|\.m3u8|(?:download|open)\.php\?dl=[^"'\s<>]*)/gi
+          );
+          (embedded || []).forEach((href) => addHref(href));
+        }
+        for (const href of Array.from(new Set(hrefs)).slice(0, HREFS_PER_PAGE)) {
+          if (isDirectMedia(href)) {
+            addStream(href, getQuality(href) || pageQuality);
+            continue;
+          }
+          queue.push({
+            url: href,
+            depth: current.depth + 1,
+            quality: getQuality(href) || pageQuality
+          });
+        }
+      }
+    } catch (err) {
+      if (streams.length === 0) throwProviderError("Moviesda", "stream", err);
+    }
+    return streams;
+  });
+}
+var console7, REQUEST_DEADLINE_MS, TOTAL_DEADLINE_MS, STREAMS_EARLY_EXIT, MAX_DEPTH, HREFS_PER_PAGE;
+var init_stream = __esm({
+  "../K45movies-api/providers/moviesda/stream.ts"() {
+    "use strict";
+    init_providerErrors();
+    init_utils();
+    console7 = require_safeConsole().console;
+    REQUEST_DEADLINE_MS = 12e3;
+    TOTAL_DEADLINE_MS = 3e4;
+    STREAMS_EARLY_EXIT = 2;
+    MAX_DEPTH = 6;
+    HREFS_PER_PAGE = 4;
+  }
+});
+
+// ../K45movies-api/providers/moviesda/episodes.ts
+var episodes_exports = {};
+__export(episodes_exports, {
+  getEpisodes: () => getEpisodes
+});
+function episodeIndex(title) {
+  const match = title.match(/(\d+)/);
+  return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
+}
+var console8, getEpisodes;
+var init_episodes = __esm({
+  "../K45movies-api/providers/moviesda/episodes.ts"() {
+    "use strict";
+    init_getBaseUrl();
+    init_providerErrors();
+    init_utils();
+    console8 = require_safeConsole().console;
+    getEpisodes = function(_0) {
+      return __async(this, arguments, function* ({
+        url,
+        providerContext
+      }) {
+        const { axios, cheerio, commonHeaders } = providerContext;
+        const baseUrl = yield getBaseUrl("moviesda");
+        const pageUrl = absoluteUrl(baseUrl, url);
+        try {
+          const data = yield fetchWithDeadline(
+            axios,
+            pageUrl,
+            commonHeaders,
+            void 0,
+            12e3
+          );
+          const $ = cheerio.load(data);
+          const episodes = [];
+          const seen = /* @__PURE__ */ new Set();
+          $(".folder").each((_i, el) => {
+            const anchor = $(el).find(".left ul li a[href]").first();
+            const href = anchor.attr("href");
+            if (!href) return;
+            const link = absoluteUrl(baseUrl, href);
+            if (!link || seen.has(link)) return;
+            seen.add(link);
+            const fileName = cleanText(anchor.text()) || cleanText($(el).find(".tblimg img").attr("alt"));
+            const image = absoluteUrl(
+              baseUrl,
+              $(el).find(".tblimg img[src]").first().attr("src")
+            );
+            const size = cleanText($(el).find(".left ul li").eq(1).text()).replace(
+              /^file size\s*:\s*/i,
+              ""
+            );
+            const episodeNumber = fileName.match(/\bEpi(?:sode)?\s*[-_ ]?(\d+)/i);
+            const title = episodeNumber ? `Episode ${episodeNumber[1].padStart(2, "0")}` : fileName.replace(/^moviesda\.mobi\s*-\s*/i, "").replace(/\.mp4$/i, "") || `Episode ${episodes.length + 1}`;
+            episodes.push({
+              title,
+              link,
+              image,
+              description: size || void 0
+            });
+          });
+          if (episodes.length > 0) {
+            return episodes.sort((a, b) => episodeIndex(a.title) - episodeIndex(b.title));
+          }
+          return collectFolderLinks($, baseUrl).map((item) => ({
+            title: item.title,
+            link: item.url
+          }));
+        } catch (err) {
+          throwProviderError("Moviesda", "episodes", err);
+        }
+      });
+    };
+  }
+});
+
+// ../K45movies-api/providers/moviesda/moviesda.entry.js
+Object.assign(exports, (init_catalog(), __toCommonJS(catalog_exports)));
+Object.assign(exports, (init_posts(), __toCommonJS(posts_exports)));
+Object.assign(exports, (init_meta(), __toCommonJS(meta_exports)));
+Object.assign(exports, (init_stream(), __toCommonJS(stream_exports)));
+Object.assign(exports, (init_episodes(), __toCommonJS(episodes_exports)));

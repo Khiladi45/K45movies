@@ -1,16 +1,18 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { startDownload } from "@/services/downloadManager";
 import { useYtStreamInfo } from "../hooks";
 import { useYtHiddenStore, useYtLibraryStore } from "../store";
-import { useYtUiStore } from "../playerStore";
+import { useYtPlayerStore, useYtUiStore } from "../playerStore";
+import { clearOldManifests } from "../api";
 import { notify, shareVideo } from "../utils";
 import { YT } from "../theme";
 import type { YtDownloadOption, YtVideo } from "../types";
 import YtSheet from "./YtSheet";
 import YtToast from "./YtToast";
-import YtMiniPlayer from "./YtMiniPlayer";
+import YtWatchHost from "./YtWatchHost";
+import { useFooterStore } from "@/navigation/footerBar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -150,18 +152,26 @@ function DownloadSheet() {
   );
 }
 
-/** Sheets and toast shared by every screen of the YouTube layout. */
 const TAB_ROUTES = ["HomeTab", "Watchlist", "Profile", "Providers"];
-const HIDE_MINI_ON = ["YtVideo", "Shorts", "Player"];
+/** Screens with a player of their own. */
+const PLAYER_ROUTES = ["Shorts", "Player"];
 
+/** The video player, sheets and toast shared by every screen of the YouTube layout. */
 export default function YtOverlays({ routeName }: { routeName?: string }) {
   const insets = useSafeAreaInsets();
-  const showMini = !!routeName && !HIDE_MINI_ON.includes(routeName);
+  const footerHidden = useFooterStore((s) => s.hidden);
   // Above the footer on tab screens, above the gesture bar elsewhere.
-  const miniBottom = (TAB_ROUTES.includes(routeName ?? "") ? 50 + insets.bottom : insets.bottom) + 12;
+  const bottom = (TAB_ROUTES.includes(routeName ?? "HomeTab") && !footerHidden ? 57 + insets.bottom : insets.bottom) + 12;
+
+  useEffect(() => {
+    clearOldManifests();
+    // Another layout has its own player, so this one must not play on.
+    return () => useYtPlayerStore.getState().close();
+  }, []);
+
   return (
     <>
-      {showMini ? <YtMiniPlayer bottom={miniBottom} /> : null}
+      <YtWatchHost bottom={bottom} suspended={PLAYER_ROUTES.includes(routeName ?? "")} />
       <MenuSheet />
       <DownloadSheet />
       <YtToast />

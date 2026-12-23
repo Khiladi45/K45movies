@@ -1,10 +1,52 @@
-import { NativeModules, Platform } from "react-native";
+import { DeviceEventEmitter, NativeModules, Platform } from "react-native";
 import type { PlayableStream } from "./streams";
 
 type K45MuxNative = {
   mux(videoUri: string, audioUri: string, outputUri: string): Promise<number>;
   appendFile?(sourceUri: string, targetUri: string): Promise<number>;
+  download?(
+    id: string,
+    url: string,
+    headers: Record<string, string>,
+    destUri: string,
+  ): Promise<number>;
+  cancelDownload?(id: string): void;
 };
+
+let transferSeq = 0;
+
+/** True when this build can download through the app's own network client. */
+export const hasNativeDownload = () => !!native()?.download;
+
+/**
+ * Downloads a file through the same network client the player uses, so hosts
+ * that only resolve over DNS-over-HTTPS download too. Rejects on abort.
+ */
+export async function downloadNative(
+  url: string,
+  headers: Record<string, string>,
+  destUri: string,
+  signal: AbortSignal,
+  onProgress?: (written: number, total: number) => void,
+): Promise<number> {
+  const module = native();
+  if (!module?.download) throw new Error("Native downloads are unavailable.");
+  if (signal.aborted) throw new Error("Download cancelled");
+  const id = `t${Date.now()}-${transferSeq++}`;
+  const subscription = onProgress
+    ? DeviceEventEmitter.addListener("K45DownloadProgress", (event: any) => {
+        if (event?.id === id) onProgress(event.written, event.total);
+      })
+    : null;
+  const onAbort = () => module.cancelDownload?.(id);
+  signal.addEventListener("abort", onAbort);
+  try {
+    return await module.download(id, url, headers, destUri);
+  } finally {
+    subscription?.remove();
+    signal.removeEventListener("abort", onAbort);
+  }
+}
 
 /**
  * Appends `sourceUri` to `targetUri` natively and deletes the source.

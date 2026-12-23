@@ -172,9 +172,9 @@ export default function SourcesPanel({
     return (
       <View style={styles.empty}>
         <Ionicons name="extension-puzzle-outline" size={40} color="#444" />
-        <Text style={styles.emptyTitle}>No providers installed</Text>
+        <Text style={styles.emptyTitle}>No realms claimed yet</Text>
         <Text style={styles.emptyText}>
-          Install a provider from the Providers tab to find streams for this title.
+          Claim a realm from the Realms tab to find streams for this title.
         </Text>
       </View>
     );
@@ -218,7 +218,7 @@ export default function SourcesPanel({
           <Text style={styles.emptyTitle}>No streams found</Text>
           <Text style={styles.emptyText}>
             {emptyText ||
-              "None of your installed providers returned this title. Try installing more providers."}
+              "None of your realms has this title. Try claiming more realms."}
           </Text>
         </View>
       ) : null}

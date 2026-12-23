@@ -24,12 +24,12 @@ export type YtWatch = {
 export type YtHomeTab = {
   key: string;
   label: string;
-  /** Query sent to the YouTube provider's getPosts(). */
-  filter: string;
-  /** Query used for this tab's Shorts shelf. */
-  shortsFilter: string;
-  /** When set, the tab mixes these topics into one endless feed. */
-  topics?: string[];
+  /** Searches mixed into one endless feed. */
+  topics: string[];
+  /** Also draw on watch history, likes and searches. */
+  personal?: boolean;
+  /** False when the topics carry their own result filter. */
+  fresh?: boolean;
 };
 
 export type YtComment = {
@@ -49,6 +49,8 @@ export type YtCommentsPage = {
   count: string;
   /** Token for the next page; undefined when there are no more comments. */
   continuation?: string;
+  /** "Top" and "Newest", each with the token that loads it. */
+  sorts?: { label: string; token: string }[];
 };
 
 /** One rendition offered in the gear menu or the download sheet. */

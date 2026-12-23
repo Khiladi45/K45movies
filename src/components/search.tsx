@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { useFooterScroll, useFooterSpace } from "@/navigation/footerBar";
 import {
   View,
   TextInput,
@@ -11,6 +12,7 @@ import {
   Keyboard,
   ActivityIndicator,
 } from "react-native";
+import PosterImage from "@/components/PosterImage";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useThemeStore } from "../store/useThemeStore";
@@ -20,6 +22,8 @@ import { useSearch } from "../hooks/useSearch";
 import Skeleton from "./Skeleton";
 
 export default function GlobalSearch({ navigation }: any) {
+  const footerScroll = useFooterScroll();
+  const footerSpace = useFooterSpace();
   const { primaryColor } = useThemeStore();
   const { installedProviders, activeProvider } = useProviderStore();
   const searchHistory = useSearchHistoryStore((s) => s.history);
@@ -136,7 +140,7 @@ export default function GlobalSearch({ navigation }: any) {
           <TextInput
             ref={inputRef}
             style={styles.input}
-            placeholder="Search installed providers..."
+            placeholder="Search all your realms..."
             placeholderTextColor="#8b93a0"
             value={query}
             onChangeText={setQuery}
@@ -320,7 +324,7 @@ export default function GlobalSearch({ navigation }: any) {
             <View style={styles.searchingMore}>
               <ActivityIndicator size="small" color={primaryColor} />
               <Text style={styles.searchingMoreText}>
-                Searching {pendingCount} more provider{pendingCount === 1 ? "" : "s"}…
+                Searching {pendingCount} more realm{pendingCount === 1 ? "" : "s"}…
               </Text>
             </View>
           ) : null
@@ -367,8 +371,10 @@ export default function GlobalSearch({ navigation }: any) {
                     onPress={() => handleMoviePress(item)}
                   >
                     <View style={styles.posterContainer}>
-                      <Image
-                        source={{ uri: item.image }}
+                      <PosterImage
+                        uri={item.image}
+                        title={item.title}
+                        link={item.link}
                         style={styles.poster}
                       />
                     </View>
@@ -384,7 +390,8 @@ export default function GlobalSearch({ navigation }: any) {
             </View>
           );
         }}
-        contentContainerStyle={styles.listContent}
+        {...footerScroll}
+                contentContainerStyle={{ paddingBottom: footerSpace }}
       />
     </SafeAreaView>
   );
@@ -431,7 +438,6 @@ const styles = StyleSheet.create({
   searchButtonText: { color: "#fff", fontWeight: "700", fontSize: 14 },
 
   content: { flex: 1 },
-  listContent: { paddingBottom: 40 },
 
   historyContainer: { paddingHorizontal: 16, paddingTop: 10 },
   historyHeader: {

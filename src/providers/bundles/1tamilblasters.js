@@ -1,1 +1,908 @@
-var F=Object.defineProperty,Rt=Object.defineProperties,qt=Object.getOwnPropertyDescriptor,Ct=Object.getOwnPropertyDescriptors,At=Object.getOwnPropertyNames,tt=Object.getOwnPropertySymbols;var rt=Object.prototype.hasOwnProperty,Lt=Object.prototype.propertyIsEnumerable;var et=(t,e,r)=>e in t?F(t,e,{enumerable:!0,configurable:!0,writable:!0,value:r}):t[e]=r,L=(t,e)=>{for(var r in e||(e={}))rt.call(e,r)&&et(t,r,e[r]);if(tt)for(var r of tt(e))Lt.call(e,r)&&et(t,r,e[r]);return t},B=(t,e)=>Rt(t,Ct(e));var T=(t,e,r)=>()=>{if(r)throw r[0];try{return t&&(e=t(t=0)),e}catch(n){throw r=[n],n}};var Bt=(t,e)=>()=>{try{return e||t((e={exports:{}}).exports,e),e.exports}catch(r){throw e=0,r}},M=(t,e)=>{for(var r in e)F(t,r,{get:e[r],enumerable:!0})},Mt=(t,e,r,n)=>{if(e&&typeof e=="object"||typeof e=="function")for(let c of At(e))!rt.call(t,c)&&c!==r&&F(t,c,{get:()=>e[c],enumerable:!(n=qt(e,c))||n.enumerable});return t};var O=t=>Mt(F({},"__esModule",{value:!0}),t);var g=(t,e,r)=>new Promise((n,c)=>{var u=i=>{try{s(r.next(i))}catch(l){c(l)}},a=i=>{try{s(r.throw(i))}catch(l){c(l)}},s=i=>i.done?n(i.value):Promise.resolve(i.value).then(u,a);s((r=r.apply(t,e)).next())});var E=Bt((oe,it)=>{"use strict";var z=globalThis.console||{},Ot=/\bhttps?:\/\/[^\s"'<>`]+/gi,zt=/\b(authorization|proxy-authorization|cookie|set-cookie)\s*[:=]\s*[^\n\r]+/gi,Dt=/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi,Ht=/((?:^|[?&;\s])(?:x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|token|api[-_]?key|key|auth|password|passwd|secret|session(?:id)?|sp|se|sv|st|skoid|sktid)=)[^\s&"'<>]*/gi,It=/^(authorization|proxy-authorization|cookie|set-cookie|x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|tokens?|access[_-]?token|refresh[_-]?token|api[_-]?key|key|auth|password|passwd|secret|session(?:id)?|signed[_-]?url|url)$/i,nt=2e3,jt=4,W=50;function Ft(t){let e=/^(https?):\/\/(?:[^/?#@\s]*@)?([^/?#\s]+)/i.exec(t);return e?e[1].toLowerCase()+"://"+e[2]+"/\u2026":"[url]"}function Q(t){let e=t.replace(Ot,Ft).replace(zt,"$1: [redacted]").replace(Dt,"$1 [redacted]").replace(Ht,"$1[redacted]");return e.length>nt&&(e=e.slice(0,nt)+`\u2026 (${t.length} chars)`),e}function J(t,e,r){if(t==null)return t;let n=typeof t;if(n==="string")return Q(t);if(n==="number"||n==="boolean"||n==="bigint")return t;if(n==="function")return"[function]";if(n==="symbol")return String(t);if(e>=jt)return Array.isArray(t)?"[Array]":"[Object]";if(r.has(t))return"[circular]";if(r.add(t),t instanceof Error)return{name:t.name,message:Q(String(t.message||"")),stack:Q(String(t.stack||""))};if(Array.isArray(t)){let a=t.slice(0,W).map(s=>J(s,e+1,r));return t.length>W&&a.push(`\u2026 (${t.length-W} more)`),a}let c={},u=Object.keys(t).slice(0,W);for(let a of u)c[a]=It.test(a)?"[redacted]":J(t[a],e+1,r);return c}function Wt(t){let e=typeof WeakSet=="function"?new WeakSet:null;return Array.prototype.map.call(t,r=>e?J(r,0,e):Q(String(r)))}var st=Object.create(z);for(let t of["log","info","warn","error","debug"]){let e=typeof z[t]=="function"?z[t]:z.log;st[t]=function(...r){try{typeof e=="function"&&e.apply(z,Wt(r))}catch(n){}}}it.exports={console:st}});var ot={};M(ot,{catalog:()=>Qt,genres:()=>Gt});var ae,Qt,Gt,at=T(()=>{"use strict";ae=E().console,Qt=[{title:"Latest",filter:"/"},{title:"Tamil Movies 2026",filter:"/category/tamil-movies/tamil-movies-2026/"},{title:"Tamil Movies 2025",filter:"/category/tamil-movies/tamil-movies-2025/"},{title:"Tamil Dubbed",filter:"/category/tamil-movies/tamil-dubbed-movies/"},{title:"Telugu Movies 2026",filter:"/category/telugu-movies/telugu-movies-2026/"},{title:"Malayalam Movies 2026",filter:"/category/malayalam-movies/malayalam-movies-2026/"},{title:"Kannada Movies 2026",filter:"/category/kannada-movies/kannada-movies-2026/"},{title:"Hindi Movies 2026",filter:"/category/hindi-movies/hindi-movies-2026/"},{title:"English Movies 2026",filter:"/category/english-movies/english-movies-2026/"}],Gt=[]});function Vt(){var e;let t=typeof providerGlobal!="undefined"&&providerGlobal?providerGlobal:globalThis;return(e=t.__vegaProviderBaseUrlCache__)!=null||(t.__vegaProviderBaseUrlCache__={expiresAt:0}),t.__vegaProviderBaseUrlCache__}function Xt(){return g(this,null,function*(){let t=Vt();if(t.data&&Date.now()<t.expiresAt)return t.data;if(t.request)return t.request;let e=fetch(Nt).then(r=>g(null,null,function*(){if(!r.ok)throw new Error(`URL configuration request failed: ${r.status}`);let n=yield r.json();return Y.log("Fetched provider URL configuration"),t.data=n,t.expiresAt=Date.now()+Kt,n})).catch(r=>{if(t.data)return Y.warn("Using stale provider URL configuration",r),t.data;throw r}).finally(()=>{t.request=void 0});return Object.defineProperty(t,"request",{configurable:!0,enumerable:!1,value:e,writable:!0}),e})}var Y,Nt,Kt,S,G=T(()=>{"use strict";Y=E().console,Nt="https://raw.githubusercontent.com/Khiladi45/K45movies-api/main/urls.json",Kt=3600*1e3;S=t=>g(null,null,function*(){var e,r;try{return(r=(e=(yield Xt())[t])==null?void 0:e.url)!=null?r:""}catch(n){throw Y.error(`Error fetching baseUrl: ${t}`,n),n}})});function Jt(t){if(t instanceof Error)return t.message;if(typeof t=="string")return t;try{return JSON.stringify(t)}catch(e){return String(t)}}function P(t,e,r){var i,l;let n=r==null?void 0:r.response,c=n==null?void 0:n.status,u=n==null?void 0:n.statusText,a=((i=n==null?void 0:n.config)==null?void 0:i.url)||((l=r==null?void 0:r.config)==null?void 0:l.url),s=[c?`HTTP ${c}${u?` ${u}`:""}`:"",a?`URL ${a}`:"",Jt(r)].filter(Boolean);throw new Error(`${t} ${e} failed: ${s.join(" | ")}`)}var ue,D=T(()=>{"use strict";ue=E().console});var me,y,w,N,Z,ct,K,lt,ut,dt,_,$,H=T(()=>{"use strict";me=E().console,y=t=>(t||"").replace(/&nbsp;/gi," ").replace(/\s+/g," ").trim(),w=t=>{let e=t.match(/(?:^|[^\d])(2160|1080|720|480|360)p?(?:[^\d]|$)/i);if(e)return e[1];if(/\b4k\b/i.test(t))return"2160"},N=t=>y(t).replace(/\s*[-–|]\s*Tamil\s*Blasters.*$/i,"").replace(/\s*[-–]\s*Tamilblasters.*$/i,"").trim().replace(/\s+(Tamil|Telugu|Hindi|Malayalam|Kannada|English)$/i,"").trim(),Z=t=>/\bS\d{1,2}\s*E\d{1,3}\b|\bseason\s*\d|\bweb[\s-]?series\b|\bepisode\s*[-–:]?\s*\d/i.test(t),ct=t=>/\/files\/[^?#]+\.(?:mkv|mp4|avi|webm)\b/i.test(t)||/\/download\/files\//i.test(t),K=t=>/luluvido\.|lulustream\.|lulust\.|luluvid\.|luvbx\.|mbfile\.|filelions\.|streamruby\.|vidhide\.|dood(?:stream|watch)\./i.test(t),lt=t=>/ultrashow\.|ultra.*\.club/i.test(t),ut=t=>{let e=t.indexOf("eval(function(p,a,c,k");if(e<0)return null;let r=t.indexOf("}('",e);if(r<0)return null;let n=/',(\d+),(\d+),'([^']*)'\.split\('\|'\)/g;n.lastIndex=r;let c=n.exec(t);if(!c||c.index<=r)return null;let u=t.slice(r+3,c.index),a=Number(c[1]),s=Number(c[2]);if(a<2||a>36||s>2048||u.length>128e3)return null;let i=c[3].split("|"),l=u;for(let o=s-1;o>=0;o--){let d=o.toString(a);i[o]&&(l=l.replace(new RegExp(`\\b${d}\\b`,"g"),()=>i[o]))}return l},dt=t=>{let e=t.match(/(?:file|src)\s*:\s*["']([^"']*(?:\.m3u8|\.mp4|\.mkv)[^"']*)["']/i);return e?e[1].replace(/\\\//g,"/").replace(/\\u0026/g,"&"):null},_=(t,e)=>{let r=[],n=new Set,c="";return e.find("p, iframe").each((u,a)=>{if((a.tagName||"").toLowerCase()==="p"){let l=y(t(a).text());/^(?:player|episode|ep)\s*[:\-–]?\s*\d+/i.test(l)&&(c=l);return}let i=t(a).attr("src")||t(a).attr("data-src")||"";!i||n.has(i)||(n.add(i),r.push({title:c||`Player ${r.length+1}`,url:i,quality:w(i)||w(c)}),c="")}),e.find("iframe[src]").each((u,a)=>{let s=t(a).attr("src")||"";!s||n.has(s)||(n.add(s),r.push({title:`Player ${r.length+1}`,url:s,quality:w(s)}))}),r},$=(t,e)=>{let r=[],n=new Set;return e.find("a[href]").each((c,u)=>{var m;let a=t(u).attr("href")||"";if(!/\/files\/[^/?#]+\.(?:mkv|mp4|avi|webm)\b/i.test(a)||n.has(a))return;n.add(a);let s=a.split("/").pop()||"";try{s=decodeURIComponent(s)}catch(f){}let i=w(s),l=/hevc|x265/i.test(s)?"HEVC":"x264",o=(m=s.match(/(\d+(?:\.\d+)?\s*(?:GB|MB))/i))==null?void 0:m[1],d=[i?`${i}p`:"",l,o].filter(Boolean).join(" ");r.push({title:d||s,url:a,quality:i})}),r}});var ht={};M(ht,{getPosts:()=>Zt,getSearchPosts:()=>te});function ft(t,e,r,n){return g(this,null,function*(){var i;let c=I.get(e);if(c&&Date.now()-c.at<Yt)return c.html;let u=new AbortController,a=setTimeout(()=>u.abort(),mt),s=()=>u.abort();r==null||r.addEventListener("abort",s);try{let l=yield t.get(e,{signal:u.signal,headers:n,timeout:mt,maxRedirects:5}),o=typeof l.data=="string"?l.data:String((i=l.data)!=null?i:"");return o&&(I.size>=6&&I.delete(I.keys().next().value),I.set(e,{at:Date.now(),html:o})),o}finally{clearTimeout(a),r==null||r.removeEventListener("abort",s)}})}function gt(t,e){let r=[],n=new Set;return t("article").each((c,u)=>{let a=t(u),s=a.find(".entry-title a, h2 a, h3 a").first(),i=s.attr("href")||"";if(!i)return;let l=/^https?:\/\//i.test(i)?i:new URL(i,e).href;if(n.has(l))return;n.add(l);let o=a.find(".nv-post-thumbnail-wrap img, .wp-post-image, img").first(),d=o.attr("src")||o.attr("data-src")||o.attr("data-lazy-src")||"";r.push({title:N(y(s.text()))||y(s.text()),link:l,image:d?new URL(d,e).href:""})}),r}var pe,mt,Yt,I,pt,Zt,te,yt=T(()=>{"use strict";G();D();H();pe=E().console,mt=15e3,Yt=3*6e4,I=new Map;pt=(t,e)=>e<=1?t:`${t.replace(/\/+$/,"")}/page/${e}/`;Zt=function(c){return g(this,arguments,function*({filter:t,page:e,signal:r,providerContext:n}){let{axios:u,cheerio:a,commonHeaders:s}=n,i=(yield S("1tamilblasters"))||"https://www.1tamilblasters.blog",l=s||{},o=!t||t==="/"?"/":t,d=pt(`${i}${o.startsWith("/")?o:`/${o}`}`,e);try{let m=yield ft(u,d,r,l);return gt(a.load(m),i)}catch(m){P("1TamilBlasters","posts",m)}})},te=function(c){return g(this,arguments,function*({searchQuery:t,page:e,signal:r,providerContext:n}){let{axios:u,cheerio:a,commonHeaders:s}=n,i=(yield S("1tamilblasters"))||"https://www.1tamilblasters.blog",l=s||{},o=y(t);if(!o)return[];try{let d=pt(`${i}/search/${encodeURIComponent(o)}/`,e),m=yield ft(u,d,r,l);return gt(a.load(m),i)}catch(d){P("1TamilBlasters","search posts",d)}})}});var wt={};M(wt,{getMeta:()=>re});function ee(t,e,r){return g(this,null,function*(){var u;let n=new AbortController,c=setTimeout(()=>n.abort(),bt);try{let a=yield t.get(e,{headers:r,signal:n.signal,timeout:bt});return typeof a.data=="string"?a.data:String((u=a.data)!=null?u:"")}finally{clearTimeout(c)}})}var we,bt,re,vt=T(()=>{"use strict";G();D();H();we=E().console,bt=15e3;re=function(r){return g(this,arguments,function*({link:t,providerContext:e}){var i;let{axios:n,cheerio:c,commonHeaders:u}=e,a=(yield S("1tamilblasters"))||"https://www.1tamilblasters.blog",s=new URL(t,`${a}/`).href;try{let l=yield ee(n,s,u),o=c.load(l),d=y(o("h1.entry-title").first().text())||y(o("h1").first().text())||y(o("meta[property='og:title']").attr("content"))||y(o("title").text()),m=N(d)||d,f=y(o("meta[property='og:image']").attr("content")),p=o(".entry-content").first().length?o(".entry-content").first():o("article").first(),h=v=>/^(?:movie|film)\s*name\s*:|directed (?:and written )?by\s*:|starring by\s*:|^genres?\s*:/i.test(v),x=[];p.find("p").each((v,C)=>{let A=y(o(C).text());A&&!h(A)&&!/^(?:player|episode|ep)\s*[:\-–]?\s*\d+/i.test(A)&&!/^(?:quality|format)/i.test(A)&&x.push(A)});let R=y(o("meta[property='og:description']").attr("content"))||y(o("meta[name='description']").attr("content"))||"",U=(R&&!h(R)?R:"")||x.sort((v,C)=>C.length-v.length)[0]||"",b=_(o,p),k=$(o,p),$t=`${d} ${x.join(" ")}`,q=Z($t)||Z(s),X=[];return b.length>0&&X.push({title:q?"Watch Episodes":"Watch Online",quality:((i=b[0])==null?void 0:i.quality)||w(d),directLinks:b.map((v,C)=>({title:q?v.title.replace(/^Player/i,"Episode"):v.title||`Player ${C+1}`,link:v.url,type:q?"series":"movie"}))}),k.length>0&&X.push({title:"Download",directLinks:k.map(v=>({title:v.title,link:v.url,type:q?"series":"movie"}))}),{title:m,synopsis:U,image:f,imdbId:"",tags:[],type:q?"series":"movie",linkList:X,webUrl:s}}catch(l){P("1TamilBlasters","metadata",l)}})}});var kt={};M(kt,{getStream:()=>ne});function j(t,e,r,n){return g(this,null,function*(){var s,i,l;let c=new AbortController,u=setTimeout(()=>c.abort(),xt),a=()=>c.abort();n!=null&&n.aborted&&c.abort(),n==null||n.addEventListener("abort",a);try{let o=yield t.get(e,{headers:r,signal:c.signal,timeout:xt,maxRedirects:5});return{html:typeof o.data=="string"?o.data:"",url:((s=o.request)==null?void 0:s.responseURL)||((l=(i=o.request)==null?void 0:i.res)==null?void 0:l.responseUrl)||e}}finally{clearTimeout(u),n==null||n.removeEventListener("abort",a)}})}function Et(t,e,r){var l;let n=[],c=new Set,u=(o,d,m)=>{let f=o.replace(/\\\//g,"/").replace(/\\u0026/g,"&").replace(/&amp;/g,"&").replace(/\\$/,""),p;try{p=new URL(f,e).href}catch(h){return}/^https?:\/\//i.test(p)&&(!p||c.has(p)||(c.add(p),n.push({server:`1TamilBlasters ${n.length+1}`,link:p,type:d,quality:m,headers:B(L({},r),{Referer:e})})))},a=ut(t);if(a){let o=dt(a);o&&u(o,V(o),w(a))}let s=(l=t.match(/["'](https?:\/\/[^"']+\.m3u8[^"']*)["']/i))==null?void 0:l[1];s&&u(s,"m3u8",w(s));let i=t.match(/<(?:source|video)[^>]+src=["']([^"']*\.(?:m3u8|mp4|mkv)[^"']*)["']/i);return i&&u(i[1],V(i[1]),w(i[1])),n}function Pt(t,e,r,n,c){return g(this,null,function*(){let u=(s,i)=>{let l=e.load(s),o="";return l("a[href]").each((d,m)=>{if(o)return;let f=l(m).attr("href")||"";/response-content-disposition|amazonaws\.com|X-Amz-Signature/i.test(f)&&(o=/^https?:\/\//i.test(f)?f:new URL(f,i).href)}),o||null},a=(s,i)=>{let l=e.load(s),o="";return l("a[href]").each((d,m)=>{if(o)return;let f=l(m).attr("href")||"";/\/download\/files\//i.test(f)&&(o=/^https?:\/\//i.test(f)?f:new URL(f,i).href)}),o||null};try{let s=yield j(t,r,n,c),i=w(r),l=u(s.html,s.url);if(l)return{link:l,quality:i};let o=a(s.html,s.url);if(!o)return null;let d=yield j(t,o,B(L({},n),{Referer:s.url}),c),m=u(d.html,d.url);return m?{link:m,quality:i}:null}catch(s){return null}})}function ne(n){return g(this,arguments,function*({link:t,signal:e,providerContext:r}){let{axios:c,cheerio:u,commonHeaders:a}=r,s=a||{},i=[],l=new Set,o=(d,m,f,p,h=s)=>{!m||l.has(m)||(l.add(m),i.push({server:d,link:m,type:f,quality:p,headers:h}))};try{if(ct(t)){let f=yield Pt(c,u,t,s,e);return f&&o("1TamilBlasters Download",f.link,V(f.link),f.quality),i}if(/1tamilblasters\./i.test(t)){let f=yield j(c,t,s,e),p=u.load(f.html),h=p(".entry-content").first().length?p(".entry-content").first():p("article").first(),x=_(p,h).slice(0,2);for(let U of x){let b=yield j(c,U.url,B(L({},s),{Referer:f.url}),e).catch(()=>null);if(b){for(let k of Et(b.html,b.url,s))o(k.server,k.link,k.type,k.quality,k.headers);if(i.length>=2)break}}let R=$(p,h).slice(0,2);for(let U of R){let b=yield Pt(c,u,U.url,s,e);b&&o(`1TamilBlasters ${U.title}`,b.link,V(b.link),b.quality)}return i}let m=yield j(c,t,B(L({},s),{Referer:"https://www.1tamilblasters.blog/"}),e);for(let f of Et(m.html,m.url,s))o(f.server,f.link,f.type,f.quality,f.headers);return i.length===0&&(K(t)||lt(t))&&o("1TamilBlasters Embed",t,"embed",w(t)),i}catch(d){i.length===0&&P("1TamilBlasters","stream",d)}return i})}var ke,xt,V,Tt=T(()=>{"use strict";D();H();ke=E().console,xt=15e3;V=t=>/\.m3u8/i.test(t)?"m3u8":/\.mkv/i.test(t)?"mkv":"mp4"});var Ut={};M(Ut,{getEpisodes:()=>se});var _e,St,se,_t=T(()=>{"use strict";G();D();H();_e=E().console,St=15e3,se=function(r){return g(this,arguments,function*({url:t,providerContext:e}){var i;let{axios:n,cheerio:c,commonHeaders:u}=e,a=(yield S("1tamilblasters"))||"https://www.1tamilblasters.blog",s=new URL(t,`${a}/`).href;if(K(s))return[{title:"Watch Episode",link:s}];try{let l=new AbortController,o=setTimeout(()=>l.abort(),St);try{let d=yield n.get(s,{headers:u,signal:l.signal,timeout:St}),m=c.load(typeof d.data=="string"?d.data:String((i=d.data)!=null?i:"")),f=m(".entry-content").first().length?m(".entry-content").first():m("article").first(),p=_(m,f);return p.length>0?p.map((h,x)=>({title:h.title?h.title.replace(/^Player/i,"Episode"):`Episode ${x+1}`,link:h.url})):$(m,f).map((h,x)=>({title:h.title||`Download ${x+1}`,link:h.url}))}finally{clearTimeout(o)}}catch(l){P("1TamilBlasters","episodes",l)}})}});Object.assign(exports,(at(),O(ot)));Object.assign(exports,(yt(),O(ht)));Object.assign(exports,(vt(),O(wt)));Object.assign(exports,(Tt(),O(kt)));Object.assign(exports,(_t(),O(Ut)));
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __esm = (fn, res, err) => function __init() {
+  if (err) throw err[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e) {
+    throw err = [e], e;
+  }
+};
+var __commonJS = (cb, mod) => function __require() {
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
+
+// src/providers/shims/safeConsole.js
+var require_safeConsole = __commonJS({
+  "src/providers/shims/safeConsole.js"(exports2, module2) {
+    "use strict";
+    var real = globalThis.console || {};
+    var URL_RE = /\bhttps?:\/\/[^\s"'<>`]+/gi;
+    var HEADER_RE = /\b(authorization|proxy-authorization|cookie|set-cookie)\s*[:=]\s*[^\n\r]+/gi;
+    var BEARER_RE = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi;
+    var SECRET_RE = /((?:^|[?&;\s])(?:x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|token|api[-_]?key|key|auth|password|passwd|secret|session(?:id)?|sp|se|sv|st|skoid|sktid)=)[^\s&"'<>]*/gi;
+    var SECRET_KEY_RE = /^(authorization|proxy-authorization|cookie|set-cookie|x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|tokens?|access[_-]?token|refresh[_-]?token|api[_-]?key|key|auth|password|passwd|secret|session(?:id)?|signed[_-]?url|url)$/i;
+    var MAX_STRING = 2e3;
+    var MAX_DEPTH = 4;
+    var MAX_ITEMS = 50;
+    function scrubUrl(url) {
+      const match = /^(https?):\/\/(?:[^/?#@\s]*@)?([^/?#\s]+)/i.exec(url);
+      return match ? match[1].toLowerCase() + "://" + match[2] + "/\u2026" : "[url]";
+    }
+    function sanitizeString(value) {
+      let out = value.replace(URL_RE, scrubUrl).replace(HEADER_RE, "$1: [redacted]").replace(BEARER_RE, "$1 [redacted]").replace(SECRET_RE, "$1[redacted]");
+      if (out.length > MAX_STRING) {
+        out = out.slice(0, MAX_STRING) + `\u2026 (${value.length} chars)`;
+      }
+      return out;
+    }
+    function sanitizeValue(value, depth, seen) {
+      if (value == null) return value;
+      const type = typeof value;
+      if (type === "string") return sanitizeString(value);
+      if (type === "number" || type === "boolean" || type === "bigint") return value;
+      if (type === "function") return "[function]";
+      if (type === "symbol") return String(value);
+      if (depth >= MAX_DEPTH) return Array.isArray(value) ? "[Array]" : "[Object]";
+      if (seen.has(value)) return "[circular]";
+      seen.add(value);
+      if (value instanceof Error) {
+        return {
+          name: value.name,
+          message: sanitizeString(String(value.message || "")),
+          stack: sanitizeString(String(value.stack || ""))
+        };
+      }
+      if (Array.isArray(value)) {
+        const out2 = value.slice(0, MAX_ITEMS).map((item) => sanitizeValue(item, depth + 1, seen));
+        if (value.length > MAX_ITEMS) out2.push(`\u2026 (${value.length - MAX_ITEMS} more)`);
+        return out2;
+      }
+      const out = {};
+      const keys = Object.keys(value).slice(0, MAX_ITEMS);
+      for (const key of keys) {
+        out[key] = SECRET_KEY_RE.test(key) ? "[redacted]" : sanitizeValue(value[key], depth + 1, seen);
+      }
+      return out;
+    }
+    function sanitize(args) {
+      const seen = typeof WeakSet === "function" ? /* @__PURE__ */ new WeakSet() : null;
+      return Array.prototype.map.call(
+        args,
+        (arg) => seen ? sanitizeValue(arg, 0, seen) : sanitizeString(String(arg))
+      );
+    }
+    var QUIET_LEVELS = /* @__PURE__ */ new Set(["log", "info", "debug"]);
+    var safeConsole = Object.create(real);
+    for (const method of ["log", "info", "warn", "error", "debug"]) {
+      const target = typeof real[method] === "function" ? real[method] : real.log;
+      const quiet = QUIET_LEVELS.has(method);
+      safeConsole[method] = function(...args) {
+        if (quiet && !globalThis.__K45_PROVIDER_LOGS__) return;
+        try {
+          if (typeof target === "function") target.apply(real, sanitize(args));
+        } catch (e) {
+        }
+      };
+    }
+    module2.exports = { console: safeConsole };
+  }
+});
+
+// ../K45movies-api/providers/1tamilblasters/catalog.ts
+var catalog_exports = {};
+__export(catalog_exports, {
+  catalog: () => catalog,
+  genres: () => genres
+});
+var console, catalog, genres;
+var init_catalog = __esm({
+  "../K45movies-api/providers/1tamilblasters/catalog.ts"() {
+    "use strict";
+    console = require_safeConsole().console;
+    catalog = [
+      { title: "Latest", filter: "/" },
+      {
+        title: "Tamil Movies 2026",
+        filter: "/category/tamil-movies/tamil-movies-2026/"
+      },
+      {
+        title: "Tamil Movies 2025",
+        filter: "/category/tamil-movies/tamil-movies-2025/"
+      },
+      {
+        title: "Tamil Dubbed",
+        filter: "/category/tamil-movies/tamil-dubbed-movies/"
+      },
+      {
+        title: "Telugu Movies 2026",
+        filter: "/category/telugu-movies/telugu-movies-2026/"
+      },
+      {
+        title: "Malayalam Movies 2026",
+        filter: "/category/malayalam-movies/malayalam-movies-2026/"
+      },
+      {
+        title: "Kannada Movies 2026",
+        filter: "/category/kannada-movies/kannada-movies-2026/"
+      },
+      {
+        title: "Hindi Movies 2026",
+        filter: "/category/hindi-movies/hindi-movies-2026/"
+      },
+      {
+        title: "English Movies 2026",
+        filter: "/category/english-movies/english-movies-2026/"
+      }
+    ];
+    genres = [];
+  }
+});
+
+// ../K45movies-api/providers/getBaseUrl.ts
+function getCache() {
+  var _a;
+  const state = typeof providerGlobal !== "undefined" && providerGlobal ? providerGlobal : globalThis;
+  (_a = state.__vegaProviderBaseUrlCache__) != null ? _a : state.__vegaProviderBaseUrlCache__ = { expiresAt: 0 };
+  return state.__vegaProviderBaseUrlCache__;
+}
+function fetchProviderUrls() {
+  return __async(this, null, function* () {
+    const cache = getCache();
+    if (cache.data && Date.now() < cache.expiresAt) {
+      return cache.data;
+    }
+    if (cache.request) {
+      return cache.request;
+    }
+    const request = fetch(urlsEndpoint).then((response) => __async(null, null, function* () {
+      if (!response.ok) {
+        throw new Error(`URL configuration request failed: ${response.status}`);
+      }
+      const data = yield response.json();
+      console2.log("Fetched provider URL configuration");
+      cache.data = data;
+      cache.expiresAt = Date.now() + cacheTtl;
+      return data;
+    })).catch((error) => {
+      if (cache.data) {
+        console2.warn("Using stale provider URL configuration", error);
+        return cache.data;
+      }
+      throw error;
+    }).finally(() => {
+      cache.request = void 0;
+    });
+    Object.defineProperty(cache, "request", {
+      configurable: true,
+      enumerable: false,
+      value: request,
+      writable: true
+    });
+    return request;
+  });
+}
+var console2, urlsEndpoint, cacheTtl, getBaseUrl;
+var init_getBaseUrl = __esm({
+  "../K45movies-api/providers/getBaseUrl.ts"() {
+    "use strict";
+    console2 = require_safeConsole().console;
+    urlsEndpoint = "https://raw.githubusercontent.com/Khiladi45/K45movies-api/main/urls.json";
+    cacheTtl = 60 * 60 * 1e3;
+    getBaseUrl = (providerValue) => __async(null, null, function* () {
+      var _a, _b;
+      try {
+        const providerUrls = yield fetchProviderUrls();
+        return (_b = (_a = providerUrls[providerValue]) == null ? void 0 : _a.url) != null ? _b : "";
+      } catch (error) {
+        console2.error(`Error fetching baseUrl: ${providerValue}`, error);
+        throw error;
+      }
+    });
+  }
+});
+
+// ../K45movies-api/providers/providerErrors.ts
+function getErrorMessage(error) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  try {
+    return JSON.stringify(error);
+  } catch (e) {
+    return String(error);
+  }
+}
+function throwProviderError(provider, operation, error) {
+  var _a, _b;
+  const response = error == null ? void 0 : error.response;
+  const status = response == null ? void 0 : response.status;
+  const statusText = response == null ? void 0 : response.statusText;
+  const url = ((_a = response == null ? void 0 : response.config) == null ? void 0 : _a.url) || ((_b = error == null ? void 0 : error.config) == null ? void 0 : _b.url);
+  const details = [
+    status ? `HTTP ${status}${statusText ? ` ${statusText}` : ""}` : "",
+    url ? `URL ${url}` : "",
+    getErrorMessage(error)
+  ].filter(Boolean);
+  throw new Error(`${provider} ${operation} failed: ${details.join(" | ")}`);
+}
+var console3;
+var init_providerErrors = __esm({
+  "../K45movies-api/providers/providerErrors.ts"() {
+    "use strict";
+    console3 = require_safeConsole().console;
+  }
+});
+
+// ../K45movies-api/providers/1tamilblasters/utils.ts
+var console4, cleanText, getQuality, displayTitle, isSeriesTitle, isFilePage, isWatchHost, isUltrashow, unpackPacked, playerSourceFrom, parsePlayers, parseDownloadLinks;
+var init_utils = __esm({
+  "../K45movies-api/providers/1tamilblasters/utils.ts"() {
+    "use strict";
+    console4 = require_safeConsole().console;
+    cleanText = (value) => (value || "").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
+    getQuality = (text) => {
+      const m = text.match(/(?:^|[^\d])(2160|1080|720|480|360)p?(?:[^\d]|$)/i);
+      if (m) return m[1];
+      if (/\b4k\b/i.test(text)) return "2160";
+      return void 0;
+    };
+    displayTitle = (releaseTitle) => {
+      const title = cleanText(releaseTitle).replace(/\s*[-–|]\s*Tamil\s*Blasters.*$/i, "").replace(/\s*[-–]\s*Tamilblasters.*$/i, "").trim();
+      return title.replace(/\s+(Tamil|Telugu|Hindi|Malayalam|Kannada|English)$/i, "").trim();
+    };
+    isSeriesTitle = (text) => /\bS\d{1,2}\s*E\d{1,3}\b|\bseason\s*\d|\bweb[\s-]?series\b|\bepisode\s*[-–:]?\s*\d/i.test(
+      text
+    );
+    isFilePage = (url) => /\/files\/[^?#]+\.(?:mkv|mp4|avi|webm)\b/i.test(url) || /\/download\/files\//i.test(url);
+    isWatchHost = (url) => /luluvido\.|lulustream\.|lulust\.|luluvid\.|luvbx\.|mbfile\.|filelions\.|streamruby\.|vidhide\.|dood(?:stream|watch)\./i.test(
+      url
+    );
+    isUltrashow = (url) => /ultrashow\.|ultra.*\.club/i.test(url);
+    unpackPacked = (html) => {
+      const evalIdx = html.indexOf("eval(function(p,a,c,k");
+      if (evalIdx < 0) return null;
+      const startIdx = html.indexOf("}('", evalIdx);
+      if (startIdx < 0) return null;
+      const tailRe = /',(\d+),(\d+),'([^']*)'\.split\('\|'\)/g;
+      tailRe.lastIndex = startIdx;
+      const tail = tailRe.exec(html);
+      if (!tail || tail.index <= startIdx) return null;
+      const payload = html.slice(startIdx + 3, tail.index);
+      const radix = Number(tail[1]);
+      const count = Number(tail[2]);
+      if (radix < 2 || radix > 36 || count > 2048 || payload.length > 128e3) return null;
+      const words = tail[3].split("|");
+      let result = payload;
+      for (let i = count - 1; i >= 0; i--) {
+        const token = i.toString(radix);
+        if (!words[i]) continue;
+        result = result.replace(new RegExp(`\\b${token}\\b`, "g"), () => words[i]);
+      }
+      return result;
+    };
+    playerSourceFrom = (unpacked) => {
+      const file = unpacked.match(
+        /(?:file|src)\s*:\s*["']([^"']*(?:\.m3u8|\.mp4|\.mkv)[^"']*)["']/i
+      );
+      return file ? file[1].replace(/\\\//g, "/").replace(/\\u0026/g, "&") : null;
+    };
+    parsePlayers = ($, content) => {
+      const entries = [];
+      const seen = /* @__PURE__ */ new Set();
+      let pendingLabel = "";
+      content.find("p, iframe").each((_i, el) => {
+        const tag = (el.tagName || "").toLowerCase();
+        if (tag === "p") {
+          const text = cleanText($(el).text());
+          if (/^(?:player|episode|ep)\s*[:\-–]?\s*\d+/i.test(text)) {
+            pendingLabel = text;
+          }
+          return;
+        }
+        const src = $(el).attr("src") || $(el).attr("data-src") || "";
+        if (!src || seen.has(src)) return;
+        seen.add(src);
+        entries.push({
+          title: pendingLabel || `Player ${entries.length + 1}`,
+          url: src,
+          quality: getQuality(src) || getQuality(pendingLabel)
+        });
+        pendingLabel = "";
+      });
+      content.find("iframe[src]").each((_i, el) => {
+        const src = $(el).attr("src") || "";
+        if (!src || seen.has(src)) return;
+        seen.add(src);
+        entries.push({
+          title: `Player ${entries.length + 1}`,
+          url: src,
+          quality: getQuality(src)
+        });
+      });
+      return entries;
+    };
+    parseDownloadLinks = ($, content) => {
+      const entries = [];
+      const seen = /* @__PURE__ */ new Set();
+      content.find("a[href]").each((_i, el) => {
+        var _a;
+        const href = $(el).attr("href") || "";
+        if (!/\/files\/[^/?#]+\.(?:mkv|mp4|avi|webm)\b/i.test(href)) return;
+        if (seen.has(href)) return;
+        seen.add(href);
+        let filename = href.split("/").pop() || "";
+        try {
+          filename = decodeURIComponent(filename);
+        } catch (e) {
+        }
+        const quality = getQuality(filename);
+        const codec = /hevc|x265/i.test(filename) ? "HEVC" : "x264";
+        const size = (_a = filename.match(/(\d+(?:\.\d+)?\s*(?:GB|MB))/i)) == null ? void 0 : _a[1];
+        const title = [quality ? `${quality}p` : "", codec, size].filter(Boolean).join(" ");
+        entries.push({ title: title || filename, url: href, quality });
+      });
+      return entries;
+    };
+  }
+});
+
+// ../K45movies-api/providers/1tamilblasters/posts.ts
+var posts_exports = {};
+__export(posts_exports, {
+  getPosts: () => getPosts,
+  getSearchPosts: () => getSearchPosts
+});
+function fetchText(axios, url, signal, headers) {
+  return __async(this, null, function* () {
+    var _a;
+    const cached = htmlCache.get(url);
+    if (cached && Date.now() - cached.at < HTML_TTL_MS) return cached.html;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    const onOuterAbort = () => controller.abort();
+    signal == null ? void 0 : signal.addEventListener("abort", onOuterAbort);
+    try {
+      const res = yield axios.get(url, {
+        signal: controller.signal,
+        headers,
+        timeout: REQUEST_TIMEOUT_MS,
+        maxRedirects: 5
+      });
+      const html = typeof res.data === "string" ? res.data : String((_a = res.data) != null ? _a : "");
+      if (html) {
+        if (htmlCache.size >= 6) htmlCache.delete(htmlCache.keys().next().value);
+        htmlCache.set(url, { at: Date.now(), html });
+      }
+      return html;
+    } finally {
+      clearTimeout(timer);
+      signal == null ? void 0 : signal.removeEventListener("abort", onOuterAbort);
+    }
+  });
+}
+function parseArticles($, baseUrl) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  $("article").each((_i, el) => {
+    const node = $(el);
+    const anchor = node.find(".entry-title a, h2 a, h3 a").first();
+    const href = anchor.attr("href") || "";
+    if (!href) return;
+    const link = /^https?:\/\//i.test(href) ? href : new URL(href, baseUrl).href;
+    if (seen.has(link)) return;
+    seen.add(link);
+    const img = node.find(".nv-post-thumbnail-wrap img, .wp-post-image, img").first();
+    const image = img.attr("src") || img.attr("data-src") || img.attr("data-lazy-src") || "";
+    out.push({
+      title: displayTitle(cleanText(anchor.text())) || cleanText(anchor.text()),
+      link,
+      image: image ? new URL(image, baseUrl).href : ""
+    });
+  });
+  return out;
+}
+var console5, REQUEST_TIMEOUT_MS, HTML_TTL_MS, htmlCache, pageUrl, getPosts, getSearchPosts;
+var init_posts = __esm({
+  "../K45movies-api/providers/1tamilblasters/posts.ts"() {
+    "use strict";
+    init_getBaseUrl();
+    init_providerErrors();
+    init_utils();
+    console5 = require_safeConsole().console;
+    REQUEST_TIMEOUT_MS = 15e3;
+    HTML_TTL_MS = 3 * 6e4;
+    htmlCache = /* @__PURE__ */ new Map();
+    pageUrl = (url, page) => {
+      if (page <= 1) return url;
+      const clean = url.replace(/\/+$/, "");
+      return `${clean}/page/${page}/`;
+    };
+    getPosts = function(_0) {
+      return __async(this, arguments, function* ({
+        filter,
+        page,
+        signal,
+        providerContext
+      }) {
+        const { axios, cheerio, commonHeaders } = providerContext;
+        const baseUrl = (yield getBaseUrl("1tamilblasters")) || "https://www.1tamilblasters.blog";
+        const headers = commonHeaders || {};
+        const path = !filter || filter === "/" ? "/" : filter;
+        const url = pageUrl(
+          `${baseUrl}${path.startsWith("/") ? path : `/${path}`}`,
+          page
+        );
+        try {
+          const html = yield fetchText(axios, url, signal, headers);
+          return parseArticles(cheerio.load(html), baseUrl);
+        } catch (err) {
+          throwProviderError("1TamilBlasters", "posts", err);
+        }
+      });
+    };
+    getSearchPosts = function(_0) {
+      return __async(this, arguments, function* ({
+        searchQuery,
+        page,
+        signal,
+        providerContext
+      }) {
+        const { axios, cheerio, commonHeaders } = providerContext;
+        const baseUrl = (yield getBaseUrl("1tamilblasters")) || "https://www.1tamilblasters.blog";
+        const headers = commonHeaders || {};
+        const query = cleanText(searchQuery);
+        if (!query) return [];
+        try {
+          const url = pageUrl(
+            `${baseUrl}/search/${encodeURIComponent(query)}/`,
+            page
+          );
+          const html = yield fetchText(axios, url, signal, headers);
+          return parseArticles(cheerio.load(html), baseUrl);
+        } catch (err) {
+          throwProviderError("1TamilBlasters", "search posts", err);
+        }
+      });
+    };
+  }
+});
+
+// ../K45movies-api/providers/1tamilblasters/meta.ts
+var meta_exports = {};
+__export(meta_exports, {
+  getMeta: () => getMeta
+});
+function fetchHtml(axios, url, headers) {
+  return __async(this, null, function* () {
+    var _a;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS2);
+    try {
+      const res = yield axios.get(url, {
+        headers,
+        signal: controller.signal,
+        timeout: REQUEST_TIMEOUT_MS2
+      });
+      return typeof res.data === "string" ? res.data : String((_a = res.data) != null ? _a : "");
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+}
+var console6, REQUEST_TIMEOUT_MS2, getMeta;
+var init_meta = __esm({
+  "../K45movies-api/providers/1tamilblasters/meta.ts"() {
+    "use strict";
+    init_getBaseUrl();
+    init_providerErrors();
+    init_utils();
+    console6 = require_safeConsole().console;
+    REQUEST_TIMEOUT_MS2 = 15e3;
+    getMeta = function(_0) {
+      return __async(this, arguments, function* ({
+        link,
+        providerContext
+      }) {
+        var _a;
+        const { axios, cheerio, commonHeaders } = providerContext;
+        const baseUrl = (yield getBaseUrl("1tamilblasters")) || "https://www.1tamilblasters.blog";
+        const url = new URL(link, `${baseUrl}/`).href;
+        try {
+          const html = yield fetchHtml(axios, url, commonHeaders);
+          const $ = cheerio.load(html);
+          const heading = cleanText($("h1.entry-title").first().text()) || cleanText($("h1").first().text()) || cleanText($("meta[property='og:title']").attr("content")) || cleanText($("title").text());
+          const title = displayTitle(heading) || heading;
+          const image = cleanText($("meta[property='og:image']").attr("content"));
+          const content = $(".entry-content").first().length ? $(".entry-content").first() : $("article").first();
+          const isMetaBlurb = (text) => /^(?:movie|film)\s*name\s*:|directed (?:and written )?by\s*:|starring by\s*:|^genres?\s*:/i.test(
+            text
+          );
+          const paragraphs = [];
+          content.find("p").each((_i, el) => {
+            const text = cleanText($(el).text());
+            if (text && !isMetaBlurb(text) && !/^(?:player|episode|ep)\s*[:\-–]?\s*\d+/i.test(text) && !/^(?:quality|format)/i.test(text)) {
+              paragraphs.push(text);
+            }
+          });
+          const metaDescription = cleanText($("meta[property='og:description']").attr("content")) || cleanText($("meta[name='description']").attr("content")) || "";
+          const synopsis = (metaDescription && !isMetaBlurb(metaDescription) ? metaDescription : "") || paragraphs.sort((a, b) => b.length - a.length)[0] || "";
+          const players = parsePlayers($, content);
+          const downloads = parseDownloadLinks($, content);
+          const pageText = `${heading} ${paragraphs.join(" ")}`;
+          const isSeries = isSeriesTitle(pageText) || isSeriesTitle(url);
+          const linkList = [];
+          if (players.length > 0) {
+            linkList.push({
+              title: isSeries ? "Watch Episodes" : "Watch Online",
+              quality: ((_a = players[0]) == null ? void 0 : _a.quality) || getQuality(heading),
+              directLinks: players.map((entry, index) => ({
+                title: isSeries ? entry.title.replace(/^Player/i, "Episode") : entry.title || `Player ${index + 1}`,
+                link: entry.url,
+                type: isSeries ? "series" : "movie"
+              }))
+            });
+          }
+          if (downloads.length > 0) {
+            linkList.push({
+              title: "Download",
+              directLinks: downloads.map((entry) => ({
+                title: entry.title,
+                link: entry.url,
+                type: isSeries ? "series" : "movie"
+              }))
+            });
+          }
+          return {
+            title,
+            synopsis,
+            image,
+            imdbId: "",
+            tags: [],
+            type: isSeries ? "series" : "movie",
+            linkList,
+            webUrl: url
+          };
+        } catch (err) {
+          throwProviderError("1TamilBlasters", "metadata", err);
+        }
+      });
+    };
+  }
+});
+
+// ../K45movies-api/providers/1tamilblasters/stream.ts
+var stream_exports = {};
+__export(stream_exports, {
+  getStream: () => getStream
+});
+function fetchHtml2(axios, url, headers, signal) {
+  return __async(this, null, function* () {
+    var _a, _b, _c;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS3);
+    const onOuterAbort = () => controller.abort();
+    if (signal == null ? void 0 : signal.aborted) controller.abort();
+    signal == null ? void 0 : signal.addEventListener("abort", onOuterAbort);
+    try {
+      const res = yield axios.get(url, {
+        headers,
+        signal: controller.signal,
+        timeout: REQUEST_TIMEOUT_MS3,
+        maxRedirects: 5
+      });
+      return {
+        html: typeof res.data === "string" ? res.data : "",
+        url: ((_a = res.request) == null ? void 0 : _a.responseURL) || ((_c = (_b = res.request) == null ? void 0 : _b.res) == null ? void 0 : _c.responseUrl) || url
+      };
+    } finally {
+      clearTimeout(timer);
+      signal == null ? void 0 : signal.removeEventListener("abort", onOuterAbort);
+    }
+  });
+}
+function resolveWatchPage(html, pageUrl2, headers) {
+  var _a;
+  const streams = [];
+  const seen = /* @__PURE__ */ new Set();
+  const add = (link, type, quality) => {
+    const source = link.replace(/\\\//g, "/").replace(/\\u0026/g, "&").replace(/&amp;/g, "&").replace(/\\$/, "");
+    let clean;
+    try {
+      clean = new URL(source, pageUrl2).href;
+    } catch (e) {
+      return;
+    }
+    if (!/^https?:\/\//i.test(clean)) return;
+    if (!clean || seen.has(clean)) return;
+    seen.add(clean);
+    streams.push({
+      server: `1TamilBlasters ${streams.length + 1}`,
+      link: clean,
+      type,
+      quality,
+      headers: __spreadProps(__spreadValues({}, headers), { Referer: pageUrl2 })
+    });
+  };
+  const unpacked = unpackPacked(html);
+  if (unpacked) {
+    const source = playerSourceFrom(unpacked);
+    if (source) add(source, mediaType(source), getQuality(unpacked));
+  }
+  const direct = (_a = html.match(
+    /["'](https?:\/\/[^"']+\.m3u8[^"']*)["']/i
+  )) == null ? void 0 : _a[1];
+  if (direct) add(direct, "m3u8", getQuality(direct));
+  const video = html.match(
+    /<(?:source|video)[^>]+src=["']([^"']*\.(?:m3u8|mp4|mkv)[^"']*)["']/i
+  );
+  if (video) add(video[1], mediaType(video[1]), getQuality(video[1]));
+  return streams;
+}
+function resolveDownloadChain(axios, cheerio, pageUrl2, headers, signal) {
+  return __async(this, null, function* () {
+    const pickFile = (html, at) => {
+      const $ = cheerio.load(html);
+      let found = "";
+      $("a[href]").each((_i, el) => {
+        if (found) return;
+        const href = $(el).attr("href") || "";
+        if (/response-content-disposition|amazonaws\.com|X-Amz-Signature/i.test(href)) {
+          found = /^https?:\/\//i.test(href) ? href : new URL(href, at).href;
+        }
+      });
+      return found || null;
+    };
+    const pickNextPage = (html, at) => {
+      const $ = cheerio.load(html);
+      let found = "";
+      $("a[href]").each((_i, el) => {
+        if (found) return;
+        const href = $(el).attr("href") || "";
+        if (/\/download\/files\//i.test(href)) {
+          found = /^https?:\/\//i.test(href) ? href : new URL(href, at).href;
+        }
+      });
+      return found || null;
+    };
+    try {
+      const first = yield fetchHtml2(axios, pageUrl2, headers, signal);
+      const quality = getQuality(pageUrl2);
+      const finalFile = pickFile(first.html, first.url);
+      if (finalFile) return { link: finalFile, quality };
+      const next = pickNextPage(first.html, first.url);
+      if (!next) return null;
+      const second = yield fetchHtml2(
+        axios,
+        next,
+        __spreadProps(__spreadValues({}, headers), { Referer: first.url }),
+        signal
+      );
+      const file = pickFile(second.html, second.url);
+      return file ? { link: file, quality } : null;
+    } catch (e) {
+      return null;
+    }
+  });
+}
+function getStream(_0) {
+  return __async(this, arguments, function* ({
+    link,
+    signal,
+    providerContext
+  }) {
+    const { axios, cheerio, commonHeaders } = providerContext;
+    const headers = commonHeaders || {};
+    const streams = [];
+    const seen = /* @__PURE__ */ new Set();
+    const add = (server, streamLink, type, quality, requestHeaders = headers) => {
+      if (!streamLink || seen.has(streamLink)) return;
+      seen.add(streamLink);
+      streams.push({ server, link: streamLink, type, quality, headers: requestHeaders });
+    };
+    try {
+      if (isFilePage(link)) {
+        const resolved = yield resolveDownloadChain(
+          axios,
+          cheerio,
+          link,
+          headers,
+          signal
+        );
+        if (resolved) {
+          add("1TamilBlasters Download", resolved.link, mediaType(resolved.link), resolved.quality);
+        }
+        return streams;
+      }
+      const isBlogPost = /1tamilblasters\./i.test(link);
+      if (isBlogPost) {
+        const post = yield fetchHtml2(axios, link, headers, signal);
+        const $ = cheerio.load(post.html);
+        const content = $(".entry-content").first().length ? $(".entry-content").first() : $("article").first();
+        const players = parsePlayers($, content).slice(0, 2);
+        for (const player of players) {
+          const page2 = yield fetchHtml2(
+            axios,
+            player.url,
+            __spreadProps(__spreadValues({}, headers), { Referer: post.url }),
+            signal
+          ).catch(() => null);
+          if (!page2) continue;
+          for (const stream of resolveWatchPage(page2.html, page2.url, headers)) {
+            add(stream.server, stream.link, stream.type, stream.quality, stream.headers);
+          }
+          if (streams.length >= 2) break;
+        }
+        const files = parseDownloadLinks($, content).slice(0, 2);
+        for (const file of files) {
+          const resolved = yield resolveDownloadChain(
+            axios,
+            cheerio,
+            file.url,
+            headers,
+            signal
+          );
+          if (resolved) {
+            add(
+              `1TamilBlasters ${file.title}`,
+              resolved.link,
+              mediaType(resolved.link),
+              resolved.quality
+            );
+          }
+        }
+        return streams;
+      }
+      const page = yield fetchHtml2(
+        axios,
+        link,
+        __spreadProps(__spreadValues({}, headers), { Referer: "https://www.1tamilblasters.blog/" }),
+        signal
+      );
+      for (const stream of resolveWatchPage(page.html, page.url, headers)) {
+        add(stream.server, stream.link, stream.type, stream.quality, stream.headers);
+      }
+      if (streams.length === 0 && (isWatchHost(link) || isUltrashow(link))) {
+        add("1TamilBlasters Embed", link, "embed", getQuality(link));
+      }
+      return streams;
+    } catch (err) {
+      if (streams.length === 0) throwProviderError("1TamilBlasters", "stream", err);
+    }
+    return streams;
+  });
+}
+var console7, REQUEST_TIMEOUT_MS3, mediaType;
+var init_stream = __esm({
+  "../K45movies-api/providers/1tamilblasters/stream.ts"() {
+    "use strict";
+    init_providerErrors();
+    init_utils();
+    console7 = require_safeConsole().console;
+    REQUEST_TIMEOUT_MS3 = 15e3;
+    mediaType = (url) => /\.m3u8/i.test(url) ? "m3u8" : /\.mkv/i.test(url) ? "mkv" : "mp4";
+  }
+});
+
+// ../K45movies-api/providers/1tamilblasters/episodes.ts
+var episodes_exports = {};
+__export(episodes_exports, {
+  getEpisodes: () => getEpisodes
+});
+var console8, REQUEST_TIMEOUT_MS4, getEpisodes;
+var init_episodes = __esm({
+  "../K45movies-api/providers/1tamilblasters/episodes.ts"() {
+    "use strict";
+    init_getBaseUrl();
+    init_providerErrors();
+    init_utils();
+    console8 = require_safeConsole().console;
+    REQUEST_TIMEOUT_MS4 = 15e3;
+    getEpisodes = function(_0) {
+      return __async(this, arguments, function* ({
+        url,
+        providerContext
+      }) {
+        var _a;
+        const { axios, cheerio, commonHeaders } = providerContext;
+        const baseUrl = (yield getBaseUrl("1tamilblasters")) || "https://www.1tamilblasters.blog";
+        const pageUrl2 = new URL(url, `${baseUrl}/`).href;
+        if (isWatchHost(pageUrl2)) {
+          return [{ title: "Watch Episode", link: pageUrl2 }];
+        }
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS4);
+          try {
+            const res = yield axios.get(pageUrl2, {
+              headers: commonHeaders,
+              signal: controller.signal,
+              timeout: REQUEST_TIMEOUT_MS4
+            });
+            const $ = cheerio.load(
+              typeof res.data === "string" ? res.data : String((_a = res.data) != null ? _a : "")
+            );
+            const content = $(".entry-content").first().length ? $(".entry-content").first() : $("article").first();
+            const players = parsePlayers($, content);
+            if (players.length > 0) {
+              return players.map((entry, index) => ({
+                title: entry.title ? entry.title.replace(/^Player/i, "Episode") : `Episode ${index + 1}`,
+                link: entry.url
+              }));
+            }
+            return parseDownloadLinks($, content).map((entry, index) => ({
+              title: entry.title || `Download ${index + 1}`,
+              link: entry.url
+            }));
+          } finally {
+            clearTimeout(timer);
+          }
+        } catch (err) {
+          throwProviderError("1TamilBlasters", "episodes", err);
+        }
+      });
+    };
+  }
+});
+
+// ../K45movies-api/providers/1tamilblasters/1tamilblasters.entry.js
+Object.assign(exports, (init_catalog(), __toCommonJS(catalog_exports)));
+Object.assign(exports, (init_posts(), __toCommonJS(posts_exports)));
+Object.assign(exports, (init_meta(), __toCommonJS(meta_exports)));
+Object.assign(exports, (init_stream(), __toCommonJS(stream_exports)));
+Object.assign(exports, (init_episodes(), __toCommonJS(episodes_exports)));

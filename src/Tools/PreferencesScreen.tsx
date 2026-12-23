@@ -449,7 +449,7 @@ export default function PreferencesScreen({ navigation }: any) {
       if (cancelled) return;
       Alert.alert(
         "Folder unavailable",
-        "K45movies could not write to that folder. Pick another folder or use app storage.",
+        "DragoFlix could not write to that folder. Pick another folder or use app storage.",
       );
     }
   };
@@ -460,7 +460,7 @@ export default function PreferencesScreen({ navigation }: any) {
     try {
       const found = await promptForAppUpdate();
       if (found === "latest") {
-        Alert.alert("You're up to date", `K45movies ${currentVersionName()} is the latest version.`);
+        Alert.alert("You're up to date", `DragoFlix ${currentVersionName()} is the latest version.`);
       }
     } catch (error: any) {
       Alert.alert("Could not check for updates", error?.message || "Check your connection and try again.");
@@ -708,7 +708,7 @@ export default function PreferencesScreen({ navigation }: any) {
           <View style={styles.previewRow}>
             <View style={styles.previewStage}>
               <View style={styles.previewFrameLines} />
-              <Text style={styles.previewWatermark}>K45 CINEMA</Text>
+              <Text style={styles.previewWatermark}>DRAGOFLIX</Text>
               <View
                 style={[
                   styles.previewCaptionWrap,
@@ -753,7 +753,7 @@ export default function PreferencesScreen({ navigation }: any) {
           <ChoiceRow<DownloadQuality>
             icon="layers-outline"
             title="Download quality"
-            subtitle="Selects the HLS variant when the provider offers one"
+            subtitle="Selects the HLS variant when the realm offers one"
             options={[
               { label: "Best available", value: "best" },
               { label: "Smallest file", value: "smallest" },
@@ -803,7 +803,7 @@ export default function PreferencesScreen({ navigation }: any) {
               <View style={{ flex: 1 }}>
                 <Text style={styles.locationTitle}>App storage</Text>
                 <Text style={styles.locationHint}>
-                  Always available, playable inside K45movies
+                  Always available, playable inside DragoFlix
                 </Text>
               </View>
             </TouchableOpacity>
@@ -887,7 +887,7 @@ export default function PreferencesScreen({ navigation }: any) {
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.sectionTitle}>PROVIDERS</Text>
+        <Text style={styles.sectionTitle}>DRAGON REALMS</Text>
         <View style={styles.card}>
           <TouchableOpacity
             style={[styles.row, styles.rowLast]}
@@ -903,7 +903,7 @@ export default function PreferencesScreen({ navigation }: any) {
               <Ionicons name="pulse-outline" size={20} color={primaryColor} />
             </View>
             <View style={styles.rowText}>
-              <Text style={styles.rowTitle}>Provider diagnostics</Text>
+              <Text style={styles.rowTitle}>Realm diagnostics</Text>
               <Text style={styles.rowSubtitle}>
                 Test init, search, metadata, streams and subtitles
               </Text>

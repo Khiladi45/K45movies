@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
   FlatList,
@@ -6,10 +6,12 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { showFooter, useFooterScroll, useFooterSpace } from "@/navigation/footerBar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import {
   cancelDownload,
   deleteDownload,
@@ -26,10 +28,20 @@ import { useYtLibraryStore } from "../store";
 import { YT } from "../theme";
 import type { YtVideo } from "../types";
 import { notify } from "../utils";
-import { useYtUiStore } from "../playerStore";
+import { openVideo, useYtUiStore } from "../playerStore";
+import { useAutoPlaylists } from "../playlists";
+import { ProgressBar } from "@/components/DownloadProgress";
+import HistoryList from "../components/HistoryList";
+import { PlaylistCard } from "../components/PlaylistCard";
 import VideoRow from "../components/VideoRow";
 
-type Tab = "saved" | "downloads";
+type Tab = "saved" | "history" | "playlists" | "downloads";
+const TABS: { key: Tab; label: string }[] = [
+  { key: "saved", label: "Saved" },
+  { key: "history", label: "History" },
+  { key: "playlists", label: "Playlists" },
+  { key: "downloads", label: "Downloads" },
+];
 
 // Download progress is stored as 0..1.
 const percent = (job: DownloadJob) =>
@@ -52,7 +64,21 @@ const jobToVideo = (job: DownloadJob): YtVideo => ({
 export default function YtWatchlistScreen() {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState<Tab>("saved");
+  const route = useRoute<any>();
+  const { width } = useWindowDimensions();
+  const [tab, setTab] = useState<Tab>(route.params?.tab ?? "saved");
+  const historyFilter = route.params?.filter;
+  // Opened from the history buttons on Home and Shorts.
+  useEffect(() => {
+    if (!route.params?.tab) return;
+    setTab(route.params.tab);
+    navigation.setParams({ tab: undefined });
+  }, [route.params?.tab, navigation]);
+  const playlists = useAutoPlaylists();
+  const footerScroll = useFooterScroll();
+  const footerSpace = useFooterSpace();
+  // The new list starts at its top, where the footer belongs.
+  useEffect(showFooter, [tab]);
 
   const saved = useYtLibraryStore((s) => s.saved);
   const removeSaved = useYtLibraryStore((s) => s.removeSaved);
@@ -74,11 +100,11 @@ export default function YtWatchlistScreen() {
     (video: YtVideo) => {
       const job = jobFor(video.link);
       if (job?.status === "completed" && downloadFileExists(job) && job.fileUri) {
-        navigation.navigate("YtVideo", { video, localUri: job.fileUri });
+        openVideo(video, { localUri: job.fileUri });
       } else if (video.isShort) {
         navigation.navigate("Shorts", { items: [video], startIndex: 0 });
       } else {
-        navigation.navigate("YtVideo", { video });
+        openVideo(video);
       }
     },
     [jobFor, navigation],
@@ -91,14 +117,9 @@ export default function YtWatchlistScreen() {
         notify("The downloaded file is no longer on this device.");
         return;
       }
-      navigation.navigate("YtVideo", {
-        video: jobToVideo(job),
-        link: job.link,
-        title: job.title,
-        localUri: job.fileUri,
-      });
+      openVideo(jobToVideo(job), { localUri: job.fileUri });
     },
-    [navigation],
+    [],
   );
 
   // Opens the quality picker; the sheet starts the download.
@@ -122,14 +143,15 @@ export default function YtWatchlistScreen() {
     return { text: "Saved", color: YT.muted };
   };
 
-  return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
+  // Title and tabs scroll away with every list, under the status bar.
+  const head = (
+    <View style={{ paddingTop: insets.top }}>
       <View style={styles.header}>
         <Text style={styles.title}>Watchlist</Text>
       </View>
 
       <View style={styles.tabs}>
-        {(["saved", "downloads"] as Tab[]).map((t) => {
+        {TABS.map(({ key: t, label }) => {
           const active = tab === t;
           return (
             <TouchableOpacity
@@ -140,14 +162,36 @@ export default function YtWatchlistScreen() {
               style={[styles.chip, active && styles.chipActive]}
             >
               <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                {t === "saved" ? "Saved" : "Downloads"}
+                {label}
               </Text>
             </TouchableOpacity>
           );
         })}
       </View>
+    </View>
+  );
 
-      {tab === "saved" ? (
+  return (
+    <View style={styles.root}>
+      {tab === "history" ? (
+        <HistoryList key={historyFilter ?? "all"} initialFilter={historyFilter} onPlay={play} header={head} />
+      ) : tab === "playlists" ? (
+        <FlatList
+          key="playlists"
+          data={playlists}
+          keyExtractor={(l) => l.key}
+          numColumns={2}
+          showsVerticalScrollIndicator={false}
+          columnWrapperStyle={styles.columns}
+          {...footerScroll}
+          ListHeaderComponent={head}
+          contentContainerStyle={{ paddingBottom: footerSpace, gap: 20 }}
+          renderItem={({ item }) => <PlaylistCard playlist={item} width={(width - 36) / 2} />}
+          ListEmptyComponent={
+            <Text style={styles.empty}>Playlists made from what you watch, like and save appear here.</Text>
+          }
+        />
+      ) : tab === "saved" ? (
         <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
           data={saved}
           keyExtractor={(v) => v.id}
@@ -194,7 +238,9 @@ export default function YtWatchlistScreen() {
               />
             );
           }}
-          contentContainerStyle={{ paddingBottom: 16 }}
+          {...footerScroll}
+          ListHeaderComponent={head}
+          contentContainerStyle={{ paddingBottom: footerSpace }}
         />
       ) : (
         <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
@@ -232,25 +278,22 @@ export default function YtWatchlistScreen() {
                         accessibilityLabel={active ? "Cancel download" : "Delete download"}
                         onPress={() => (active ? cancelDownload(job.id) : confirmDelete(job))}
                       >
-                        <Ionicons name={active ? "pause" : "trash-outline"} size={22} color={YT.text} />
+                        <Ionicons name={active ? "close" : "trash-outline"} size={22} color={YT.text} />
                       </TouchableOpacity>
                     </View>
                   }
                 />
                 {active ? (
                   <View style={styles.track}>
-                    <View
-                      style={[
-                        styles.fill,
-                        { width: `${percent(job)}%` },
-                      ]}
-                    />
+                    <ProgressBar progress={job.progress || 0} colors={[YT.red, "#ff8a3d"]} />
                   </View>
                 ) : null}
               </View>
             );
           }}
-          contentContainerStyle={{ paddingBottom: 16 }}
+          {...footerScroll}
+          ListHeaderComponent={head}
+          contentContainerStyle={{ paddingBottom: footerSpace }}
         />
       )}
     </View>
@@ -262,13 +305,13 @@ const styles = StyleSheet.create({
   header: { height: 56, justifyContent: "center", paddingHorizontal: 16 },
   title: { color: YT.text, fontSize: 20, fontWeight: "700" },
   tabs: { height: 48, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 },
-  chip: { height: 32, paddingHorizontal: 14, borderRadius: 8, backgroundColor: YT.surface, justifyContent: "center" },
+  chip: { height: 32, paddingHorizontal: 13, borderRadius: 8, backgroundColor: YT.surface, justifyContent: "center" },
   chipActive: { backgroundColor: YT.text },
   chipText: { color: YT.text, fontSize: 14, fontWeight: "500" },
   chipTextActive: { color: YT.bg },
   empty: { color: YT.muted, fontSize: 14, textAlign: "center", marginTop: 48 },
   actions: { justifyContent: "center" },
   iconBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  track: { height: 3, marginHorizontal: 12, borderRadius: 2, backgroundColor: "#3f3f3f" },
-  fill: { height: 3, borderRadius: 2, backgroundColor: YT.blue },
+  track: { marginHorizontal: 12, marginBottom: 8 },
+  columns: { gap: 12, paddingHorizontal: 12 },
 });

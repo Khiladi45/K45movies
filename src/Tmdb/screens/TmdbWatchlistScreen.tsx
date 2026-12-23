@@ -1,4 +1,5 @@
 import React from "react";
+import { useFooterScroll, useFooterSpace } from "@/navigation/footerBar";
 import {
   Alert,
   Dimensions,
@@ -25,6 +26,8 @@ const CARD_WIDTH = Math.floor(
 
 /** Watchlist tab for the Movie Based layout (its own store). */
 export default function TmdbWatchlistScreen({ navigation }: any) {
+  const footerScroll = useFooterScroll();
+  const footerSpace = useFooterSpace();
   const { primaryColor } = useThemeStore();
   const insets = useSafeAreaInsets();
   const open = useOpenTitle();
@@ -44,7 +47,7 @@ export default function TmdbWatchlistScreen({ navigation }: any) {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Text style={styles.headerTitle}>My Watchlist</Text>
+          <Text style={styles.headerTitle}>Treasure Vault</Text>
           <View
             style={[
               styles.count,
@@ -62,7 +65,7 @@ export default function TmdbWatchlistScreen({ navigation }: any) {
       {sorted.length === 0 ? (
         <View style={styles.empty}>
           <Ionicons name="bookmark-outline" size={72} color="#444" />
-          <Text style={styles.emptyTitle}>Your watchlist is empty</Text>
+          <Text style={styles.emptyTitle}>Your vault is empty</Text>
           <Text style={styles.emptyText}>
             Tap the + icon on any movie or series to save it here for later
           </Text>
@@ -70,7 +73,7 @@ export default function TmdbWatchlistScreen({ navigation }: any) {
             style={[styles.explore, { backgroundColor: primaryColor }]}
             onPress={() => navigation.navigate("HomeTab")}
           >
-            <Text style={styles.exploreText}>Explore Content</Text>
+            <Text style={styles.exploreText}>Hunt for Treasure</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -79,7 +82,8 @@ export default function TmdbWatchlistScreen({ navigation }: any) {
           numColumns={COLUMNS}
           keyExtractor={(item) => item.key}
           columnWrapperStyle={{ gap: GAP, paddingHorizontal: 16 }}
-          contentContainerStyle={{ paddingBottom: 110, paddingTop: 8 }}
+          {...footerScroll}
+          contentContainerStyle={{ paddingBottom: footerSpace, paddingTop: 8 }}
           showsVerticalScrollIndicator={false}
           renderItem={({ item }) => (
             <View style={{ width: CARD_WIDTH, marginBottom: 18 }}>
@@ -92,7 +96,7 @@ export default function TmdbWatchlistScreen({ navigation }: any) {
                 style={styles.remove}
                 onPress={() => confirmRemove(item)}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                accessibilityLabel={`Remove ${item.title} from watchlist`}
+                accessibilityLabel={`Remove ${item.title} from the vault`}
               >
                 <Ionicons name="close" size={14} color="#fff" />
               </TouchableOpacity>

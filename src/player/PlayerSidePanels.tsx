@@ -381,7 +381,7 @@ export function SourcesPanel({
   });
 
   return (
-    <SidePanel title="Providers & Qualities" width={width} onClose={onClose}>
+    <SidePanel title="Realms & Qualities" width={width} onClose={onClose}>
       <ScrollView showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.body}
         showsVerticalScrollIndicator={false}

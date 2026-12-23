@@ -1,11 +1,11 @@
 import React, { useState, useRef } from "react";
+import { useFooterScroll, useFooterSpace } from "@/navigation/footerBar";
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Image,
   Modal,
   TextInput,
   Alert,
@@ -15,7 +15,11 @@ import {
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useThemeStore } from "../store/useThemeStore";
+import ProfileAvatar from "./ProfileAvatar";
+import { AVATAR_IDS, AVATAR_NAMES } from "@/lib/avatars";
 import LayoutSettingsSection from "./LayoutSettingsSection";
+import YtSettingsSection from "@/YouTube/components/YtSettingsSection";
+import { useLayoutStore } from "@/store/useLayoutStore";
 import { currentVersionName } from "../lib/appUpdate";
 import { promptForAppUpdate } from "./UpdatePrompt";
 import {
@@ -27,7 +31,17 @@ import {
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 export default function UserSettings({ navigation }: any) {
+  const footerScroll = useFooterScroll();
+  const footerSpace = useFooterSpace();
   const { primaryColor } = useThemeStore();
+  const layout = useLayoutStore((s) => s.layout);
+  const youtube = layout === "youtube";
+  const saved =
+    layout === "tv"
+      ? { title: "Favorites", subtitle: "The channels you love" }
+      : youtube
+        ? { title: "Watchlist", subtitle: "Videos you saved" }
+        : { title: "Treasure Vault", subtitle: "The titles you are guarding" };
   const {
     profiles,
     activeProfileId,
@@ -49,7 +63,7 @@ export default function UserSettings({ navigation }: any) {
       if (found === "latest") {
         Alert.alert(
           "You're up to date",
-          `K45movies ${currentVersionName()} is the latest version.`,
+          `DragoFlix ${currentVersionName()} is the latest version.`,
         );
       }
     } catch (error: any) {
@@ -153,7 +167,8 @@ export default function UserSettings({ navigation }: any) {
     <View style={styles.container}>
       <ScrollView showsHorizontalScrollIndicator={false}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        {...footerScroll}
+        contentContainerStyle={{ paddingBottom: footerSpace }}
       >
         {/* Header */}
         <View style={styles.header}>
@@ -167,7 +182,7 @@ export default function UserSettings({ navigation }: any) {
             />
           </View>
           <Text style={styles.headerSubtitle}>
-            Manage your account and app preferences
+            Rule your kingdom your way
           </Text>
         </View>
 
@@ -188,8 +203,9 @@ export default function UserSettings({ navigation }: any) {
               activeOpacity={0.8}
             >
               <View style={styles.profileImageWrapper}>
-                <Image
-                  source={{ uri: activeProfile.avatarUri }}
+                <ProfileAvatar
+                  uri={activeProfile.avatarUri}
+                  size={StyleSheet.flatten(styles.profileImage).width as number}
                   style={[styles.profileImage, { borderColor: primaryColor }]}
                 />
                 <View
@@ -242,9 +258,9 @@ export default function UserSettings({ navigation }: any) {
                   color={primaryColor}
                 />
               </View>
-              <Text style={styles.noProfileTitle}>No Profile Set</Text>
+              <Text style={styles.noProfileTitle}>No Ruler on the Throne</Text>
               <Text style={styles.noProfileSubtitle}>
-                Tap to create your first profile
+                Tap to crown your first king or queen
               </Text>
             </TouchableOpacity>
           )}
@@ -262,7 +278,7 @@ export default function UserSettings({ navigation }: any) {
             }
             iconBg={withOpacity(primaryColor, "1A")}
             title="Theme"
-            subtitle="Choose your preferred theme"
+            subtitle="Pick the colour of your fire"
             rightElement={
               <View
                 style={[styles.themeToggle, { backgroundColor: primaryColor }]}
@@ -277,6 +293,7 @@ export default function UserSettings({ navigation }: any) {
 
         {/* Layout (Provider Based / Movie Based) */}
         <LayoutSettingsSection />
+        {youtube ? <YtSettingsSection /> : null}
 
         {/* Playback & Download */}
         <Section title="PLAYBACK & DOWNLOAD" primaryColor={primaryColor}>
@@ -289,8 +306,8 @@ export default function UserSettings({ navigation }: any) {
               />
             }
             iconBg="rgba(168, 85, 247, 0.1)"
-            title="Providers"
-            subtitle="Choose and manage providers"
+            title="Dragon Realms"
+            subtitle="Claim and manage your realms"
             onPress={() => navigation.navigate("Providers")}
           />
           <SettingItem
@@ -299,7 +316,7 @@ export default function UserSettings({ navigation }: any) {
             }
             iconBg="rgba(56, 189, 248, 0.1)"
             title="Downloads"
-            subtitle="Manage downloaded movies and episodes"
+            subtitle="Movies and episodes in your lair"
             isLast
             onPress={() => navigation.navigate("Downloads")}
           />
@@ -312,8 +329,8 @@ export default function UserSettings({ navigation }: any) {
               <Ionicons name="heart-outline" size={24} color={primaryColor} />
             }
             iconBg={withOpacity(primaryColor, "1A")}
-            title="Watchlist Settings"
-            subtitle="Manage your watchlist preferences"
+            title={saved.title}
+            subtitle={saved.subtitle}
             onPress={() => navigation.navigate("Watchlist")}
           />
           <SettingItem
@@ -354,7 +371,7 @@ export default function UserSettings({ navigation }: any) {
             {profiles.length === 0 ? (
               <View style={styles.emptyProfiles}>
                 <Ionicons name="people-outline" size={36} color="#444" />
-                <Text style={styles.emptyProfilesText}>No profiles yet</Text>
+                <Text style={styles.emptyProfilesText}>No kings or queens yet</Text>
               </View>
             ) : (
               profiles.map((profile, idx) => {
@@ -373,8 +390,9 @@ export default function UserSettings({ navigation }: any) {
                     onPress={() => setActiveProfile(profile.id)}
                     onLongPress={() => handleDeleteProfile(profile)}
                   >
-                    <Image
-                      source={{ uri: profile.avatarUri }}
+                    <ProfileAvatar
+                      uri={profile.avatarUri}
+                      size={StyleSheet.flatten(styles.profileListImage).width as number}
                       style={styles.profileListImage}
                     />
                     <View style={{ flex: 1, marginLeft: 12 }}>
@@ -577,8 +595,9 @@ function AddEditProfileModal({
 
           {/* Avatar Preview */}
           <View style={styles.avatarPreviewWrap}>
-            <Image
-              source={{ uri: selectedAvatar }}
+            <ProfileAvatar
+              uri={selectedAvatar}
+              size={StyleSheet.flatten(styles.avatarPreview).width as number}
               style={styles.avatarPreview}
             />
             <View style={styles.avatarPreviewGlow}>
@@ -611,7 +630,7 @@ function AddEditProfileModal({
           </View>
 
           {/* Preset Avatars */}
-          <Text style={styles.presetTitle}>Or choose an avatar</Text>
+          <Text style={styles.presetTitle}>Or choose your champion</Text>
           <ScrollView showsVerticalScrollIndicator={false}
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -621,7 +640,10 @@ function AddEditProfileModal({
               const isSelected = selectedAvatar === url;
               return (
                 <TouchableOpacity
-                  key={idx}
+                  key={url}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={AVATAR_NAMES[AVATAR_IDS[idx]]}
                   onPress={() => {
                     setSelectedAvatar(url);
                     setIsCustom(false);
@@ -634,8 +656,9 @@ function AddEditProfileModal({
                     },
                   ]}
                 >
-                  <Image
-                    source={{ uri: url }}
+                  <ProfileAvatar
+                    uri={url}
+                    size={60}
                     style={styles.presetAvatarImage}
                   />
                 </TouchableOpacity>
@@ -735,7 +758,6 @@ function SettingItem({
 /* ================= Styles ================= */
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#050505" },
-  scrollContent: { paddingBottom: 60 },
 
   // Header
   header: { paddingHorizontal: 20, paddingTop: 60, paddingBottom: 24 },

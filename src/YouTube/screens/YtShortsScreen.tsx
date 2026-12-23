@@ -1,114 +1,267 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  BackHandler,
   FlatList,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  Pressable,
   StyleSheet,
   Text,
   TouchableOpacity,
-  TouchableWithoutFeedback,
   View,
-  ViewToken,
 } from "react-native";
+import Animated, {
+  Easing,
+  SharedValue,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useIsFocused, useNavigation, useRoute } from "@react-navigation/native";
-import { DEFAULT_SHORTS_QUERY, prefetchStreams } from "../api";
-import { Image } from "expo-image";
-import { useYtShorts, useYtWatch } from "../hooks";
-import { useYtLibraryStore } from "../store";
+import { prefetchStreams } from "../api";
+import { useYtHistoryStore, useYtLikesStore } from "../history";
+import { prepareShorts, useYtPlayback, useYtShortsFeed, useYtWatch } from "../hooks";
+import { useYtFeedStore, useYtPlayerStore, useYtUiStore } from "../playerStore";
+import { markShortWatched, saveShortsReserve } from "../recommend";
+import { useYtHiddenStore, useYtLibraryStore, useYtSubsStore } from "../store";
 import type { YtVideo } from "../types";
 import { notify, shareVideo } from "../utils";
-import { useYtUiStore } from "../playerStore";
-import CommentsSheet from "../components/CommentsSheet";
-import YtPlayer from "../components/YtPlayer";
+import CommentsPanel from "../components/CommentsPanel";
+import Thumb from "../components/Thumb";
+import YtPlayer, { type YtPlayerHandle } from "../components/YtPlayer";
 
 type ItemProps = {
   video: YtVideo;
   height: number;
-  /** True for the Short currently on screen (and the screen is focused). */
+  /** The Short on screen, while the screen is focused. */
   playing: boolean;
-  /** True for the current Short and its neighbours, which pre-resolve streams. */
-  near: boolean;
+  /** Close to the one on screen: its player is loaded and holds its first picture. */
+  loaded: boolean;
+  /** 0 = full screen, 1 = shrunk above the comments. */
+  shrink: SharedValue<number>;
+  /** Room above the comments panel. */
   topInset: number;
+  stageHeight: number;
+  onComments: () => void;
+  onStarted: () => void;
 };
 
-const ShortItem = memo(function ShortItem({ video, height, playing, near, topInset }: ItemProps) {
+const ShortItem = memo(function ShortItem({
+  video,
+  height,
+  playing,
+  loaded,
+  shrink,
+  topInset,
+  stageHeight,
+  onComments,
+  onStarted,
+}: ItemProps) {
+  const player = useRef<YtPlayerHandle>(null);
   const [userPaused, setUserPaused] = useState(false);
-  const [liked, setLiked] = useState(false);
-  const [commentsOpen, setCommentsOpen] = useState(false);
-  const openDownload = useYtUiStore((s) => s.openDownload);
-  const saved = useYtLibraryStore((s) => s.isSaved(video.id));
+  const [wide, setWide] = useState(false);
+  const [settled, setSettled] = useState(false);
+  const liked = useYtLikesStore((s) => s.liked.some((v) => v.id === video.id));
+  const toggleLiked = useYtLikesStore((s) => s.toggle);
+  const saved = useYtLibraryStore((s) => s.saved.some((v) => v.id === video.id));
   const toggleSaved = useYtLibraryStore((s) => s.toggleSaved);
+  const openDownload = useYtUiStore((s) => s.openDownload);
+  const record = useYtHistoryStore((s) => s.record);
 
-  // Channel and description are only fetched for the Short on screen.
-  const watch = useYtWatch(video, video.link, playing);
-  const channel = watch.data?.video.channelName || video.channelName || "YouTube";
-  const description = watch.data?.description?.trim() || video.title;
+  // Title and channel arrive with the stream. Likes and the avatar need the
+  // page, which is only asked for once the user stays on a Short.
+  const info = useYtPlayback(video.link, loaded).data?.info;
+  const watch = useYtWatch(video, video.link, playing && settled);
+  const title = (video.title !== "Short" && video.title) || info?.title || "";
+  const channel = watch.data?.video.channelName || video.channelName || info?.channelName || "";
+  const avatar = watch.data?.video.channelAvatar || video.channelAvatar;
+  const subscribed = useYtSubsStore((s) => !!channel && s.channels.includes(channel));
+  const toggleSub = useYtSubsStore((s) => s.toggle);
+
+  const full: YtVideo = useMemo(
+    () => ({
+      ...video,
+      title: title || video.title,
+      channelName: channel,
+      channelAvatar: avatar,
+      views: video.views || info?.views || "",
+      isShort: true,
+    }),
+    [video, title, channel, avatar, info?.views],
+  );
+  const latest = useRef(full);
+  latest.current = full;
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!loaded) setReady(false);
+  }, [loaded]);
+  // The swipe is over and this one plays: time to prepare another.
+  useEffect(() => {
+    if (!playing || !ready) return;
+    const timer = setTimeout(onStarted, 350);
+    return () => clearTimeout(timer);
+  }, [playing, ready, onStarted]);
+  const at = useRef({ position: 0, length: 0 });
+  const played = useSharedValue(0);
 
   useEffect(() => {
-    if (!playing) setUserPaused(false);
-  }, [playing]);
+    if (!playing) return;
+    const timer = setTimeout(() => {
+      setSettled(true);
+      markShortWatched(video.id);
+    }, 900);
+    return () => {
+      clearTimeout(timer);
+      const { position, length } = at.current;
+      if (position > 1) record(latest.current, position, length);
+      setUserPaused(false);
+      // Coming back to a Short starts it again.
+      player.current?.seek(0);
+      at.current = { position: 0, length };
+    };
+  }, [playing, video.id, record]);
+
+  // ---- double tap to like ----
+  const heart = useSharedValue(0);
+  const lastTap = useRef(0);
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onTap = () => {
+    const now = Date.now();
+    if (now - lastTap.current < 280) {
+      if (tapTimer.current) clearTimeout(tapTimer.current);
+      lastTap.current = 0;
+      if (!liked) toggleLiked(full);
+      heart.value = withSequence(
+        withSpring(1, { damping: 9, stiffness: 260 }),
+        withDelay(260, withTiming(0, { duration: 200 })),
+      );
+      return;
+    }
+    lastTap.current = now;
+    tapTimer.current = setTimeout(() => setUserPaused((v) => !v), 280);
+  };
+  const heartStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(1, heart.value * 1.4),
+    transform: [{ scale: heart.value }],
+  }));
+  const playedStyle = useAnimatedStyle(() => ({ width: `${played.value * 100}%` }));
+
+  const stage = useAnimatedStyle(() => {
+    const room = stageHeight - topInset - 12;
+    const scale = 1 + (room / height - 1) * shrink.value;
+    return {
+      borderRadius: (shrink.value * 14) / scale,
+      transform: [{ translateY: (topInset + 4) * shrink.value }, { scale }],
+    };
+  });
+  const chrome = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, shrink.value * 2) }));
 
   return (
     <View style={{ height, backgroundColor: "#000" }}>
-      {near ? (
-        <YtPlayer
-          link={video.link}
-          active={near}
-          paused={!playing || userPaused}
-          repeat
-          lowLatency
-          poster={video.image}
-          resizeMode="cover"
-          style={StyleSheet.absoluteFill}
-        />
-      ) : (
-        // Off-screen neighbours show their thumbnail, never a black box.
-        <Image source={{ uri: video.image }} style={StyleSheet.absoluteFill} contentFit="cover" />
-      )}
-
-      <TouchableWithoutFeedback onPress={() => setUserPaused((v) => !v)}>
-        <View style={StyleSheet.absoluteFill}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.stage, stage]}>
+        {loaded ? (
+          <YtPlayer
+            ref={player}
+            link={video.link}
+            videoId={video.id}
+            paused={!playing || userPaused}
+            waiting={!playing}
+            repeat
+            short
+            poster={video.image}
+            resizeMode={wide ? "contain" : "cover"}
+            style={StyleSheet.absoluteFill}
+            onReady={() => setReady(true)}
+            onAspect={(aspect) => setWide(aspect > 1)}
+            onProgress={(position, duration) => {
+              at.current = { position: Math.max(position, at.current.position), length: duration };
+              played.value = duration > 0 ? position / duration : 0;
+            }}
+          />
+        ) : (
+          <Thumb uri={video.image} style={StyleSheet.absoluteFill} />
+        )}
+        <Pressable
+          style={[StyleSheet.absoluteFill, styles.centre]}
+          onPress={onTap}
+          accessibilityRole="button"
+          accessibilityLabel={userPaused ? "Play" : "Pause"}
+        >
           {userPaused && playing ? (
-            <View style={styles.pauseWrap} pointerEvents="none">
-              <Ionicons name="play" size={64} color="rgba(255,255,255,0.85)" />
+            <View style={styles.playBadge}>
+              <Ionicons name="play" size={34} color="#fff" style={{ marginLeft: 4 }} />
             </View>
           ) : null}
+          <Animated.View style={[styles.heart, heartStyle]} pointerEvents="none">
+            <Ionicons name="thumbs-up" size={92} color="#fff" />
+          </Animated.View>
+        </Pressable>
+      </Animated.View>
+
+      <Animated.View style={[StyleSheet.absoluteFill, chrome]} pointerEvents="box-none">
+        <LinearGradient
+          colors={["transparent", "rgba(0,0,0,0.65)"]}
+          style={styles.shade}
+          pointerEvents="none"
+        />
+        <View style={styles.rail} pointerEvents="box-none">
+          <RailButton
+            icon={liked ? "thumbs-up" : "thumbs-up-outline"}
+            label={watch.data?.likes || "Like"}
+            name="Like"
+            active={liked}
+            onPress={() => toggleLiked(full)}
+          />
+          <RailButton icon="chatbubble-ellipses-outline" label="Comments" onPress={onComments} />
+          <RailButton
+            icon={saved ? "bookmark" : "bookmark-outline"}
+            label={saved ? "Saved" : "Save"}
+            onPress={() => notify(toggleSaved(full) ? "Saved to Watchlist" : "Removed from Watchlist")}
+          />
+          <RailButton icon="arrow-redo-outline" label="Share" onPress={() => shareVideo(full)} />
+          <RailButton icon="download-outline" label="Download" onPress={() => openDownload(full)} />
         </View>
-      </TouchableWithoutFeedback>
 
-      <View style={[styles.rail, { bottom: 24 }]}>
-        <RailButton
-          icon={liked ? "thumbs-up" : "thumbs-up-outline"}
-          label="Like"
-          active={liked}
-          onPress={() => setLiked((v) => !v)}
-        />
-        <RailButton
-          icon="chatbubble-ellipses-outline"
-          label="Comment"
-          onPress={() => setCommentsOpen(true)}
-        />
-        <RailButton
-          icon={saved ? "bookmark" : "bookmark-outline"}
-          label={saved ? "Saved" : "Save"}
-          onPress={() =>
-            notify(toggleSaved(video) ? "Saved to Watchlist" : "Removed from Watchlist")
-          }
-        />
-        <RailButton icon="arrow-redo-outline" label="Share" onPress={() => shareVideo(video)} />
-        <RailButton icon="download-outline" label="Download" onPress={() => openDownload(video)} />
-      </View>
-      <CommentsSheet visible={commentsOpen} onClose={() => setCommentsOpen(false)} link={video.link} />
-
-      <View style={[styles.bottom, { bottom: 24 }]} pointerEvents="none">
-        <Text style={styles.channel} numberOfLines={1}>
-          {channel}
-        </Text>
-        <Text style={styles.desc} numberOfLines={2}>
-          {description}
-        </Text>
-      </View>
+        <View style={styles.bottom} pointerEvents="box-none">
+          {channel ? (
+            <View style={styles.channelRow}>
+              {avatar ? (
+                <Image source={{ uri: avatar }} style={styles.avatar} />
+              ) : (
+                <View style={[styles.avatar, styles.centre]}>
+                  <Text style={styles.avatarText}>{channel.replace("@", "")[0]?.toUpperCase()}</Text>
+                </View>
+              )}
+              <Text style={styles.channel} numberOfLines={1}>
+                {channel}
+              </Text>
+              <TouchableOpacity
+                style={[styles.sub, subscribed && styles.subOn]}
+                onPress={() => toggleSub(channel)}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.subText, subscribed && { color: "#fff" }]}>
+                  {subscribed ? "Subscribed" : "Subscribe"}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+          <Text style={styles.desc} numberOfLines={2}>
+            {title}
+          </Text>
+        </View>
+        <View style={styles.track} pointerEvents="none">
+          <Animated.View style={[styles.played, playedStyle]} />
+        </View>
+      </Animated.View>
     </View>
   );
 });
@@ -116,135 +269,230 @@ const ShortItem = memo(function ShortItem({ video, height, playing, near, topIns
 function RailButton({
   icon,
   label,
+  name,
   onPress,
   active,
 }: {
   icon: React.ComponentProps<typeof Ionicons>["name"];
   label: string;
+  name?: string;
   onPress: () => void;
   active?: boolean;
 }) {
   return (
-    <TouchableOpacity style={styles.railBtn} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
+    <TouchableOpacity
+      style={styles.railBtn}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={name ?? label}
+    >
       <View style={styles.railIcon}>
-        <Ionicons name={icon} size={24} color={active ? "#3ea6ff" : "#fff"} />
+        <Ionicons name={icon} size={26} color={active ? "#3ea6ff" : "#fff"} />
       </View>
-      <Text style={styles.railLabel}>{label}</Text>
+      <Text style={styles.railLabel} numberOfLines={1}>
+        {label}
+      </Text>
     </TouchableOpacity>
   );
 }
+
+const NONE: YtVideo[] = [];
 
 export default function YtShortsScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
-  const params = route.params ?? {};
-  const query: string = params.query || DEFAULT_SHORTS_QUERY;
+  const given: YtVideo[] = route.params?.items ?? NONE;
+  const startIndex: number = given.length > 0 ? (route.params?.startIndex ?? 0) : 0;
 
-  const feed = useYtShorts(query);
+  const session = useYtFeedStore((s) => s.shorts);
+  const nextShorts = useYtFeedStore((s) => s.nextShorts);
+  // Opened from a shelf or search: go on from that Short.
+  const seed = given[startIndex]?.id;
+  const feed = useYtShortsFeed(session, seed, focused);
+  const hiddenVideos = useYtHiddenStore((s) => s.videos);
 
   const items = useMemo(() => {
-    const seen = new Set<string>();
-    const out: YtVideo[] = [];
-    const source = [
-      ...(Array.isArray(params.items) && params.items.length ? params.items : []),
-      ...(feed.data ?? []),
-    ];
-    for (const v of source) {
-      if (!seen.has(v.id)) {
-        seen.add(v.id);
-        out.push(v);
-      }
+    const seen = new Set<string>(hiddenVideos);
+    return [...given, ...(feed.data ?? [])].filter((v) => !seen.has(v.id) && !!seen.add(v.id));
+  }, [given, feed.data, hiddenVideos]);
+
+  // A floating video gives up its surface when Shorts opens. Players created in
+  // that same moment can stay without a picture, so they wait for it to go.
+  const [clear, setClear] = useState(false);
+  useEffect(() => {
+    if (!focused) {
+      setClear(false);
+      return;
     }
-    return out;
-  }, [params.items, feed.data]);
+    const timer = setTimeout(() => setClear(true), useYtPlayerStore.getState().session ? 450 : 0);
+    return () => clearTimeout(timer);
+  }, [focused]);
 
   const [height, setHeight] = useState(0);
-  const [activeIndex, setActiveIndex] = useState<number>(params.startIndex ?? 0);
-  const listRef = useRef<FlatList<YtVideo>>(null);
+  const [active, setActive] = useState(startIndex);
+  const [started, setStarted] = useState(false);
+  const [comments, setComments] = useState(false);
+  const shrink = useSharedValue(0);
+  const list = useRef<FlatList<YtVideo>>(null);
+  const activeRef = useRef(active);
 
-  // Opening a Short from the Home shelf while this tab is already mounted.
+  const go = useCallback((index: number) => {
+    activeRef.current = index;
+    setStarted(false);
+    setActive(index);
+  }, []);
+
+  // Another Short was opened, or a new feed began.
+  const feedKey = `${session}:${seed ?? ""}:${startIndex}`;
+  const lastKey = useRef(feedKey);
   useEffect(() => {
-    const start = params.startIndex ?? 0;
-    setActiveIndex(start);
-    if (height > 0) {
-      listRef.current?.scrollToOffset({ offset: start * height, animated: false });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.startIndex, params.items]);
+    if (lastKey.current === feedKey) return;
+    lastKey.current = feedKey;
+    go(startIndex);
+    setComments(false);
+    list.current?.scrollToOffset({ offset: startIndex * height, animated: false });
+  }, [feedKey, startIndex, height, go]);
 
-  const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
-    const first = viewableItems.find((v) => v.isViewable && v.index != null);
-    if (first?.index != null) setActiveIndex(first.index);
-  }).current;
-  const viewConfig = useRef({ itemVisiblePercentThreshold: 80 }).current;
-
-  // Resolve the streams of the next Shorts ahead of time so each one starts
-  // the moment you swipe to it.
   useEffect(() => {
-    for (let i = activeIndex; i <= activeIndex + 5; i++) {
-      if (items[i]) prefetchStreams(items[i].link);
-    }
-  }, [activeIndex, items]);
+    shrink.value = withTiming(comments ? 1 : 0, {
+      duration: comments ? 300 : 240,
+      easing: Easing.bezier(0.2, 0, 0, 1),
+    });
+  }, [comments, shrink]);
 
-  const loadMore = useCallback(() => {
-    if (feed.hasNextPage && !feed.isFetchingNextPage) feed.fetchNextPage();
-  }, [feed]);
+  useEffect(() => {
+    if (!focused || !comments) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setComments(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [focused, comments]);
+
+  // Links and pictures of the next Shorts are ready before they are swiped to.
+  useEffect(() => {
+    if (!focused) return;
+    for (let i = active; i <= active + 4; i++) if (items[i]) prefetchStreams(items[i].link);
+    const pictures = items.slice(active + 1, active + 7).map((v) => v.image);
+    if (pictures.length > 0) Image.prefetch(pictures).catch(() => {});
+  }, [active, items, focused]);
+
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = feed;
+  useEffect(() => {
+    if (focused && items.length - active < 8 && hasNextPage && !isFetchingNextPage) fetchNextPage();
+  }, [focused, items.length, active, hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  // Leaving for another tab: the next visit gets a new feed, loaded meanwhile.
+  // What was not watched yet is kept for the next start of the app.
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  useEffect(
+    () =>
+      navigation.addListener("blur", () => {
+        setComments(false);
+        saveShortsReserve(itemsRef.current.slice(activeRef.current + 1));
+        const tabs = navigation.getState();
+        if (tabs?.routes?.[tabs.index]?.name === "Shorts") return;
+        setTimeout(() => {
+          navigation.setParams({ items: undefined, startIndex: undefined });
+          prepareShorts(nextShorts());
+        }, 400);
+      }),
+    [navigation, nextShorts],
+  );
+
+  const onScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (height <= 0) return;
+      const index = Math.max(
+        0,
+        Math.min(itemsRef.current.length - 1, Math.round(e.nativeEvent.contentOffset.y / height)),
+      );
+      if (index !== activeRef.current) go(index);
+    },
+    [height, go],
+  );
+
+  const onStarted = useCallback(() => setStarted(true), []);
+  const openComments = useCallback(() => setComments(true), []);
+  const stageHeight = Math.round(height * 0.4);
+  const current = items[active];
+  const topStyle = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, shrink.value * 2) }));
 
   return (
-    <View
-      style={styles.root}
-      onLayout={(e) => setHeight(Math.round(e.nativeEvent.layout.height))}
-    >
+    <View style={styles.root} onLayout={(e) => setHeight(Math.round(e.nativeEvent.layout.height))}>
       {height > 0 && items.length > 0 ? (
-        <FlatList showsHorizontalScrollIndicator={false}
-          ref={listRef}
+        <FlatList
+          ref={list}
           data={items}
           keyExtractor={(v) => v.id}
           pagingEnabled
-          snapToInterval={height}
-          snapToAlignment="start"
-          decelerationRate="fast"
+          scrollEnabled={!comments}
           showsVerticalScrollIndicator={false}
-          initialScrollIndex={Math.min(params.startIndex ?? 0, items.length - 1)}
+          initialScrollIndex={Math.min(startIndex, items.length - 1)}
           getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
-          windowSize={5}
+          windowSize={7}
+          // Clipping detaches the waiting players, which then lose their picture.
+          removeClippedSubviews={false}
           maxToRenderPerBatch={3}
-          initialNumToRender={1}
-          removeClippedSubviews
-          onViewableItemsChanged={onViewable}
-          viewabilityConfig={viewConfig}
-          onEndReachedThreshold={4}
-          onEndReached={loadMore}
-          renderItem={({ item, index }) => (
-            <ShortItem
-              video={item}
-              height={height}
-              playing={focused && index === activeIndex}
-              near={Math.abs(index - activeIndex) <= 1}
-              topInset={insets.top}
-            />
-          )}
+          initialNumToRender={2}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          extraData={`${active}:${started}:${focused}:${clear}`}
+          renderItem={({ item, index }) => {
+            const ahead = index - active;
+            return (
+              <ShortItem
+                video={item}
+                height={height}
+                playing={focused && ahead === 0}
+                // Three players at most. The one just left keeps its picture
+                // until the current one plays, then its place goes to the one
+                // after next.
+                loaded={focused && clear && (ahead === 0 || ahead === 1 || ahead === (started ? 2 : -1))}
+                shrink={shrink}
+                topInset={insets.top}
+                stageHeight={stageHeight}
+                onComments={openComments}
+                onStarted={onStarted}
+              />
+            );
+          }}
         />
-      ) : feed.isLoading ? (
-        <View style={styles.center}>
+      ) : feed.isLoading || height === 0 ? (
+        <View style={styles.message}>
           <ActivityIndicator color="#fff" />
         </View>
-      ) : height > 0 ? (
-        <View style={styles.center}>
-          <Text style={styles.msg}>No Shorts found.</Text>
+      ) : (
+        <View style={styles.message}>
+          <Text style={styles.messageText}>Couldn't load Shorts.</Text>
           <TouchableOpacity style={styles.retry} onPress={() => feed.refetch()}>
             <Text style={styles.retryText}>Try again</Text>
           </TouchableOpacity>
         </View>
-      ) : null}
+      )}
 
-      <View style={[styles.top, { paddingTop: insets.top }]} pointerEvents="box-none">
-        <TouchableOpacity style={styles.topBtn} accessibilityLabel="Back" onPress={() => navigation.navigate("HomeTab")}>
+      <Animated.View
+        style={[styles.top, { paddingTop: insets.top }, topStyle]}
+        pointerEvents={comments ? "none" : "box-none"}
+      >
+        <TouchableOpacity
+          style={styles.topBtn}
+          accessibilityLabel="Back"
+          onPress={() => navigation.navigate("HomeTab")}
+        >
           <Ionicons name="arrow-back" size={24} color="#fff" />
         </TouchableOpacity>
         <Text style={styles.topTitle}>Shorts</Text>
+        <TouchableOpacity
+          style={styles.topBtn}
+          accessibilityLabel="Shorts history"
+          onPress={() => navigation.navigate("Watchlist", { tab: "history", filter: "shorts" })}
+        >
+          <Ionicons name="time-outline" size={25} color="#fff" />
+        </TouchableOpacity>
         <TouchableOpacity
           style={styles.topBtn}
           accessibilityLabel="Search"
@@ -252,42 +500,51 @@ export default function YtShortsScreen() {
         >
           <Ionicons name="search-outline" size={24} color="#fff" />
         </TouchableOpacity>
-      </View>
+      </Animated.View>
+
+      {current ? (
+        <View style={[styles.sheet, { top: stageHeight }]} pointerEvents="box-none">
+          <CommentsPanel
+            key={current.id}
+            visible={comments}
+            onClose={() => setComments(false)}
+            link={current.link}
+            videoId={current.id}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#000" },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
-  msg: { color: "#fff", fontSize: 14 },
+  stage: { overflow: "hidden", backgroundColor: "#000", transformOrigin: "50% 0%" },
+  centre: { alignItems: "center", justifyContent: "center" },
+  message: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
+  messageText: { color: "#fff", fontSize: 14 },
   retry: { backgroundColor: "#272727", paddingHorizontal: 18, paddingVertical: 10, borderRadius: 18 },
   retryText: { color: "#fff", fontWeight: "600" },
-  top: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingLeft: 4,
-    paddingRight: 4,
-  },
+  top: { position: "absolute", top: 0, left: 0, right: 0, flexDirection: "row", alignItems: "center", paddingHorizontal: 4 },
   topTitle: { flex: 1, color: "#fff", fontSize: 20, fontWeight: "700", paddingVertical: 12 },
   topBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  pauseWrap: { flex: 1, alignItems: "center", justifyContent: "center" },
-  rail: { position: "absolute", right: 8, width: 56, alignItems: "center", gap: 18 },
-  railBtn: { width: 56, alignItems: "center", gap: 4 },
-  railIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "rgba(0,0,0,0.35)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  railLabel: { color: "#fff", fontSize: 12, fontWeight: "500" },
-  bottom: { position: "absolute", left: 12, right: 84, gap: 8 },
-  channel: { color: "#fff", fontSize: 15, fontWeight: "700" },
+  playBadge: { width: 76, height: 76, borderRadius: 38, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" },
+  heart: { position: "absolute" },
+  shade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 260 },
+  rail: { position: "absolute", right: 6, bottom: 28, width: 64, alignItems: "center", gap: 16 },
+  railBtn: { width: 64, alignItems: "center", gap: 3 },
+  railIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: "rgba(0,0,0,0.32)", alignItems: "center", justifyContent: "center" },
+  railLabel: { color: "#fff", fontSize: 12, fontWeight: "600" },
+  bottom: { position: "absolute", left: 14, right: 84, bottom: 28, gap: 10 },
+  channelRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#3a3a3a" },
+  avatarText: { color: "#fff", fontWeight: "700" },
+  channel: { flexShrink: 1, color: "#fff", fontSize: 15, fontWeight: "700" },
+  sub: { height: 32, paddingHorizontal: 13, borderRadius: 16, backgroundColor: "#fff", justifyContent: "center" },
+  subOn: { backgroundColor: "rgba(255,255,255,0.2)" },
+  subText: { color: "#0f0f0f", fontSize: 13, fontWeight: "700" },
   desc: { color: "#fff", fontSize: 14, lineHeight: 19 },
+  track: { position: "absolute", left: 0, right: 0, bottom: 0, height: 2.5, backgroundColor: "rgba(255,255,255,0.25)" },
+  played: { height: 2.5, backgroundColor: "#ff0033" },
+  sheet: { position: "absolute", left: 0, right: 0, bottom: 0 },
 });

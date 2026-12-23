@@ -1,1 +1,974 @@
-var C=Object.defineProperty,vt=Object.defineProperties,jt=Object.getOwnPropertyDescriptor,Rt=Object.getOwnPropertyDescriptors,It=Object.getOwnPropertyNames,et=Object.getOwnPropertySymbols;var rt=Object.prototype.hasOwnProperty,Et=Object.prototype.propertyIsEnumerable;var nt=(t,e,n)=>e in t?C(t,e,{enumerable:!0,configurable:!0,writable:!0,value:n}):t[e]=n,M=(t,e)=>{for(var n in e||(e={}))rt.call(e,n)&&nt(t,n,e[n]);if(et)for(var n of et(e))Et.call(e,n)&&nt(t,n,e[n]);return t},$=(t,e)=>vt(t,Rt(e));var I=(t,e,n)=>()=>{if(n)throw n[0];try{return t&&(e=t(t=0)),e}catch(i){throw n=[i],i}};var Bt=(t,e)=>()=>{try{return e||t((e={exports:{}}).exports,e),e.exports}catch(n){throw e=0,n}},N=(t,e)=>{for(var n in e)C(t,n,{get:e[n],enumerable:!0})},Lt=(t,e,n,i)=>{if(e&&typeof e=="object"||typeof e=="function")for(let r of It(e))!rt.call(t,r)&&r!==n&&C(t,r,{get:()=>e[r],enumerable:!(i=jt(e,r))||i.enumerable});return t};var D=t=>Lt(C({},"__esModule",{value:!0}),t);var P=(t,e,n)=>new Promise((i,r)=>{var s=c=>{try{u(n.next(c))}catch(l){r(l)}},a=c=>{try{u(n.throw(c))}catch(l){r(l)}},u=c=>c.done?i(c.value):Promise.resolve(c.value).then(s,a);u((n=n.apply(t,e)).next())});var R=Bt((ae,st)=>{"use strict";var T=globalThis.console||{},Ut=/\bhttps?:\/\/[^\s"'<>`]+/gi,At=/\b(authorization|proxy-authorization|cookie|set-cookie)\s*[:=]\s*[^\n\r]+/gi,Mt=/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi,$t=/((?:^|[?&;\s])(?:x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|token|api[-_]?key|key|auth|password|passwd|secret|session(?:id)?|sp|se|sv|st|skoid|sktid)=)[^\s&"'<>]*/gi,Nt=/^(authorization|proxy-authorization|cookie|set-cookie|x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|tokens?|access[_-]?token|refresh[_-]?token|api[_-]?key|key|auth|password|passwd|secret|session(?:id)?|signed[_-]?url|url)$/i,it=2e3,Dt=4,q=50;function Tt(t){let e=/^(https?):\/\/(?:[^/?#@\s]*@)?([^/?#\s]+)/i.exec(t);return e?e[1].toLowerCase()+"://"+e[2]+"/\u2026":"[url]"}function z(t){let e=t.replace(Ut,Tt).replace(At,"$1: [redacted]").replace(Mt,"$1 [redacted]").replace($t,"$1[redacted]");return e.length>it&&(e=e.slice(0,it)+`\u2026 (${t.length} chars)`),e}function X(t,e,n){if(t==null)return t;let i=typeof t;if(i==="string")return z(t);if(i==="number"||i==="boolean"||i==="bigint")return t;if(i==="function")return"[function]";if(i==="symbol")return String(t);if(e>=Dt)return Array.isArray(t)?"[Array]":"[Object]";if(n.has(t))return"[circular]";if(n.add(t),t instanceof Error)return{name:t.name,message:z(String(t.message||"")),stack:z(String(t.stack||""))};if(Array.isArray(t)){let a=t.slice(0,q).map(u=>X(u,e+1,n));return t.length>q&&a.push(`\u2026 (${t.length-q} more)`),a}let r={},s=Object.keys(t).slice(0,q);for(let a of s)r[a]=Nt.test(a)?"[redacted]":X(t[a],e+1,n);return r}function _t(t){let e=typeof WeakSet=="function"?new WeakSet:null;return Array.prototype.map.call(t,n=>e?X(n,0,e):z(String(n)))}var Ot=new Set(["log","info","debug"]),ot=Object.create(T);for(let t of["log","info","warn","error","debug"]){let e=typeof T[t]=="function"?T[t]:T.log,n=Ot.has(t);ot[t]=function(...i){if(!(n&&!globalThis.__K45_PROVIDER_LOGS__))try{typeof e=="function"&&e.apply(T,_t(i))}catch(r){}}}st.exports={console:ot}});var at={};N(at,{catalog:()=>Wt,genres:()=>Ct});var ce,Wt,Ct,ct=I(()=>{"use strict";ce=R().console,Wt=[{title:"Trending",filter:"/"},{title:"Movies",filter:"/newWeb/movie"},{title:"TV Series",filter:"/newWeb/tv-series"}],Ct=[]});function E(){return P(this,null,function*(){return qt})}function H(t,e){return lt(F(t,e))}function F(t,e){let i=e.load(t)("#__NUXT_DATA__").text();return i?zt(JSON.parse(i)):null}function zt(t){if(!Array.isArray(t)||t.length===0)throw new Error("Invalid Nuxt data");let e=t,n=new Array(e.length);function i(r){if(r===-1||r===-2)return;if(r===-3)return NaN;if(r===-4)return 1/0;if(r===-5)return-1/0;if(r===-6)return-0;if(typeof r!="number"||r<0||r>=e.length)throw new Error("Invalid Nuxt data index");if(Object.prototype.hasOwnProperty.call(n,r))return n[r];let s=e[r];if(!s||typeof s!="object")return n[r]=s,s;if(Array.isArray(s)){let u=s[0];if(u==="Reactive"||u==="ShallowReactive"||u==="Ref"||u==="ShallowRef"){let l=i(s[1]);return n[r]=l,l}if(u==="Set"){let l=new Set;n[r]=l;for(let m=1;m<s.length;m++)l.add(i(s[m]));return l}if(typeof u=="string")throw new Error(`Unsupported Nuxt data type: ${u}`);let c=[];n[r]=c;for(let l of s)c.push(l===-2?void 0:i(l));return c}let a={};n[r]=a;for(let[u,c]of Object.entries(s)){if(u==="__proto__")throw new Error("Invalid Nuxt data key");a[u]=i(c)}return a}return i(0)}function lt(t){if(!t||typeof t!="object")return null;if("subject"in t&&"resource"in t&&typeof t.subject=="object"&&typeof t.resource=="object")return t;for(let e of Object.values(t)){let n=lt(e);if(n)return n}return null}function V(t){return JSON.stringify(t)}function J(t){if(t&&typeof t=="object")return t;try{return JSON.parse(t)}catch(e){return{subjectId:"",detailPath:G(String(t||"")),language:"Original",season:1,episode:1}}}function G(t){return t.replace(/^https?:\/\/[^/]+/,"").replace(/^\/moviesDetail\//,"")}function S(t,e){return new URL(e,`${t}/`).toString()}var le,qt,_=I(()=>{"use strict";le=R().console,qt="https://officialmoviebox.com"});var ft={};N(ft,{getPosts:()=>Ft,getSearchPosts:()=>Gt});function Jt(t){let e=new Map,n=new Set;function i(r){if(!(!r||typeof r!="object"||n.has(r))){if(n.add(r),"detailPath"in r&&typeof r.detailPath=="string"){let s="cover"in r?r.cover:void 0;e.set(r.detailPath,{title:"title"in r&&typeof r.title=="string"?r.title:void 0,coverUrl:s&&typeof s=="object"&&"url"in s&&typeof s.url=="string"?s.url:void 0,hasResource:"hasResource"in r&&typeof r.hasResource=="boolean"?r.hasResource:void 0})}Object.values(r).forEach(i)}}return i(t),e}function ut(t,e,n){return P(this,null,function*(){let i=yield E(),r=yield fetch(S(i,t),{signal:e});if(!r.ok)throw new Error(`MovieBox Web returned ${r.status}`);let s=yield r.text(),a=n.cheerio.load(s),u=Jt(F(s,n.cheerio)),c=[],l=new Set;return a('a[href^="/moviesDetail/"]').each((m,o)=>{var g,w,x,B;let f=a(o),d=f.attr("href")||"";if(!d.startsWith("/moviesDetail/")||l.has(d))return;let h=u.get(d.replace("/moviesDetail/",""));if(t==="/upcoming"&&(h==null?void 0:h.hasResource)!==!0)return;let y=f.find("img").first(),p=((g=h==null?void 0:h.title)==null?void 0:g.trim())||((w=f.find("h2, h3").first().attr("title"))==null?void 0:w.trim())||((x=y.attr("alt"))==null?void 0:x.trim())||f.find("h2, h3").first().text().trim()||((B=f.attr("title"))==null?void 0:B.replace(/^go to /i,"").replace(/ detail page$/i,"").trim())||"";p&&(l.add(d),c.push({title:p,link:d,image:y.attr("data-src")||(h==null?void 0:h.coverUrl)||y.attr("src")||""}))}),c})}function Kt(t){return t.filter(e=>!!(e.detailPath&&e.title)&&e.hasResource!==!1).map(e=>({title:e.title||"",link:`/moviesDetail/${e.detailPath}`,image:e.coverUrl||""}))}function Xt(t,e,n){return P(this,null,function*(){var u;let i=yield E(),r=new URLSearchParams({page:String(Math.max(1,e)),perPage:String(Ht)});t==="/newWeb/movie"&&r.set("tabId","ONEROOM_MOVIE");let s=yield fetch(S(i,`/wefeed-h5api-bff/subject/trending?${r.toString()}`),{headers:Vt,signal:n});if(!s.ok)throw new Error(`MovieBox Web returned ${s.status}`);let a=yield s.json();if(a.code!==0)throw new Error(a.message||"MovieBox Web catalog request failed");return Kt((((u=a.data)==null?void 0:u.subjectList)||[]).map(c=>{var l;return{detailPath:c.detailPath,title:c.title,coverUrl:(l=c.cover)==null?void 0:l.url,hasResource:c.hasResource}}))})}var de,Ht,Vt,Ft,Gt,dt=I(()=>{"use strict";_();de=R().console,Ht=18,Vt={Accept:"application/json","x-client-info":JSON.stringify({timezone:"Asia/Colombo"}),"x-source":""};Ft=function(r){return P(this,arguments,function*({filter:t,page:e,signal:n,providerContext:i}){let s=t||"/";return["/","/newWeb/movie","/newWeb/tv-series"].includes(s)?Xt(s,e,n):e>1?[]:ut(s,n,i)})},Gt=function(r){return P(this,arguments,function*({searchQuery:t,page:e,signal:n,providerContext:i}){return e>1||!t.trim()?[]:ut(`/newWeb/searchResult?keyword=${encodeURIComponent(t.trim())}`,n,i)})}});function Qt(t){if(t instanceof Error)return t.message;if(typeof t=="string")return t;try{return JSON.stringify(t)}catch(e){return String(t)}}function L(t,e,n){var c,l;let i=n==null?void 0:n.response,r=i==null?void 0:i.status,s=i==null?void 0:i.statusText,a=((c=i==null?void 0:i.config)==null?void 0:c.url)||((l=n==null?void 0:n.config)==null?void 0:l.url),u=[r?`HTTP ${r}${s?` ${s}`:""}`:"",a?`URL ${a}`:"",Qt(n)].filter(Boolean);throw new Error(`${t} ${e} failed: ${u.join(" | ")}`)}var me,K=I(()=>{"use strict";me=R().console});var gt={};N(gt,{getMeta:()=>Zt});function Yt(t,e,n){var f,d,h,y;let i=t.subjectType===2,r=(n==null?void 0:n.find(p=>p.se===0))||(n==null?void 0:n[0]),s=(n==null?void 0:n.find(p=>(p.se||0)>0))||(n==null?void 0:n[0]),a=(d=(f=r==null?void 0:r.resolutions)==null?void 0:f.filter(p=>(p.epNum||0)>=1).sort((p,g)=>(g.resolution||0)-(p.resolution||0))[0])==null?void 0:d.resolution,u=e.subjectId||t.subjectId||"",c=e.detailPath||t.detailPath||"",l=((h=t.dubs)==null?void 0:h.find(p=>{var g;return p.subjectId&&p.subjectId!==u&&(p.original||((g=p.lanName)==null?void 0:g.toLowerCase().includes("original"))||p.lanCode==="en")}))||((y=t.dubs)==null?void 0:y.find(p=>p.subjectId&&p.subjectId!==u)),m=t.subjectId&&t.subjectId!==u?t.subjectId:l==null?void 0:l.subjectId,o=t.detailPath&&t.detailPath!==c?t.detailPath:l==null?void 0:l.detailPath;return V({subjectId:u,detailPath:c,fallbackSubjectId:m,fallbackDetailPath:o,language:e.lanName||e.lanCode||"Original",season:i?(s==null?void 0:s.se)||1:(r==null?void 0:r.se)||0,episode:1,resolution:i?void 0:a,seasons:n})}var he,Zt,pt=I(()=>{"use strict";K();_();he=R().console;Zt=function(n){return P(this,arguments,function*({link:t,providerContext:e}){var i,r,s,a;try{let u=yield E(),c=S(u,`/moviesDetail/${G(t)}`),l=yield fetch(c);if(!l.ok)throw new Error(`HTTP ${l.status} ${l.statusText} | URL ${c}`);let m=H(yield l.text(),e.cheerio);if(!m)throw new Error("MovieBox Web detail data was not found");let{subject:o,resource:f}=m,d=o.subjectType===2,h=(i=o.dubs)!=null&&i.length?o.dubs:[{subjectId:o.subjectId,detailPath:o.detailPath,lanName:"Original"}],y=(o.hasResource===!1?[]:h).filter(g=>g.subjectId&&(g.detailPath||o.detailPath)).map(g=>{let w=Yt(o,g,f.seasons);return d?{title:g.lanName||g.lanCode||"Original",episodesLink:w}:{title:g.lanName||g.lanCode||"Original",directLinks:[{title:g.lanName||g.lanCode||"Original",link:w,type:"movie"}]}}),p=[o.countryName,(r=o.releaseDate)==null?void 0:r.slice(0,4),...(o.genre||"").split(",").map(g=>g.trim())].filter(g=>!!g);return{title:o.title||"",image:((s=o.cover)==null?void 0:s.url)||"",synopsis:o.description||"",imdbId:"",type:d?"series":"movie",tags:p,cast:(a=o.stars)==null?void 0:a.map(g=>g.name||"").filter(Boolean),rating:o.imdbRatingValue||"",linkList:y,webUrl:c}}catch(u){L("MovieBox Web","metadata",u)}})}});var yt={};N(yt,{getStream:()=>re});function te(t){let e=(t||"").split(",").map(Number).filter(i=>[360,480,720,1080,2160].includes(i)),n=Math.max(...e);return Number.isFinite(n)?String(n):void 0}function ee(t,e){let n=t==null?void 0:t.toUpperCase();if(n==="HLS"||n==="M3U8")return"m3u8";if(n==="DASH"||n==="MPD")return"mpd";if(e){let i=e.split("?")[0].toLowerCase();if(i.endsWith(".m3u8"))return"m3u8";if(i.endsWith(".mpd"))return"mpd"}return"mp4"}function mt(t){return t.filter(e=>!!e.url).map(e=>{var n;return{title:e.lanName||e.lan||"Subtitle",language:e.lan||"und",type:(n=e.url)!=null&&n.includes(".vtt")?"text/vtt":"application/x-subrip",uri:e.url||""}})}function ne(u,c,l,m){return P(this,arguments,function*(t,e,n,i,r=Y,s,a){var o,f,d;try{if(!n.id||!n.format)return[];let h=new URLSearchParams({format:n.format,id:n.id,subjectId:e.subjectId,detailPath:e.detailPath}),y=S(t,`/wefeed-h5api-bff/subject/caption?${h}`),p=$(M({},ht),{"User-Agent":r,Referer:i});if(s!=null&&s.axios){let x=yield s.axios.get(y,{headers:p,signal:a,timeout:1e4,validateStatus:()=>!0});return x.status>=200&&x.status<300?mt(((f=(o=x.data)==null?void 0:o.data)==null?void 0:f.captions)||[]):[]}let g=yield fetch(y,{headers:p,signal:a});if(!g.ok)return[];let w=yield g.json();return mt(((d=w==null?void 0:w.data)==null?void 0:d.captions)||[])}catch(h){return[]}})}function O(t){var n,i,r,s;return!t||t.noContent||t.code!==0||((n=t.data)==null?void 0:n.hasResource)===!1?!1:[...((i=t.data)==null?void 0:i.streams)||[],...((r=t.data)==null?void 0:r.hls)||[],...((s=t.data)==null?void 0:s.dash)||[]].some(a=>!!(a!=null&&a.url&&!(a!=null&&a.vipLocked)))}function bt(t){var e;if((e=t==null?void 0:t.data)!=null&&e.limited&&!O(t))throw new A("MovieBox is limiting playback for this session. Please try again later.")}function Q(t,e,n,i,r,s){return P(this,null,function*(){var c,l;let a=S(t,`/wefeed-h5api-bff/subject/play?${e.toString()}`),u=$(M({},ht),{"User-Agent":i,Referer:n});try{if(r!=null&&r.axios){let f=yield r.axios.get(a,{headers:u,signal:s,timeout:15e3,validateStatus:()=>!0});if(f.status===429)throw new A("MovieBox is temporarily rate limiting playback. Please try again later.");if(f.status===406)return{noContent:!0};if(f.status<200||f.status>=300)return U.warn(`[movieBoxWeb] Play API HTTP ${f.status} for ${a}`),null;let d=f.data;return bt(d),(d==null?void 0:d.code)===406||(c=d==null?void 0:d.message)!=null&&c.includes("find no content")?{noContent:!0}:d}let m=yield fetch(a,{headers:u,signal:s});if(m.status===429)throw new A("MovieBox is temporarily rate limiting playback. Please try again later.");if(m.status===406)return{noContent:!0};if(!m.ok)return U.warn(`[movieBoxWeb] Play API HTTP ${m.status} for ${a}`),null;let o=yield m.json();return bt(o),(o==null?void 0:o.code)===406||(l=o==null?void 0:o.message)!=null&&l.includes("find no content")?{noContent:!0}:o}catch(m){if(m instanceof A)throw m;return U.warn(`[movieBoxWeb] Play API fetch error for ${a}:`,(m==null?void 0:m.message)||m),null}})}var U,Y,ht,A,re,Pt=I(()=>{"use strict";K();_();U=R().console,Y="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",ht={Cookie:"token=",Accept:"application/json","User-Agent":Y,"x-client-info":JSON.stringify({timezone:"Asia/Colombo"}),"x-source":""};A=class extends Error{};re=function(s){return P(this,arguments,function*({link:t,type:e,signal:n,providerContext:i,isDownload:r}){var a,u,c,l,m;try{let o=J(t),f=yield E(),d=((a=i==null?void 0:i.commonHeaders)==null?void 0:a["User-Agent"])||Y,h={Referer:`${f}/`,Origin:f,"User-Agent":d};if(!o.subjectId&&o.detailPath)try{let b=S(f,`/moviesDetail/${o.detailPath}`),j=yield fetch(b);if(j.ok){let v=H(yield j.text(),i.cheerio);(u=v==null?void 0:v.subject)!=null&&u.subjectId&&(o.subjectId=v.subject.subjectId,o.fallbackSubjectId||(o.fallbackSubjectId=v.subject.subjectId))}}catch(b){U.warn("[movieBoxWeb] Failed to resolve missing subjectId:",(b==null?void 0:b.message)||b)}let y=!!(o.season!==void 0&&o.season>0||o.seasons&&o.seasons.some(b=>(b.se||0)>0)),p=o.season!==void 0?o.season:((l=(c=o.seasons)==null?void 0:c.find(b=>(b.se||0)>0))==null?void 0:l.se)||1,g=o.episode!==void 0?o.episode:1,w=new URLSearchParams({id:o.subjectId,type:"/movie/detail",detailSe:y&&p>0?String(p):"",detailEp:y&&g>0?String(g):"",lang:"en"}),x=S(f,`/movies/${o.detailPath}?${w}`),B=new URLSearchParams({subjectId:o.subjectId,detailPath:o.detailPath});y&&p>0&&(B.set("se",String(p)),B.set("ep",String(g)));let k=yield Q(f,B,x,d,i,n);if(!O(k)&&(o.fallbackSubjectId||o.fallbackDetailPath)){let b=o.fallbackSubjectId||o.subjectId,j=o.fallbackDetailPath||o.detailPath,v=new URLSearchParams({subjectId:b,detailPath:j});y&&p>0&&(v.set("se",String(p)),v.set("ep",String(g)));let St=new URLSearchParams({id:b,type:"/movie/detail",detailSe:y&&p>0?String(p):"",detailEp:y&&g>0?String(g):"",lang:"en"}),xt=S(f,`/movies/${j}?${St}`),tt=yield Q(f,v,xt,d,i,n);O(tt)&&(k=tt)}if(!O(k)){let b=new URLSearchParams({subjectId:o.subjectId,detailPath:o.detailPath}),j=yield Q(f,b,x,d,i,n);O(j)&&(k=j)}if(!k||k.noContent||((m=k.data)==null?void 0:m.hasResource)===!1)return U.warn("[movieBoxWeb] No playable resource found for:",o.detailPath),[];if(k.code!==0)throw new Error(k.message||`MovieBox Web play API code ${k.code}`);let W=k.data;if(!W)return[];let Z=[...W.streams||[],...W.hls||[],...W.dash||[]].filter(b=>b.url&&!b.vipLocked);return U.log("MovieBox Web stream sources",Z),Promise.all(Z.map(b=>P(null,null,function*(){return{server:`${o.language} ${b.resolutions||b.format||""}`.trim(),link:b.url||"",type:ee(b.format,b.url),quality:te(b.resolutions),subtitles:yield ne(f,o,b,x,d,i,n),headers:h}})))}catch(o){L("MovieBox Web","stream",o)}})}});var wt={};N(wt,{getEpisodes:()=>ie});var Ie,ie,kt=I(()=>{"use strict";_();K();Ie=R().console,ie=function(e){return P(this,arguments,function*({url:t}){var n,i,r,s;try{let a=J(t),u=[];for(let c of a.seasons||[]){let l=c.se||1,m=(n=c.resolutions)!=null&&n.length?Math.max(0,...c.resolutions.map(f=>f.epNum||0)):0,o=c.allEp?c.allEp.split(",").map(Number).filter(f=>f>0):Array.from({length:m>0?Math.min(c.maxEp||m,m):c.maxEp||0},(f,d)=>d+1);for(let f of o){let d=(r=(i=c.resolutions)==null?void 0:i.filter(h=>(h.epNum||0)>=f).sort((h,y)=>(y.resolution||0)-(h.resolution||0))[0])==null?void 0:r.resolution;(s=c.resolutions)!=null&&s.length&&!d||u.push({title:`S${String(l).padStart(2,"0")} E${String(f).padStart(2,"0")}`,link:V($(M({},a),{seasons:void 0,season:l,episode:f,resolution:d}))})}}return u}catch(a){L("MovieBox Web","episodes",a)}})}});Object.assign(exports,(ct(),D(at)));Object.assign(exports,(dt(),D(ft)));Object.assign(exports,(pt(),D(gt)));Object.assign(exports,(Pt(),D(yt)));Object.assign(exports,(kt(),D(wt)));
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __esm = (fn, res, err) => function __init() {
+  if (err) throw err[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e) {
+    throw err = [e], e;
+  }
+};
+var __commonJS = (cb, mod) => function __require() {
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
+
+// src/providers/shims/safeConsole.js
+var require_safeConsole = __commonJS({
+  "src/providers/shims/safeConsole.js"(exports2, module2) {
+    "use strict";
+    var real = globalThis.console || {};
+    var URL_RE = /\bhttps?:\/\/[^\s"'<>`]+/gi;
+    var HEADER_RE = /\b(authorization|proxy-authorization|cookie|set-cookie)\s*[:=]\s*[^\n\r]+/gi;
+    var BEARER_RE = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi;
+    var SECRET_RE = /((?:^|[?&;\s])(?:x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|token|api[-_]?key|key|auth|password|passwd|secret|session(?:id)?|sp|se|sv|st|skoid|sktid)=)[^\s&"'<>]*/gi;
+    var SECRET_KEY_RE = /^(authorization|proxy-authorization|cookie|set-cookie|x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|tokens?|access[_-]?token|refresh[_-]?token|api[_-]?key|key|auth|password|passwd|secret|session(?:id)?|signed[_-]?url|url)$/i;
+    var MAX_STRING = 2e3;
+    var MAX_DEPTH = 4;
+    var MAX_ITEMS = 50;
+    function scrubUrl(url) {
+      const match = /^(https?):\/\/(?:[^/?#@\s]*@)?([^/?#\s]+)/i.exec(url);
+      return match ? match[1].toLowerCase() + "://" + match[2] + "/\u2026" : "[url]";
+    }
+    function sanitizeString(value) {
+      let out = value.replace(URL_RE, scrubUrl).replace(HEADER_RE, "$1: [redacted]").replace(BEARER_RE, "$1 [redacted]").replace(SECRET_RE, "$1[redacted]");
+      if (out.length > MAX_STRING) {
+        out = out.slice(0, MAX_STRING) + `\u2026 (${value.length} chars)`;
+      }
+      return out;
+    }
+    function sanitizeValue(value, depth, seen) {
+      if (value == null) return value;
+      const type = typeof value;
+      if (type === "string") return sanitizeString(value);
+      if (type === "number" || type === "boolean" || type === "bigint") return value;
+      if (type === "function") return "[function]";
+      if (type === "symbol") return String(value);
+      if (depth >= MAX_DEPTH) return Array.isArray(value) ? "[Array]" : "[Object]";
+      if (seen.has(value)) return "[circular]";
+      seen.add(value);
+      if (value instanceof Error) {
+        return {
+          name: value.name,
+          message: sanitizeString(String(value.message || "")),
+          stack: sanitizeString(String(value.stack || ""))
+        };
+      }
+      if (Array.isArray(value)) {
+        const out2 = value.slice(0, MAX_ITEMS).map((item) => sanitizeValue(item, depth + 1, seen));
+        if (value.length > MAX_ITEMS) out2.push(`\u2026 (${value.length - MAX_ITEMS} more)`);
+        return out2;
+      }
+      const out = {};
+      const keys = Object.keys(value).slice(0, MAX_ITEMS);
+      for (const key of keys) {
+        out[key] = SECRET_KEY_RE.test(key) ? "[redacted]" : sanitizeValue(value[key], depth + 1, seen);
+      }
+      return out;
+    }
+    function sanitize(args) {
+      const seen = typeof WeakSet === "function" ? /* @__PURE__ */ new WeakSet() : null;
+      return Array.prototype.map.call(
+        args,
+        (arg) => seen ? sanitizeValue(arg, 0, seen) : sanitizeString(String(arg))
+      );
+    }
+    var QUIET_LEVELS = /* @__PURE__ */ new Set(["log", "info", "debug"]);
+    var safeConsole = Object.create(real);
+    for (const method of ["log", "info", "warn", "error", "debug"]) {
+      const target = typeof real[method] === "function" ? real[method] : real.log;
+      const quiet = QUIET_LEVELS.has(method);
+      safeConsole[method] = function(...args) {
+        if (quiet && !globalThis.__K45_PROVIDER_LOGS__) return;
+        try {
+          if (typeof target === "function") target.apply(real, sanitize(args));
+        } catch (e) {
+        }
+      };
+    }
+    module2.exports = { console: safeConsole };
+  }
+});
+
+// ../K45movies-api/providers/movieBoxWeb/catalog.ts
+var catalog_exports = {};
+__export(catalog_exports, {
+  catalog: () => catalog,
+  genres: () => genres
+});
+var console, catalog, genres;
+var init_catalog = __esm({
+  "../K45movies-api/providers/movieBoxWeb/catalog.ts"() {
+    "use strict";
+    console = require_safeConsole().console;
+    catalog = [
+      { title: "Trending", filter: "/" },
+      { title: "Movies", filter: "/newWeb/movie" },
+      { title: "TV Series", filter: "/newWeb/tv-series" }
+    ];
+    genres = [];
+  }
+});
+
+// ../K45movies-api/providers/movieBoxWeb/utils.ts
+function getProviderBaseUrl() {
+  return __async(this, null, function* () {
+    return defaultBaseUrl;
+  });
+}
+function parseNuxtDetail(html, cheerio) {
+  return findDetail(parseNuxtData(html, cheerio));
+}
+function parseNuxtData(html, cheerio) {
+  const $ = cheerio.load(html);
+  const serialized = $("#__NUXT_DATA__").text();
+  if (!serialized) return null;
+  return decodeNuxtData(JSON.parse(serialized));
+}
+function decodeNuxtData(values) {
+  if (!Array.isArray(values) || values.length === 0) {
+    throw new Error("Invalid Nuxt data");
+  }
+  const entries = values;
+  const hydrated = new Array(entries.length);
+  function hydrate(index) {
+    if (index === -1 || index === -2) return void 0;
+    if (index === -3) return NaN;
+    if (index === -4) return Infinity;
+    if (index === -5) return -Infinity;
+    if (index === -6) return -0;
+    if (typeof index !== "number" || index < 0 || index >= entries.length) {
+      throw new Error("Invalid Nuxt data index");
+    }
+    if (Object.prototype.hasOwnProperty.call(hydrated, index)) {
+      return hydrated[index];
+    }
+    const value = entries[index];
+    if (!value || typeof value !== "object") {
+      hydrated[index] = value;
+      return value;
+    }
+    if (Array.isArray(value)) {
+      const type = value[0];
+      if (type === "Reactive" || type === "ShallowReactive" || type === "Ref" || type === "ShallowRef") {
+        const result3 = hydrate(value[1]);
+        hydrated[index] = result3;
+        return result3;
+      }
+      if (type === "Set") {
+        const result3 = /* @__PURE__ */ new Set();
+        hydrated[index] = result3;
+        for (let item = 1; item < value.length; item++) {
+          result3.add(hydrate(value[item]));
+        }
+        return result3;
+      }
+      if (typeof type === "string") {
+        throw new Error(`Unsupported Nuxt data type: ${type}`);
+      }
+      const result2 = [];
+      hydrated[index] = result2;
+      for (const item of value) {
+        result2.push(item === -2 ? void 0 : hydrate(item));
+      }
+      return result2;
+    }
+    const result = {};
+    hydrated[index] = result;
+    for (const [key, item] of Object.entries(value)) {
+      if (key === "__proto__") throw new Error("Invalid Nuxt data key");
+      result[key] = hydrate(item);
+    }
+    return result;
+  }
+  return hydrate(0);
+}
+function findDetail(value) {
+  if (!value || typeof value !== "object") return null;
+  if ("subject" in value && "resource" in value && typeof value.subject === "object" && typeof value.resource === "object") {
+    return value;
+  }
+  for (const child of Object.values(value)) {
+    const result = findDetail(child);
+    if (result) return result;
+  }
+  return null;
+}
+function encodeLink(value) {
+  return JSON.stringify(value);
+}
+function decodeLink(value) {
+  if (value && typeof value === "object") {
+    return value;
+  }
+  try {
+    return JSON.parse(value);
+  } catch (e) {
+    const dp = detailPath(String(value || ""));
+    return {
+      subjectId: "",
+      detailPath: dp,
+      language: "Original",
+      season: 1,
+      episode: 1
+    };
+  }
+}
+function detailPath(link) {
+  return link.replace(/^https?:\/\/[^/]+/, "").replace(/^\/moviesDetail\//, "");
+}
+function absoluteUrl(baseUrl, path) {
+  return new URL(path, `${baseUrl}/`).toString();
+}
+var console2, defaultBaseUrl;
+var init_utils = __esm({
+  "../K45movies-api/providers/movieBoxWeb/utils.ts"() {
+    "use strict";
+    console2 = require_safeConsole().console;
+    defaultBaseUrl = "https://officialmoviebox.com";
+  }
+});
+
+// ../K45movies-api/providers/movieBoxWeb/posts.ts
+var posts_exports = {};
+__export(posts_exports, {
+  getPosts: () => getPosts,
+  getSearchPosts: () => getSearchPosts
+});
+function collectSubjectPreviews(value) {
+  const subjects = /* @__PURE__ */ new Map();
+  const visited = /* @__PURE__ */ new Set();
+  function visit(current) {
+    if (!current || typeof current !== "object" || visited.has(current)) return;
+    visited.add(current);
+    if ("detailPath" in current && typeof current.detailPath === "string") {
+      const cover = "cover" in current ? current.cover : void 0;
+      subjects.set(current.detailPath, {
+        title: "title" in current && typeof current.title === "string" ? current.title : void 0,
+        coverUrl: cover && typeof cover === "object" && "url" in cover && typeof cover.url === "string" ? cover.url : void 0,
+        hasResource: "hasResource" in current && typeof current.hasResource === "boolean" ? current.hasResource : void 0
+      });
+    }
+    Object.values(current).forEach(visit);
+  }
+  visit(value);
+  return subjects;
+}
+function fetchPosts(path, signal, providerContext) {
+  return __async(this, null, function* () {
+    const baseUrl = yield getProviderBaseUrl();
+    const response = yield fetch(absoluteUrl(baseUrl, path), { signal });
+    if (!response.ok) throw new Error(`MovieBox Web returned ${response.status}`);
+    const html = yield response.text();
+    const $ = providerContext.cheerio.load(html);
+    const subjects = collectSubjectPreviews(
+      parseNuxtData(html, providerContext.cheerio)
+    );
+    const posts = [];
+    const seen = /* @__PURE__ */ new Set();
+    $('a[href^="/moviesDetail/"]').each((_, element) => {
+      var _a, _b, _c, _d;
+      const card = $(element);
+      const href = card.attr("href") || "";
+      if (!href.startsWith("/moviesDetail/") || seen.has(href)) return;
+      const subject = subjects.get(href.replace("/moviesDetail/", ""));
+      if (path === "/upcoming" && (subject == null ? void 0 : subject.hasResource) !== true) return;
+      const image = card.find("img").first();
+      const title = ((_a = subject == null ? void 0 : subject.title) == null ? void 0 : _a.trim()) || ((_b = card.find("h2, h3").first().attr("title")) == null ? void 0 : _b.trim()) || ((_c = image.attr("alt")) == null ? void 0 : _c.trim()) || card.find("h2, h3").first().text().trim() || ((_d = card.attr("title")) == null ? void 0 : _d.replace(/^go to /i, "").replace(/ detail page$/i, "").trim()) || "";
+      if (!title) return;
+      seen.add(href);
+      posts.push({
+        title,
+        link: href,
+        image: image.attr("data-src") || (subject == null ? void 0 : subject.coverUrl) || image.attr("src") || ""
+      });
+    });
+    return posts;
+  });
+}
+function mapSubjects(subjects) {
+  return subjects.filter(
+    (subject) => Boolean(subject.detailPath && subject.title) && subject.hasResource !== false
+  ).map((subject) => ({
+    title: subject.title || "",
+    link: `/moviesDetail/${subject.detailPath}`,
+    image: subject.coverUrl || ""
+  }));
+}
+function fetchCatalogPage(filter, page, signal) {
+  return __async(this, null, function* () {
+    var _a;
+    const baseUrl = yield getProviderBaseUrl();
+    const params = new URLSearchParams({
+      page: String(Math.max(1, page)),
+      perPage: String(pageSize)
+    });
+    if (filter === "/newWeb/movie") {
+      params.set("tabId", "ONEROOM_MOVIE");
+    }
+    const response = yield fetch(
+      absoluteUrl(
+        baseUrl,
+        `/wefeed-h5api-bff/subject/trending?${params.toString()}`
+      ),
+      { headers: requestHeaders, signal }
+    );
+    if (!response.ok) throw new Error(`MovieBox Web returned ${response.status}`);
+    const payload = yield response.json();
+    if (payload.code !== 0) {
+      throw new Error(payload.message || "MovieBox Web catalog request failed");
+    }
+    return mapSubjects(
+      (((_a = payload.data) == null ? void 0 : _a.subjectList) || []).map((subject) => {
+        var _a2;
+        return {
+          detailPath: subject.detailPath,
+          title: subject.title,
+          coverUrl: (_a2 = subject.cover) == null ? void 0 : _a2.url,
+          hasResource: subject.hasResource
+        };
+      })
+    );
+  });
+}
+var console3, pageSize, requestHeaders, getPosts, getSearchPosts;
+var init_posts = __esm({
+  "../K45movies-api/providers/movieBoxWeb/posts.ts"() {
+    "use strict";
+    init_utils();
+    console3 = require_safeConsole().console;
+    pageSize = 18;
+    requestHeaders = {
+      Accept: "application/json",
+      "x-client-info": JSON.stringify({ timezone: "Asia/Colombo" }),
+      "x-source": ""
+    };
+    getPosts = function(_0) {
+      return __async(this, arguments, function* ({
+        filter,
+        page,
+        signal,
+        providerContext
+      }) {
+        const path = filter || "/";
+        if (["/", "/newWeb/movie", "/newWeb/tv-series"].includes(path)) {
+          return fetchCatalogPage(path, page, signal);
+        }
+        if (page > 1) return [];
+        return fetchPosts(path, signal, providerContext);
+      });
+    };
+    getSearchPosts = function(_0) {
+      return __async(this, arguments, function* ({
+        searchQuery,
+        page,
+        signal,
+        providerContext
+      }) {
+        if (page > 1 || !searchQuery.trim()) return [];
+        return fetchPosts(
+          `/newWeb/searchResult?keyword=${encodeURIComponent(searchQuery.trim())}`,
+          signal,
+          providerContext
+        );
+      });
+    };
+  }
+});
+
+// ../K45movies-api/providers/providerErrors.ts
+function getErrorMessage(error) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  try {
+    return JSON.stringify(error);
+  } catch (e) {
+    return String(error);
+  }
+}
+function throwProviderError(provider, operation, error) {
+  var _a, _b;
+  const response = error == null ? void 0 : error.response;
+  const status = response == null ? void 0 : response.status;
+  const statusText = response == null ? void 0 : response.statusText;
+  const url = ((_a = response == null ? void 0 : response.config) == null ? void 0 : _a.url) || ((_b = error == null ? void 0 : error.config) == null ? void 0 : _b.url);
+  const details = [
+    status ? `HTTP ${status}${statusText ? ` ${statusText}` : ""}` : "",
+    url ? `URL ${url}` : "",
+    getErrorMessage(error)
+  ].filter(Boolean);
+  throw new Error(`${provider} ${operation} failed: ${details.join(" | ")}`);
+}
+var console4;
+var init_providerErrors = __esm({
+  "../K45movies-api/providers/providerErrors.ts"() {
+    "use strict";
+    console4 = require_safeConsole().console;
+  }
+});
+
+// ../K45movies-api/providers/movieBoxWeb/meta.ts
+var meta_exports = {};
+__export(meta_exports, {
+  getMeta: () => getMeta
+});
+function buildPlaybackLink(subject, dub, seasons) {
+  var _a, _b, _c, _d;
+  const isSeries = subject.subjectType === 2;
+  const movieSeason = (seasons == null ? void 0 : seasons.find((season) => season.se === 0)) || (seasons == null ? void 0 : seasons[0]);
+  const firstSeriesSeason = (seasons == null ? void 0 : seasons.find((season) => (season.se || 0) > 0)) || (seasons == null ? void 0 : seasons[0]);
+  const movieResolution = (_b = (_a = movieSeason == null ? void 0 : movieSeason.resolutions) == null ? void 0 : _a.filter((item) => (item.epNum || 0) >= 1).sort((a, b) => (b.resolution || 0) - (a.resolution || 0))[0]) == null ? void 0 : _b.resolution;
+  const targetSubjectId = dub.subjectId || subject.subjectId || "";
+  const targetDetailPath = dub.detailPath || subject.detailPath || "";
+  const alternateDub = ((_c = subject.dubs) == null ? void 0 : _c.find(
+    (d) => {
+      var _a2;
+      return d.subjectId && d.subjectId !== targetSubjectId && (d.original || ((_a2 = d.lanName) == null ? void 0 : _a2.toLowerCase().includes("original")) || d.lanCode === "en");
+    }
+  )) || ((_d = subject.dubs) == null ? void 0 : _d.find((d) => d.subjectId && d.subjectId !== targetSubjectId));
+  const fallbackSubjectId = subject.subjectId && subject.subjectId !== targetSubjectId ? subject.subjectId : alternateDub == null ? void 0 : alternateDub.subjectId;
+  const fallbackDetailPath = subject.detailPath && subject.detailPath !== targetDetailPath ? subject.detailPath : alternateDub == null ? void 0 : alternateDub.detailPath;
+  return encodeLink({
+    subjectId: targetSubjectId,
+    detailPath: targetDetailPath,
+    fallbackSubjectId,
+    fallbackDetailPath,
+    language: dub.lanName || dub.lanCode || "Original",
+    season: isSeries ? (firstSeriesSeason == null ? void 0 : firstSeriesSeason.se) || 1 : (movieSeason == null ? void 0 : movieSeason.se) || 0,
+    episode: 1,
+    resolution: isSeries ? void 0 : movieResolution,
+    seasons
+  });
+}
+var console5, getMeta;
+var init_meta = __esm({
+  "../K45movies-api/providers/movieBoxWeb/meta.ts"() {
+    "use strict";
+    init_providerErrors();
+    init_utils();
+    console5 = require_safeConsole().console;
+    getMeta = function(_0) {
+      return __async(this, arguments, function* ({
+        link,
+        providerContext
+      }) {
+        var _a, _b, _c, _d;
+        try {
+          const baseUrl = yield getProviderBaseUrl();
+          const pageUrl = absoluteUrl(baseUrl, `/moviesDetail/${detailPath(link)}`);
+          const response = yield fetch(pageUrl);
+          if (!response.ok) {
+            throw new Error(
+              `HTTP ${response.status} ${response.statusText} | URL ${pageUrl}`
+            );
+          }
+          const detail = parseNuxtDetail(
+            yield response.text(),
+            providerContext.cheerio
+          );
+          if (!detail) throw new Error("MovieBox Web detail data was not found");
+          const { subject, resource } = detail;
+          const isSeries = subject.subjectType === 2;
+          const dubs = ((_a = subject.dubs) == null ? void 0 : _a.length) ? subject.dubs : [
+            {
+              subjectId: subject.subjectId,
+              detailPath: subject.detailPath,
+              lanName: "Original"
+            }
+          ];
+          const linkList = (subject.hasResource === false ? [] : dubs).filter((dub) => dub.subjectId && (dub.detailPath || subject.detailPath)).map((dub) => {
+            const playbackLink = buildPlaybackLink(subject, dub, resource.seasons);
+            if (isSeries) {
+              return {
+                title: dub.lanName || dub.lanCode || "Original",
+                episodesLink: playbackLink
+              };
+            }
+            return {
+              title: dub.lanName || dub.lanCode || "Original",
+              directLinks: [
+                {
+                  title: dub.lanName || dub.lanCode || "Original",
+                  link: playbackLink,
+                  type: "movie"
+                }
+              ]
+            };
+          });
+          const tags = [
+            subject.countryName,
+            (_b = subject.releaseDate) == null ? void 0 : _b.slice(0, 4),
+            ...(subject.genre || "").split(",").map((tag) => tag.trim())
+          ].filter((tag) => Boolean(tag));
+          return {
+            title: subject.title || "",
+            image: ((_c = subject.cover) == null ? void 0 : _c.url) || "",
+            synopsis: subject.description || "",
+            imdbId: "",
+            type: isSeries ? "series" : "movie",
+            tags,
+            cast: (_d = subject.stars) == null ? void 0 : _d.map((star) => star.name || "").filter(Boolean),
+            rating: subject.imdbRatingValue || "",
+            linkList,
+            webUrl: pageUrl
+          };
+        } catch (error) {
+          throwProviderError("MovieBox Web", "metadata", error);
+        }
+      });
+    };
+  }
+});
+
+// ../K45movies-api/providers/movieBoxWeb/stream.ts
+var stream_exports = {};
+__export(stream_exports, {
+  getStream: () => getStream
+});
+function getQuality(resolutions) {
+  const values = (resolutions || "").split(",").map(Number).filter((value) => [360, 480, 720, 1080, 2160].includes(value));
+  const quality = Math.max(...values);
+  return Number.isFinite(quality) ? String(quality) : void 0;
+}
+function getStreamType(format, url) {
+  const normalized = format == null ? void 0 : format.toUpperCase();
+  if (normalized === "HLS" || normalized === "M3U8") return "m3u8";
+  if (normalized === "DASH" || normalized === "MPD") return "mpd";
+  if (url) {
+    const cleanUrl = url.split("?")[0].toLowerCase();
+    if (cleanUrl.endsWith(".m3u8")) return "m3u8";
+    if (cleanUrl.endsWith(".mpd")) return "mpd";
+  }
+  return "mp4";
+}
+function mapCaptions(captions) {
+  return captions.filter((caption) => Boolean(caption.url)).map((caption) => {
+    var _a;
+    return {
+      title: caption.lanName || caption.lan || "Subtitle",
+      language: caption.lan || "und",
+      type: ((_a = caption.url) == null ? void 0 : _a.includes(".vtt")) ? "text/vtt" : "application/x-subrip",
+      uri: caption.url || ""
+    };
+  });
+}
+function getCaptions(_0, _1, _2, _3) {
+  return __async(this, arguments, function* (baseUrl, playback, stream, referer, userAgent = defaultUserAgent, providerContext, signal) {
+    var _a, _b, _c;
+    try {
+      if (!stream.id || !stream.format) return [];
+      const params = new URLSearchParams({
+        format: stream.format,
+        id: stream.id,
+        subjectId: playback.subjectId,
+        detailPath: playback.detailPath
+      });
+      const url = absoluteUrl(
+        baseUrl,
+        `/wefeed-h5api-bff/subject/caption?${params}`
+      );
+      const headers = __spreadProps(__spreadValues({}, requestHeaders2), { "User-Agent": userAgent, Referer: referer });
+      if (providerContext == null ? void 0 : providerContext.axios) {
+        const res = yield providerContext.axios.get(url, {
+          headers,
+          signal,
+          timeout: 1e4,
+          validateStatus: () => true
+        });
+        if (res.status >= 200 && res.status < 300) {
+          return mapCaptions(((_b = (_a = res.data) == null ? void 0 : _a.data) == null ? void 0 : _b.captions) || []);
+        }
+        return [];
+      }
+      const response = yield fetch(url, { headers, signal });
+      if (!response.ok) return [];
+      const data = yield response.json();
+      return mapCaptions(((_c = data == null ? void 0 : data.data) == null ? void 0 : _c.captions) || []);
+    } catch (e) {
+      return [];
+    }
+  });
+}
+function hasPlayableStreams(result) {
+  var _a, _b, _c, _d;
+  if (!result || result.noContent || result.code !== 0 || ((_a = result.data) == null ? void 0 : _a.hasResource) === false) {
+    return false;
+  }
+  const sources = [
+    ...((_b = result.data) == null ? void 0 : _b.streams) || [],
+    ...((_c = result.data) == null ? void 0 : _c.hls) || [],
+    ...((_d = result.data) == null ? void 0 : _d.dash) || []
+  ];
+  return sources.some((s) => Boolean((s == null ? void 0 : s.url) && !(s == null ? void 0 : s.vipLocked)));
+}
+function checkPlaybackLimit(result) {
+  var _a;
+  if (((_a = result == null ? void 0 : result.data) == null ? void 0 : _a.limited) && !hasPlayableStreams(result)) {
+    throw new MovieBoxPlaybackLimitError(
+      "MovieBox is limiting playback for this session. Please try again later."
+    );
+  }
+}
+function fetchPlayData(apiBase, params, refererUrl, ua, providerContext, signal) {
+  return __async(this, null, function* () {
+    var _a, _b;
+    const playUrl = absoluteUrl(
+      apiBase,
+      `/wefeed-h5api-bff/subject/play?${params.toString()}`
+    );
+    const headers = __spreadProps(__spreadValues({}, requestHeaders2), {
+      "User-Agent": ua,
+      Referer: refererUrl
+    });
+    try {
+      if (providerContext == null ? void 0 : providerContext.axios) {
+        const res = yield providerContext.axios.get(playUrl, {
+          headers,
+          signal,
+          timeout: 15e3,
+          validateStatus: () => true
+        });
+        if (res.status === 429) {
+          throw new MovieBoxPlaybackLimitError("MovieBox is temporarily rate limiting playback. Please try again later.");
+        }
+        if (res.status === 406) return { noContent: true };
+        if (res.status < 200 || res.status >= 300) {
+          console6.warn(`[movieBoxWeb] Play API HTTP ${res.status} for ${playUrl}`);
+          return null;
+        }
+        const json2 = res.data;
+        checkPlaybackLimit(json2);
+        if ((json2 == null ? void 0 : json2.code) === 406 || ((_a = json2 == null ? void 0 : json2.message) == null ? void 0 : _a.includes("find no content"))) {
+          return { noContent: true };
+        }
+        return json2;
+      }
+      const response = yield fetch(playUrl, {
+        headers,
+        signal
+      });
+      if (response.status === 429) {
+        throw new MovieBoxPlaybackLimitError("MovieBox is temporarily rate limiting playback. Please try again later.");
+      }
+      if (response.status === 406) {
+        return { noContent: true };
+      }
+      if (!response.ok) {
+        console6.warn(`[movieBoxWeb] Play API HTTP ${response.status} for ${playUrl}`);
+        return null;
+      }
+      const json = yield response.json();
+      checkPlaybackLimit(json);
+      if ((json == null ? void 0 : json.code) === 406 || ((_b = json == null ? void 0 : json.message) == null ? void 0 : _b.includes("find no content"))) {
+        return { noContent: true };
+      }
+      return json;
+    } catch (err) {
+      if (err instanceof MovieBoxPlaybackLimitError) throw err;
+      console6.warn(`[movieBoxWeb] Play API fetch error for ${playUrl}:`, (err == null ? void 0 : err.message) || err);
+      return null;
+    }
+  });
+}
+var console6, defaultUserAgent, requestHeaders2, MovieBoxPlaybackLimitError, getStream;
+var init_stream = __esm({
+  "../K45movies-api/providers/movieBoxWeb/stream.ts"() {
+    "use strict";
+    init_providerErrors();
+    init_utils();
+    console6 = require_safeConsole().console;
+    defaultUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+    requestHeaders2 = {
+      // This provider uses the public anonymous API, not a saved website session.
+      // An explicit empty token overrides that cookie in the app's author jar.
+      Cookie: "token=",
+      Accept: "application/json",
+      "User-Agent": defaultUserAgent,
+      "x-client-info": JSON.stringify({ timezone: "Asia/Colombo" }),
+      "x-source": ""
+    };
+    MovieBoxPlaybackLimitError = class extends Error {
+    };
+    getStream = function(_0) {
+      return __async(this, arguments, function* ({
+        link,
+        type,
+        signal,
+        providerContext,
+        isDownload
+      }) {
+        var _a, _b, _c, _d, _e;
+        try {
+          const playback = decodeLink(link);
+          const baseUrl = yield getProviderBaseUrl();
+          const userAgent = ((_a = providerContext == null ? void 0 : providerContext.commonHeaders) == null ? void 0 : _a["User-Agent"]) || defaultUserAgent;
+          const streamHeaders = {
+            Referer: `${baseUrl}/`,
+            Origin: baseUrl,
+            "User-Agent": userAgent
+          };
+          if (!playback.subjectId && playback.detailPath) {
+            try {
+              const detailUrl = absoluteUrl(baseUrl, `/moviesDetail/${playback.detailPath}`);
+              const res = yield fetch(detailUrl);
+              if (res.ok) {
+                const detail = parseNuxtDetail(yield res.text(), providerContext.cheerio);
+                if ((_b = detail == null ? void 0 : detail.subject) == null ? void 0 : _b.subjectId) {
+                  playback.subjectId = detail.subject.subjectId;
+                  if (!playback.fallbackSubjectId) {
+                    playback.fallbackSubjectId = detail.subject.subjectId;
+                  }
+                }
+              }
+            } catch (e) {
+              console6.warn("[movieBoxWeb] Failed to resolve missing subjectId:", (e == null ? void 0 : e.message) || e);
+            }
+          }
+          const isSeries = Boolean(
+            playback.season !== void 0 && playback.season > 0 || playback.seasons && playback.seasons.some((s) => (s.se || 0) > 0)
+          );
+          const seasonNumber = playback.season !== void 0 ? playback.season : ((_d = (_c = playback.seasons) == null ? void 0 : _c.find((s) => (s.se || 0) > 0)) == null ? void 0 : _d.se) || 1;
+          const episodeNumber = playback.episode !== void 0 ? playback.episode : 1;
+          const watchParams = new URLSearchParams({
+            id: playback.subjectId,
+            type: "/movie/detail",
+            detailSe: isSeries && seasonNumber > 0 ? String(seasonNumber) : "",
+            detailEp: isSeries && episodeNumber > 0 ? String(episodeNumber) : "",
+            lang: "en"
+          });
+          const referer = absoluteUrl(
+            baseUrl,
+            `/movies/${playback.detailPath}?${watchParams}`
+          );
+          const playParams = new URLSearchParams({
+            subjectId: playback.subjectId,
+            detailPath: playback.detailPath
+          });
+          if (isSeries && seasonNumber > 0) {
+            playParams.set("se", String(seasonNumber));
+            playParams.set("ep", String(episodeNumber));
+          }
+          let playResult = yield fetchPlayData(
+            baseUrl,
+            playParams,
+            referer,
+            userAgent,
+            providerContext,
+            signal
+          );
+          if (!hasPlayableStreams(playResult) && (playback.fallbackSubjectId || playback.fallbackDetailPath)) {
+            const fbSubjectId = playback.fallbackSubjectId || playback.subjectId;
+            const fbDetailPath = playback.fallbackDetailPath || playback.detailPath;
+            const fbParams = new URLSearchParams({
+              subjectId: fbSubjectId,
+              detailPath: fbDetailPath
+            });
+            if (isSeries && seasonNumber > 0) {
+              fbParams.set("se", String(seasonNumber));
+              fbParams.set("ep", String(episodeNumber));
+            }
+            const fbWatchParams = new URLSearchParams({
+              id: fbSubjectId,
+              type: "/movie/detail",
+              detailSe: isSeries && seasonNumber > 0 ? String(seasonNumber) : "",
+              detailEp: isSeries && episodeNumber > 0 ? String(episodeNumber) : "",
+              lang: "en"
+            });
+            const fbReferer = absoluteUrl(
+              baseUrl,
+              `/movies/${fbDetailPath}?${fbWatchParams}`
+            );
+            const fbResult = yield fetchPlayData(
+              baseUrl,
+              fbParams,
+              fbReferer,
+              userAgent,
+              providerContext,
+              signal
+            );
+            if (hasPlayableStreams(fbResult)) {
+              playResult = fbResult;
+            }
+          }
+          if (!hasPlayableStreams(playResult)) {
+            const cleanParams = new URLSearchParams({
+              subjectId: playback.subjectId,
+              detailPath: playback.detailPath
+            });
+            const cleanResult = yield fetchPlayData(
+              baseUrl,
+              cleanParams,
+              referer,
+              userAgent,
+              providerContext,
+              signal
+            );
+            if (hasPlayableStreams(cleanResult)) {
+              playResult = cleanResult;
+            }
+          }
+          if (!playResult || playResult.noContent || ((_e = playResult.data) == null ? void 0 : _e.hasResource) === false) {
+            console6.warn("[movieBoxWeb] No playable resource found for:", playback.detailPath);
+            return [];
+          }
+          if (playResult.code !== 0) {
+            throw new Error(
+              playResult.message || `MovieBox Web play API code ${playResult.code}`
+            );
+          }
+          const playData = playResult.data;
+          if (!playData) return [];
+          const sources = [
+            ...playData.streams || [],
+            ...playData.hls || [],
+            ...playData.dash || []
+          ];
+          const availableSources = sources.filter(
+            (source) => source.url && !source.vipLocked
+          );
+          console6.log("MovieBox Web stream sources", availableSources);
+          return Promise.all(
+            availableSources.map((source) => __async(null, null, function* () {
+              return {
+                server: `${playback.language} ${source.resolutions || source.format || ""}`.trim(),
+                link: source.url || "",
+                type: getStreamType(source.format, source.url),
+                quality: getQuality(source.resolutions),
+                subtitles: yield getCaptions(
+                  baseUrl,
+                  playback,
+                  source,
+                  referer,
+                  userAgent,
+                  providerContext,
+                  signal
+                ),
+                headers: streamHeaders
+              };
+            }))
+          );
+        } catch (error) {
+          throwProviderError("MovieBox Web", "stream", error);
+        }
+      });
+    };
+  }
+});
+
+// ../K45movies-api/providers/movieBoxWeb/episodes.ts
+var episodes_exports = {};
+__export(episodes_exports, {
+  getEpisodes: () => getEpisodes
+});
+var console7, getEpisodes;
+var init_episodes = __esm({
+  "../K45movies-api/providers/movieBoxWeb/episodes.ts"() {
+    "use strict";
+    init_utils();
+    init_providerErrors();
+    console7 = require_safeConsole().console;
+    getEpisodes = function(_0) {
+      return __async(this, arguments, function* ({
+        url
+      }) {
+        var _a, _b, _c, _d;
+        try {
+          const playback = decodeLink(url);
+          const episodes = [];
+          for (const season of playback.seasons || []) {
+            const seasonNumber = season.se || 1;
+            const maxEpFromRes = ((_a = season.resolutions) == null ? void 0 : _a.length) ? Math.max(0, ...season.resolutions.map((r) => r.epNum || 0)) : 0;
+            const availableEpisodes = season.allEp ? season.allEp.split(",").map(Number).filter((episode) => episode > 0) : Array.from(
+              {
+                length: maxEpFromRes > 0 ? Math.min(season.maxEp || maxEpFromRes, maxEpFromRes) : season.maxEp || 0
+              },
+              (_, index) => index + 1
+            );
+            for (const episode of availableEpisodes) {
+              const resolution = (_c = (_b = season.resolutions) == null ? void 0 : _b.filter((item) => (item.epNum || 0) >= episode).sort(
+                (a, b) => (b.resolution || 0) - (a.resolution || 0)
+              )[0]) == null ? void 0 : _c.resolution;
+              if (((_d = season.resolutions) == null ? void 0 : _d.length) && !resolution) {
+                continue;
+              }
+              episodes.push({
+                title: `S${String(seasonNumber).padStart(2, "0")} E${String(episode).padStart(2, "0")}`,
+                link: encodeLink(__spreadProps(__spreadValues({}, playback), {
+                  seasons: void 0,
+                  season: seasonNumber,
+                  episode,
+                  resolution
+                }))
+              });
+            }
+          }
+          return episodes;
+        } catch (error) {
+          throwProviderError("MovieBox Web", "episodes", error);
+        }
+      });
+    };
+  }
+});
+
+// ../K45movies-api/providers/movieBoxWeb/movieBoxWeb.entry.js
+Object.assign(exports, (init_catalog(), __toCommonJS(catalog_exports)));
+Object.assign(exports, (init_posts(), __toCommonJS(posts_exports)));
+Object.assign(exports, (init_meta(), __toCommonJS(meta_exports)));
+Object.assign(exports, (init_stream(), __toCommonJS(stream_exports)));
+Object.assign(exports, (init_episodes(), __toCommonJS(episodes_exports)));

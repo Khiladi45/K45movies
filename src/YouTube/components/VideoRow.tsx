@@ -1,7 +1,8 @@
 import React, { memo } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { Image } from "expo-image";
+import { Ionicons } from "@expo/vector-icons";
 import { YT } from "../theme";
+import Thumb from "./Thumb";
 import type { YtVideo } from "../types";
 
 export const ROW_THUMB_W = 168;
@@ -14,10 +15,12 @@ type Props = {
   right?: React.ReactNode;
   /** Replaces the "views · time" line, e.g. with a download status. */
   statusLine?: React.ReactNode;
+  /** 0..1 watched, drawn as a red line on the thumbnail. */
+  progress?: number;
 };
 
 /** Thumbnail 16:9 on the left, title / channel / views on the right. */
-function VideoRow({ video, onPress, right, statusLine }: Props) {
+function VideoRow({ video, onPress, right, statusLine, progress = 0 }: Props) {
   const meta = [video.views, video.publishedTime].filter(Boolean).join(" · ");
   return (
     <TouchableOpacity
@@ -28,12 +31,7 @@ function VideoRow({ video, onPress, right, statusLine }: Props) {
       accessibilityLabel={video.title}
     >
       <View style={styles.thumbWrap}>
-        <Image
-          source={{ uri: video.image }}
-          style={styles.thumb}
-          contentFit="cover"
-          transition={150}
-        />
+        <Thumb uri={video.image} style={styles.thumb} />
         {video.isLive ? (
           <View style={[styles.badge, styles.live]}>
             <Text style={styles.badgeText}>LIVE</Text>
@@ -41,6 +39,16 @@ function VideoRow({ video, onPress, right, statusLine }: Props) {
         ) : video.duration ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{video.duration}</Text>
+          </View>
+        ) : null}
+        {video.isShort ? (
+          <View style={styles.short}>
+            <Ionicons name="film" size={12} color="#fff" />
+          </View>
+        ) : null}
+        {progress > 0.01 ? (
+          <View style={styles.watched}>
+            <View style={[styles.watchedFill, { width: `${Math.round(progress * 100)}%` }]} />
           </View>
         ) : null}
       </View>
@@ -87,6 +95,9 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
   },
   live: { backgroundColor: YT.red },
+  short: { position: "absolute", left: 5, top: 5, borderRadius: 4, padding: 3, backgroundColor: "rgba(0,0,0,0.7)" },
+  watched: { position: "absolute", left: 0, right: 0, bottom: 0, height: 3, backgroundColor: "rgba(255,255,255,0.35)" },
+  watchedFill: { height: 3, backgroundColor: "#ff0033" },
   badgeText: { color: "#fff", fontSize: 11, fontWeight: "600" },
   info: { flex: 1, minWidth: 0, gap: 2 },
   title: { color: YT.text, fontSize: 14, fontWeight: "500", lineHeight: 18 },

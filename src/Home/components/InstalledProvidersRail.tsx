@@ -60,7 +60,7 @@ const InstalledProvidersRail = memo(function InstalledProvidersRail() {
   const { data: providers } = useProviders();
 
   const cards = useMemo(() => {
-    return installedProviders.map((id) => {
+    const list = installedProviders.map((id) => {
       const manifest = (providers || []).find((p: any) => p.value === id);
       return {
         id,
@@ -68,6 +68,9 @@ const InstalledProvidersRail = memo(function InstalledProvidersRail() {
         categories: providerCategories(id),
       };
     });
+    return list.sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }),
+    );
   }, [installedProviders, providers]);
 
   const listRef = useRef<FlatList<(typeof cards)[number]>>(null);

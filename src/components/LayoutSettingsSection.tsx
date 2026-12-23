@@ -12,38 +12,13 @@ import {
 } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useThemeStore } from "@/store/useThemeStore";
-import { useLayoutStore, type AppLayout } from "@/store/useLayoutStore";
+import { LAYOUTS, layoutInfo } from "@/lib/layouts";
+import { useLayoutStore } from "@/store/useLayoutStore";
 import { AUDIO_LANGUAGE_OPTIONS } from "@/lib/languages";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
-
-const OPTIONS: {
-  value: AppLayout;
-  title: string;
-  description: string;
-  icon: React.ComponentProps<typeof MaterialCommunityIcons>["name"];
-}[] = [
-  {
-    value: "provider",
-    title: "StreamVerse",
-    description: "Your providers, your universe. Dive in and discover endless entertainment!",
-    icon: "puzzle-outline",
-  },
-  {
-    value: "movie",
-    title: "movieZone",
-    description: "From hidden gems to blockbusters. Find your next obsession!",
-    icon: "movie-open-outline",
-  },
-  {
-    value: "youtube",
-    title: "YouTube",
-    description: "Scroll the vibes, binge the videos, and save what you love!",
-    icon: "youtube",
-  },
-];
 
 /**
  * Settings → LAYOUT. Rendered as one extra section on the Settings screen; it
@@ -76,7 +51,7 @@ export default function LayoutSettingsSection() {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setPickerOpen((v) => !v);
   };
-  const current = layout === "youtube" ? "YouTube Layout" : layout === "movie" ? "Movie Based" : "Provider Based";
+  const current = layoutInfo(layout).title;
   const selectedLanguage =
     AUDIO_LANGUAGE_OPTIONS.find((o) => o.value === preferredLanguage) ?? AUDIO_LANGUAGE_OPTIONS[0];
 
@@ -112,9 +87,9 @@ export default function LayoutSettingsSection() {
             />
           </View>
           <View style={styles.rowText}>
-            <Text style={styles.title}>Pick Your Universe</Text>
+            <Text style={styles.title}>Pick Your Kingdom</Text>
             <Text style={styles.subtitle} numberOfLines={1}>
-              {open ? "Three worlds. Endless chaos. Choose your addiction!" : current}
+              {open ? "Four kingdoms. One dragon." : current}
             </Text>
           </View>
           <Animated.View
@@ -130,7 +105,7 @@ export default function LayoutSettingsSection() {
 
         {open ? (
         <View style={styles.options}>
-          {OPTIONS.map((option) => {
+          {LAYOUTS.map((option) => {
             const selected = layout === option.value;
             return (
               <TouchableOpacity

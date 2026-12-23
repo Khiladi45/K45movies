@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "K45movies",
+    "name": "DragoFlix",
     "slug": "K45movies",
     "version": "1.0.0",
     "orientation": "default",
@@ -27,6 +27,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#141414"
         }

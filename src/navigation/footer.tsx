@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  Image,
   LayoutAnimation,
   Platform,
   StyleSheet,
@@ -25,6 +24,8 @@ import Svg, {
 // 👇 Import your theme store (adjust the path if your store is located elsewhere)
 import { useThemeStore } from "@/store/useThemeStore";
 
+import ProfileAvatar from "@/components/ProfileAvatar";
+import { FooterBar, FooterProvider, FooterScreen, Glass } from "./footerBar";
 import HomeStack from "../Home/homeStack";
 import { SearchGate, WatchlistGate } from "@/Tmdb/LayoutGates";
 import AddProviders from "@/components/providersAdd";
@@ -32,6 +33,7 @@ import UserSettings from "@/components/settings";
 import { useProfileStore } from "@/store/useProfileStore";
 import { useLayoutStore } from "@/store/useLayoutStore";
 import YtTabs from "@/YouTube/YtTabs";
+import TvTabs from "@/Tv/TvTabs";
 
 if (
   Platform.OS === "android" &&
@@ -62,10 +64,33 @@ function CurvedTabBar({ state, navigation, descriptors, insets }: any) {
 
   const curve = `M 0 ${CURVE_HEIGHT} Q ${midX} 0 ${SCREEN_WIDTH} ${CURVE_HEIGHT}`;
   const totalSvgHeight = barHeight + CURVE_HEIGHT;
+  // The glass is cut along the same curve: the top of a very large circle.
+  const sagitta = CURVE_HEIGHT / 2;
+  const radius = (midX * midX + sagitta * sagitta) / (2 * sagitta);
+  const routeKey = state.routes[state.index].key;
   const body = `${curve} L ${SCREEN_WIDTH} ${totalSvgHeight} L 0 ${totalSvgHeight} Z`;
 
   return (
+    <FooterBar routeKey={routeKey} height={totalSvgHeight + 24}>
     <View style={[styles.barRoot, { height: barHeight }]}>
+      <View style={[styles.glassWindow, { height: totalSvgHeight }]} pointerEvents="none">
+        <View
+          style={{
+            position: "absolute",
+            top: sagitta,
+            left: midX - radius,
+            width: radius * 2,
+            height: radius * 2,
+            borderRadius: radius,
+            overflow: "hidden",
+          }}
+        >
+          <Glass
+            routeKey={routeKey}
+            style={{ position: "absolute", top: 0, left: radius - midX, width: SCREEN_WIDTH, height: totalSvgHeight }}
+          />
+        </View>
+      </View>
       <Svg
         width={SCREEN_WIDTH}
         height={totalSvgHeight}
@@ -87,8 +112,8 @@ function CurvedTabBar({ state, navigation, descriptors, insets }: any) {
           </LinearGradient>
         </Defs>
 
-        <Path d={body} fill="#06090f" />
-        <Path d={curve} fill="none" stroke="#2a2a2a" strokeWidth="1.5" />
+        <Path d={body} fill="#06090f" fillOpacity="0.42" />
+        <Path d={curve} fill="none" stroke="#ffffff" strokeOpacity="0.16" strokeWidth="1.5" />
         <Path
           d={curve}
           fill="none"
@@ -184,6 +209,7 @@ function CurvedTabBar({ state, navigation, descriptors, insets }: any) {
         })}
       </View>
     </View>
+    </FooterBar>
   );
 }
 
@@ -194,7 +220,9 @@ function CurvedTabBar({ state, navigation, descriptors, insets }: any) {
  */
 export default function BottomTabs() {
   const layout = useLayoutStore((s) => s.layout);
-  return layout === "youtube" ? <YtTabs /> : <ClassicTabs />;
+  if (layout === "youtube") return <YtTabs />;
+  if (layout === "tv") return <TvTabs />;
+  return <ClassicTabs />;
 }
 
 function ClassicTabs() {
@@ -215,8 +243,12 @@ function ClassicTabs() {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#000", overflow: "hidden" }}>
+      <FooterProvider>
       <Tab.Navigator
         tabBar={(props) => <CurvedTabBar {...props} />}
+        screenLayout={({ route, children }) => (
+          <FooterScreen routeKey={route.key}>{children}</FooterScreen>
+        )}
         screenOptions={{ headerShown: false }}
         initialRouteName="HomeTab"
         backBehavior="initialRoute"
@@ -225,7 +257,7 @@ function ClassicTabs() {
           name="Providers"
           component={AddProviders}
           options={{
-            title: "Providers",
+            title: "Realms",
             tabBarIcon: ({ color, size }) => (
               <Ionicons
                 name="extension-puzzle-outline"
@@ -260,7 +292,7 @@ function ClassicTabs() {
           name="Watchlist"
           component={WatchlistGate}
           options={{
-            title: "Watchlist",
+            title: "Vault",
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="bag-add-outline" color={color} size={size} />
             ),
@@ -270,15 +302,13 @@ function ClassicTabs() {
           name="Profile"
           component={UserSettings}
           options={{
-            title: "Profile",
+            title: "Throne",
             tabBarIcon: ({ focused }) =>
               activeProfile ? (
-                <Image
-                  source={{ uri: activeProfile.avatarUri }}
+                <ProfileAvatar
+                  uri={activeProfile.avatarUri}
+                  size={32}
                   style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: 16,
                     opacity: focused ? 1 : 0.55,
                     borderWidth: focused ? 2 : 0,
                     // 👇 Dynamic theme color for the profile border
@@ -295,12 +325,14 @@ function ClassicTabs() {
           }}
         />
       </Tab.Navigator>
+      </FooterProvider>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   barRoot: { overflow: "visible", backgroundColor: "transparent" },
+  glassWindow: { position: "absolute", top: -CURVE_HEIGHT, left: 0, right: 0, overflow: "hidden" },
   row: { flexDirection: "row", overflow: "visible" },
   tab: {
     flex: 1,

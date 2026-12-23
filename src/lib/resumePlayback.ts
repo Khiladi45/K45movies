@@ -96,7 +96,7 @@ export async function resumeFromSnapshot(
     });
     if (selection.streams.length === 0) {
       failPending(base.link);
-      onError?.("This provider returned no playable stream.");
+      onError?.("This realm returned no playable stream.");
       return false;
     }
 

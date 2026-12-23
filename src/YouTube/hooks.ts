@@ -1,119 +1,134 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { Image } from "expo-image";
+import { queryClient } from "@/lib/queryClient";
+import { loadHomePage, loadShorts, type ShortsCursor, type ShortsPage } from "./recommend";
 import {
   downloadOptions,
+  fetchCaptions,
+  fetchMix,
+  prefetchStreams,
   fetchComments,
   fetchPlayback,
-  fetchSearch,
-  fetchShorts,
   fetchStreamList,
   fetchSuggestions,
-  fetchVideos,
   fetchWatch,
   masterStream,
   qualitiesOf,
 } from "./api";
-import type { YtVideo } from "./types";
+import { loadSearch, type SearchPage } from "./search";
+import { useYtPlayerStore } from "./playerStore";
+import type { YtHomeTab, YtVideo } from "./types";
 
 const FIVE_MIN = 1000 * 60 * 5;
 
-/**
- * Pages of a feed. The provider repeats its last page once it runs out, so a
- * page with nothing new ends the list instead of looping forever.
- */
-function usePagedVideos(
-  key: unknown[],
-  load: (page: number, signal?: AbortSignal) => Promise<YtVideo[]>,
-  enabled = true,
-) {
-  return useInfiniteQuery({
-    queryKey: key,
-    enabled,
-    initialPageParam: 1,
-    queryFn: ({ pageParam, signal }) => load(pageParam as number, signal),
-    getNextPageParam: (last, all) => {
-      if (last.length === 0 || all.length >= 30) return undefined;
-      const seen = new Set(all.slice(0, -1).flat().map((v) => v.id));
-      return last.some((v) => !seen.has(v.id)) ? all.length + 1 : undefined;
-    },
-    select: (data) => {
-      const seen = new Set<string>();
-      const items: YtVideo[] = [];
-      for (const page of data.pages)
-        for (const v of page)
-          if (!seen.has(v.id)) {
-            seen.add(v.id);
-            items.push(v);
-          }
-      return items;
-    },
-    staleTime: FIVE_MIN,
-    retry: 1,
-  });
-}
+const uniqueVideos = (pages: YtVideo[][]): YtVideo[] => {
+  const seen = new Set<string>();
+  const items: YtVideo[] = [];
+  for (const page of pages)
+    for (const v of page)
+      if (!seen.has(v.id)) {
+        seen.add(v.id);
+        items.push(v);
+      }
+  return items;
+};
 
-export const useYtFeed = (filter: string, enabled = true) =>
-  usePagedVideos(["yt", "feed", filter], (page, signal) => fetchVideos(filter, page, signal), enabled);
-
-const TOPICS_PER_PAGE = 3;
-const MAX_MIXED_PAGES = 400;
-
-/** One video from each list in turn, so no topic dominates a page. */
-function interleave(lists: YtVideo[][]): YtVideo[] {
-  const out: YtVideo[] = [];
-  const longest = Math.max(0, ...lists.map((l) => l.length));
-  for (let i = 0; i < longest; i++) for (const l of lists) if (l[i]) out.push(l[i]);
-  return out;
-}
+const homeQuery = (tab: YtHomeTab, session: number) => ({
+  queryKey: ["yt", "home", tab.key, session],
+  initialPageParam: 0,
+  queryFn: ({ pageParam, signal }: { pageParam: number; signal?: AbortSignal }) =>
+    loadHomePage(tab, session, pageParam, signal),
+  staleTime: Infinity,
+  retry: 1,
+});
 
 /**
- * Endless mixed feed. Page n fetches three topics (cycling through the list,
- * going one result page deeper each time round) and interleaves them.
+ * Endless Home feed of one tab. A new `session` is a new feed; the previous
+ * one stays on screen until it has loaded.
  */
-export const useYtMixedFeed = (topics: string[], enabled = true) =>
+export const useYtHome = (tab: YtHomeTab, session: number) =>
   useInfiniteQuery({
-    queryKey: ["yt", "mixed", topics.join("|")],
-    enabled: enabled && topics.length > 0,
-    initialPageParam: 0,
-    queryFn: async ({ pageParam, signal }) => {
-      const n = topics.length;
-      const picks = Array.from({ length: TOPICS_PER_PAGE }, (_, k) => {
-        const idx = (pageParam as number) * TOPICS_PER_PAGE + k;
-        return { topic: topics[idx % n], page: Math.floor(idx / n) + 1 };
-      });
-      const lists = await Promise.all(
-        picks.map((p) => fetchVideos(p.topic, p.page, signal).catch(() => [] as YtVideo[])),
-      );
-      return interleave(lists);
-    },
-    getNextPageParam: (last, all, param) => {
-      // Stop only if two pages in a row came back empty (network down, etc.).
-      if (last.length === 0 && all.length > 1 && all[all.length - 2].length === 0) return undefined;
-      return (param as number) < MAX_MIXED_PAGES ? (param as number) + 1 : undefined;
-    },
-    select: (data) => {
-      const seen = new Set<string>();
-      const items: YtVideo[] = [];
-      for (const page of data.pages)
-        for (const v of page)
-          if (!seen.has(v.id)) {
-            seen.add(v.id);
-            items.push(v);
-          }
-      return items;
-    },
-    staleTime: FIVE_MIN,
+    ...homeQuery(tab, session),
+    getNextPageParam: (last: YtVideo[], all: YtVideo[][], param: number) =>
+      // Three empty pages in a row means the network is gone, not the feed.
+      all.length >= 3 && all.slice(-3).every((page) => page.length === 0) ? undefined : param + 1,
+    select: (data) => uniqueVideos(data.pages),
+    placeholderData: (previous: any, query: any) =>
+      query?.queryKey?.[2] === tab.key ? previous : undefined,
+    gcTime: 1000 * 60 * 10,
+  });
+
+const shortsQuery = (session: number, seed?: string) => ({
+  queryKey: ["yt", "shortsfeed", session, seed ?? ""],
+  initialPageParam: { page: 0, seed } as ShortsCursor,
+  queryFn: ({ pageParam, signal }: { pageParam: ShortsCursor; signal?: AbortSignal }) =>
+    loadShorts(pageParam, signal),
+  staleTime: Infinity,
+  retry: 1,
+  gcTime: 1000 * 60 * 30,
+});
+
+/** Endless Shorts. With a `seed` the feed continues from that Short. */
+export const useYtShortsFeed = (session: number, seed?: string, enabled = true) =>
+  useInfiniteQuery({
+    ...shortsQuery(session, seed),
+    enabled,
+    getNextPageParam: (last: ShortsPage, all: ShortsPage[]) =>
+      all.length >= 3 && all.slice(-3).every((page) => page.items.length === 0)
+        ? undefined
+        : last.next,
+    select: (data) => uniqueVideos(data.pages.map((page) => page.items)),
+  });
+
+/** Loads the first batch of a Shorts feed ahead of time. */
+export const prepareShorts = (session: number) =>
+  queryClient
+    .fetchInfiniteQuery(shortsQuery(session) as any)
+    .then((data: any) => {
+      const items: YtVideo[] = data?.pages?.[0]?.items ?? [];
+      // A video that is starting comes first.
+      if (!useYtPlayerStore.getState().session) {
+        items.slice(0, 2).forEach((v) => prefetchStreams(v.link));
+      }
+      Image.prefetch(items.slice(0, 4).map((v) => v.image));
+    })
+    .catch(() => {});
+
+export const useYtMix = (videoId?: string) =>
+  useQuery({
+    queryKey: ["yt", "mix", videoId],
+    queryFn: ({ signal }) => fetchMix(videoId!, signal),
+    enabled: !!videoId,
+    staleTime: 1000 * 60 * 30,
     retry: 1,
   });
 
-export const useYtShorts = (query: string) =>
-  usePagedVideos(["yt", "shorts", query], (page, signal) => fetchShorts(query, page, signal));
+export const useYtCaptions = (uri?: string) =>
+  useQuery({
+    queryKey: ["yt", "captions", uri],
+    queryFn: ({ signal }) => fetchCaptions(uri!, signal),
+    enabled: !!uri,
+    staleTime: 1000 * 60 * 60,
+    retry: 1,
+  });
 
+/** Endless results of a search: videos, and the Shorts found with them. */
 export const useYtSearch = (query: string) =>
-  usePagedVideos(
-    ["yt", "search", query],
-    (page, signal) => fetchSearch(query, page, signal),
-    query.trim().length > 0,
-  );
+  useInfiniteQuery({
+    queryKey: ["yt", "results", query.trim().toLowerCase()],
+    enabled: query.trim().length > 0,
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) => loadSearch(query, pageParam as number, signal),
+    getNextPageParam: (last: SearchPage, all: SearchPage[]) => (last.more ? all.length : undefined),
+    select: (data) => ({
+      videos: uniqueVideos(data.pages.map((page) => page.videos)),
+      shorts: uniqueVideos(data.pages.map((page) => page.shorts)),
+    }),
+    // Read on from where it was: a refetch would shuffle what is on screen.
+    staleTime: Infinity,
+    gcTime: 1000 * 60 * 10,
+    retry: 1,
+  });
 
 export const useYtSuggestions = (query: string) =>
   useQuery({

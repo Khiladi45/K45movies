@@ -1,8 +1,8 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import { useThemeStore } from "@/store/useThemeStore";
+import BrandLogo from "@/components/BrandLogo";
 
 /**
  * Home header for the Movie Based layout. The provider header (provider drawer
@@ -10,13 +10,11 @@ import { useThemeStore } from "@/store/useThemeStore";
  */
 export default function MovieHeader() {
   const navigation = useNavigation<any>();
-  const { primaryColor } = useThemeStore();
 
   return (
     <View style={styles.header}>
       <View style={styles.brand}>
-        <View style={[styles.accent, { backgroundColor: primaryColor }]} />
-        <Text style={styles.title}>K45 Movies</Text>
+        <BrandLogo />
       </View>
       <TouchableOpacity
         onPress={() => navigation.navigate("Search")}
@@ -41,6 +39,4 @@ const styles = StyleSheet.create({
     paddingTop: 45,
   },
   brand: { flexDirection: "row", alignItems: "center", gap: 8 },
-  accent: { width: 4, height: 20, borderRadius: 2 },
-  title: { color: "#fff", fontSize: 20, fontWeight: "800", letterSpacing: -0.3 },
 });

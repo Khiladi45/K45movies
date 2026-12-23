@@ -1,1 +1,735 @@
-var F=Object.defineProperty,St=Object.defineProperties,Et=Object.getOwnPropertyDescriptor,Rt=Object.getOwnPropertyDescriptors,$t=Object.getOwnPropertyNames,nt=Object.getOwnPropertySymbols;var at=Object.prototype.hasOwnProperty,Ct=Object.prototype.propertyIsEnumerable;var st=(t,e,r)=>e in t?F(t,e,{enumerable:!0,configurable:!0,writable:!0,value:r}):t[e]=r,y=(t,e)=>{for(var r in e||(e={}))at.call(e,r)&&st(t,r,e[r]);if(nt)for(var r of nt(e))Ct.call(e,r)&&st(t,r,e[r]);return t},S=(t,e)=>St(t,Rt(e));var _=(t,e,r)=>()=>{if(r)throw r[0];try{return t&&(e=t(t=0)),e}catch(o){throw r=[o],o}};var qt=(t,e)=>()=>{try{return e||t((e={exports:{}}).exports,e),e.exports}catch(r){throw e=0,r}},O=(t,e)=>{for(var r in e)F(t,r,{get:e[r],enumerable:!0})},_t=(t,e,r,o)=>{if(e&&typeof e=="object"||typeof e=="function")for(let s of $t(e))!at.call(t,s)&&s!==r&&F(t,s,{get:()=>e[s],enumerable:!(o=Et(e,s))||o.enumerable});return t};var D=t=>_t(F({},"__esModule",{value:!0}),t);var h=(t,e,r)=>new Promise((o,s)=>{var n=c=>{try{a(r.next(c))}catch(m){s(m)}},i=c=>{try{a(r.throw(c))}catch(m){s(m)}},a=c=>c.done?o(c.value):Promise.resolve(c.value).then(n,i);a((r=r.apply(t,e)).next())});var C=qt((re,ut)=>{"use strict";var I=globalThis.console||{},At=/\bhttps?:\/\/[^\s"'<>`]+/gi,Lt=/\b(authorization|proxy-authorization|cookie|set-cookie)\s*[:=]\s*[^\n\r]+/gi,Mt=/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi,Wt=/((?:^|[?&;\s])(?:x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|token|api[-_]?key|key|auth|password|passwd|secret|session(?:id)?|sp|se|sv|st|skoid|sktid)=)[^\s&"'<>]*/gi,Tt=/^(authorization|proxy-authorization|cookie|set-cookie|x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|tokens?|access[_-]?token|refresh[_-]?token|api[_-]?key|key|auth|password|passwd|secret|session(?:id)?|signed[_-]?url|url)$/i,ct=2e3,Bt=4,N=50;function zt(t){let e=/^(https?):\/\/(?:[^/?#@\s]*@)?([^/?#\s]+)/i.exec(t);return e?e[1].toLowerCase()+"://"+e[2]+"/\u2026":"[url]"}function K(t){let e=t.replace(At,zt).replace(Lt,"$1: [redacted]").replace(Mt,"$1 [redacted]").replace(Wt,"$1[redacted]");return e.length>ct&&(e=e.slice(0,ct)+`\u2026 (${t.length} chars)`),e}function Q(t,e,r){if(t==null)return t;let o=typeof t;if(o==="string")return K(t);if(o==="number"||o==="boolean"||o==="bigint")return t;if(o==="function")return"[function]";if(o==="symbol")return String(t);if(e>=Bt)return Array.isArray(t)?"[Array]":"[Object]";if(r.has(t))return"[circular]";if(r.add(t),t instanceof Error)return{name:t.name,message:K(String(t.message||"")),stack:K(String(t.stack||""))};if(Array.isArray(t)){let i=t.slice(0,N).map(a=>Q(a,e+1,r));return t.length>N&&i.push(`\u2026 (${t.length-N} more)`),i}let s={},n=Object.keys(t).slice(0,N);for(let i of n)s[i]=Tt.test(i)?"[redacted]":Q(t[i],e+1,r);return s}function Ht(t){let e=typeof WeakSet=="function"?new WeakSet:null;return Array.prototype.map.call(t,r=>e?Q(r,0,e):K(String(r)))}var lt=Object.create(I);for(let t of["log","info","warn","error","debug"]){let e=typeof I[t]=="function"?I[t]:I.log;lt[t]=function(...r){try{typeof e=="function"&&e.apply(I,Ht(r))}catch(o){}}}ut.exports={console:lt}});var dt={};O(dt,{catalog:()=>Ot,genres:()=>Dt});var oe,Ot,Dt,ft=_(()=>{"use strict";oe=C().console,Ot=[{title:"Telugu New",filter:"/telugu1/?list=new"},{title:"Telugu 2026",filter:"/telugu1/?list=years&value=2026"},{title:"Tamil New",filter:"/tamil1/?list=new"},{title:"Hindi Dubbed",filter:"/dub1/?list=new"},{title:"Malayalam",filter:"/malayalam1/?list=new"}],Dt=[]});function Vt(){var e;let t=typeof providerGlobal!="undefined"&&providerGlobal?providerGlobal:globalThis;return(e=t.__vegaProviderBaseUrlCache__)!=null||(t.__vegaProviderBaseUrlCache__={expiresAt:0}),t.__vegaProviderBaseUrlCache__}function Gt(){return h(this,null,function*(){let t=Vt();if(t.data&&Date.now()<t.expiresAt)return t.data;if(t.request)return t.request;let e=fetch(It).then(r=>h(null,null,function*(){if(!r.ok)throw new Error(`URL configuration request failed: ${r.status}`);let o=yield r.json();return j.log("Fetched provider URL configuration"),t.data=o,t.expiresAt=Date.now()+Jt,o})).catch(r=>{if(t.data)return j.warn("Using stale provider URL configuration",r),t.data;throw r}).finally(()=>{t.request=void 0});return Object.defineProperty(t,"request",{configurable:!0,enumerable:!1,value:e,writable:!0}),e})}var j,It,Jt,mt,pt=_(()=>{"use strict";j=C().console,It="https://raw.githubusercontent.com/Khiladi45/K45movies-api/main/urls.json",Jt=3600*1e3;mt=t=>h(null,null,function*(){var e,r;try{return(r=(e=(yield Gt())[t])==null?void 0:e.url)!=null?r:""}catch(o){throw j.error(`Error fetching baseUrl: ${t}`,o),o}})});function Ft(t){if(t instanceof Error)return t.message;if(typeof t=="string")return t;try{return JSON.stringify(t)}catch(e){return String(t)}}function W(t,e,r){var c,m;let o=r==null?void 0:r.response,s=o==null?void 0:o.status,n=o==null?void 0:o.statusText,i=((c=o==null?void 0:o.config)==null?void 0:c.url)||((m=r==null?void 0:r.config)==null?void 0:m.url),a=[s?`HTTP ${s}${n?` ${n}`:""}`:"",i?`URL ${i}`:"",Ft(r)].filter(Boolean);throw new Error(`${t} ${e} failed: ${a.join(" | ")}`)}var se,X=_(()=>{"use strict";se=C().console});function P(t,e){let r=t==null?void 0:t.trim();if(!(!r||r.startsWith("#")))try{let o=new URL(e),s=o.pathname.endsWith("/")?o.pathname:o.pathname.replace(/[^/]*$/,""),n=r.startsWith("?")?`${o.origin}${o.pathname}${r}`:r.startsWith("//")?`${o.protocol}${r}`:/^[a-z][a-z\d+.-]*:/i.test(r)?r:r.startsWith("/")?`${o.origin}${r}`:`${o.origin}${s}${r}`,i=new URL(n);if(/^https?:\/\/[^/?#@]+(?=[/?#]|$)/i.test(i.href)&&!i.username&&!i.password)return i.href}catch(o){return}}function gt(t,e,r,o,s,n=6){return h(this,null,function*(){var c;let i=e,a="";for(let m=0;m<n;m++){let l=yield t.head(i,{headers:y(y({},r),a?{Referer:a}:{}),signal:o,timeout:6e3,maxRedirects:0,validateStatus:()=>!0}).catch(()=>{});if(!l)return;s==null||s(l);let w=(c=l.headers)==null?void 0:c.location;if(w&&l.status>=300&&l.status<400){a=i,i=new URL(w,i).href;continue}return l.status>=400?void 0:Y(l,i)}return i})}function B(t){var e;return(e=t.match(/\.(m3u8|mpd|mp4|mkv|webm)(?=[?#]|$)/i))==null?void 0:e[1].toLowerCase()}function tt(t,e,r,o,s=!1){return h(this,null,function*(){try{let n={headers:r,signal:o,timeout:4e3},i=yield t.head(e,n),a=String(i.headers["content-type"]||"").split(";")[0].toLowerCase();if(/^(?:application|audio)\/(?:vnd\.apple\.mpegurl|x-mpegurl|mpegurl)$/.test(a))return"m3u8";if(a==="application/dash+xml")return"mpd";let c=a==="video/x-matroska"||a==="video/matroska"?"mkv":a==="video/mp4"?"mp4":a==="video/webm"?"webm":void 0;if(c&&!s)return c;if(!c&&a!=="application/octet-stream")return;try{let m=yield t.get(e,S(y({},n),{headers:S(y({},r),{Range:"bytes=0-63"}),responseType:"arraybuffer",maxContentLength:1024}));if(m.status===206&&/^bytes 0-/i.test(String(m.headers["content-range"]))){let l=new Uint8Array(m.data);if(l[0]===26&&l[1]===69&&l[2]===223&&l[3]===163)return c==="webm"||B(e)==="webm"?"webm":"mkv";if(l[4]===102&&l[5]===116&&l[6]===121&&l[7]===112)return"mp4"}}catch(m){}return c}catch(n){return}})}var ce,Y,R,J=_(()=>{"use strict";ce=C().console;Y=(t,e)=>{var r,o,s;return((r=t.request)==null?void 0:r.responseURL)||((s=(o=t.request)==null?void 0:o.res)==null?void 0:s.responseUrl)||e};R=t=>{var e;return((e=t.match(/\b(2160|1080|720|480|360)p\b/i))==null?void 0:e[1])||(/\b4k\b/i.test(t)?"2160":void 0)}});var ht={};O(ht,{absorbCookies:()=>z,getPosts:()=>Nt,getSearchPosts:()=>Kt,loadMovieswoodPage:()=>T,movieswoodBaseUrl:()=>L});function L(){return h(this,null,function*(){return(yield mt("movieswood").catch(()=>""))||"https://movieswood.cloud"})}function z(t,e){var o;let r=(o=e==null?void 0:e.headers)==null?void 0:o["set-cookie"];if(r)for(let s of Array.isArray(r)?r:[r]){let n=String(s).split(";")[0];!n||!n.includes("=")||t.value.split("; ").includes(n)||(t.value=t.value?`${t.value}; ${n}`:n)}}function T(t,e,r,o){return h(this,null,function*(){let s=S(y(y({},e.commonHeaders),o!=null&&o.value?{Cookie:o.value}:{}),{Accept:"text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8","Accept-Language":"en-US,en;q=0.5"}),n={headers:s,signal:r,timeout:12e3,validateStatus:()=>!0},i=yield e.axios.get(t,n);o&&z(o,i);let a=typeof i.data=="string"?i.data:"",c=Y(i,t);if(!(i.status===403||i.headers["cf-mitigated"]==="challenge"||et(a))){if(i.status>=400)throw new Error(`HTTP ${i.status}`);return{html:a,url:c,cookies:(o==null?void 0:o.value)||""}}if(!e.openWebView||r!=null&&r.aborted)throw new Error("MoviesWood requires browser verification.");let l=new URL(t).origin;if(new URL(c).origin!==l)throw new Error("Verification redirected to another site.");if(!A||A.origin!==l){let x=e.openWebView(t,{title:"MoviesWood verification",description:"Complete the browser check, then tap Done.",headers:s,timeoutMs:6e4}).finally(()=>{(A==null?void 0:A.request)===x&&(A=void 0)});A={origin:l,request:x}}let w=yield A.request;if(r!=null&&r.aborted)throw new Error("Request cancelled");if(o&&w.cookies){let x=String(w.cookies).split(";")[0].trim();x&&!o.value.includes(x)&&(o.value=o.value?`${o.value}; ${x}`:x)}let v=P(w.url,t);if(!v||new URL(v).origin!==l)throw new Error("Verification left MoviesWood.");if(v===t&&w.data&&!et(w.data))return{html:w.data,url:v,cookies:(o==null?void 0:o.value)||""};if(!w.cookies)throw new Error("MoviesWood verification did not complete.");let p=yield e.axios.get(t,S(y({},n),{headers:S(y(y({},s),o!=null&&o.value?{Cookie:o.value}:{}),{"User-Agent":w.userAgent||e.commonHeaders["User-Agent"]})}));o&&z(o,p);let u=typeof p.data=="string"?p.data:"";if(p.status>=300||et(u)||p.headers["cf-mitigated"]==="challenge")throw new Error(`MoviesWood verification did not unlock this page (HTTP ${p.status}).`);let k=Y(p,t);if(new URL(k).origin!==l)throw new Error("Verification left MoviesWood.");return{html:u,url:k,cookies:(o==null?void 0:o.value)||""}})}function Nt(s){return h(this,arguments,function*({filter:t,page:e,signal:r,providerContext:o}){try{let n=new URL(t,yield L());e>1&&(n.searchParams.set("page",String(e)),n.search=n.searchParams.toString());let i=yield T(n.href,o,r),a=o.cheerio.load(i.html),c=new Map;if(a("a[href]").each((m,l)=>{let w=a(l),v=w.text().replace(/\s+/g," ").trim();if(!/\(\d{4}\)/.test(v))return;let p=P(w.attr("href"),i.url);if(!p||new URL(p).origin!==new URL(i.url).origin)return;let u=P(w.find("img").attr("src"),i.url)||"";if(c.set(p,{title:v,link:p,image:u}),c.size===50)return!1}),!c.size&&!a("body").clone().find("script,style").remove().end().text().trim())throw new Error("MoviesWood returned an empty catalog page.");return[...c.values()]}catch(n){W("MoviesWood","posts",n)}})}function Kt(){return h(this,null,function*(){W("MoviesWood","search",new Error("Search is unavailable. Browse the categories."))})}var de,et,A,V=_(()=>{"use strict";pt();X();J();de=C().console;et=t=>/cf-browser-verification|checking your browser|\/cdn-cgi\/challenge-platform\/|<title>just a moment/i.test(t)});var wt={};O(wt,{getMeta:()=>Xt});function Xt(o){return h(this,arguments,function*({link:t,signal:e,providerContext:r}){var s;try{let n=P(t,yield L());if(!n)throw new Error("Invalid movie URL");let i=yield T(n,r,e),a=r.cheerio.load(i.html),c=(a("h1").first().text()||a("h2").first().text()||a("title").text()).replace(/\s*[-|]\s*MoviesWood\s*$/i,"").trim();if(!c)throw new Error("MoviesWood returned no movie details.");let m=[],l=new Set;return a("a[href]").each((w,v)=>{let p=a(v),u=p.text().replace(/\s+/g," ").trim();if(!/\b(?:download|\d+(?:\.\d+)?\s*[mg]b|\d{3,4}p|4k)\b/i.test(u))return;let k=P(p.attr("href"),i.url);!k||k===i.url||l.has(k)||(l.add(k),m.push({title:u,quality:R(u),directLinks:[{title:u,link:k,type:"movie"}]}))}),{title:c,synopsis:((s=a("meta[name='description']").attr("content"))==null?void 0:s.trim())||"",image:P(a("meta[property='og:image']").attr("content")||a("main img").first().attr("src"),i.url)||"",imdbId:"",tags:[],type:"movie",linkList:m,webUrl:i.url}}catch(n){W("MoviesWood","metadata",n)}})}var he,yt=_(()=>{"use strict";X();J();V();he=C().console});var bt={};O(bt,{getStream:()=>Zt});function vt(a,c,m,l,w){return h(this,arguments,function*({axios:t,cheerio:e,commonHeaders:r},o,s,n,i){var H,M;let v=S(y(y({},r),i.value?{Cookie:i.value}:{}),{Referer:s}),p=yield gt(t,o,v,n,U=>{z(i,U)});if(p&&p!==o)return p;let u=yield t.get(o,{headers:S(y({},v),{Range:"bytes=0-65535"}),signal:n,timeout:1e4,maxRedirects:0,validateStatus:()=>!0});z(i,u);let k=(H=u.headers)==null?void 0:H.location;if(k&&u.status>=300&&u.status<400)return new URL(k,o).href;if(u.status!==200||typeof u.data!="string")return;let x=e.load(u.data),E="";if(x("a[href],source[src]").each((U,G)=>{if(E)return;let d=x(G).attr("href")||x(G).attr("src")||"";(B(d)||/lustmaya|\.mkv|\.mp4/i.test(d))&&(E=d)}),!E){let U=(M=u.data.match(/url=([^"']*\.(?:mkv|mp4)[^"']*)/i))==null?void 0:M[1];U&&(E=U)}return E?new URL(E.replace(/&amp;/g,"&"),o).href:void 0})}function Zt(o){return h(this,arguments,function*({link:t,signal:e,providerContext:r}){var s;try{let n=yield L(),i=P(t,n);if(!i)throw new Error("Invalid source URL");let{axios:a,commonHeaders:c,cheerio:m}=r,l={value:""},w=d=>S(y({},c),{Referer:d}),v=(d,g,$,b="MoviesWood")=>h(null,null,function*(){let f=w(g),q=yield tt(a,d,f,e,!0);return q?{server:b,link:d,type:q,quality:$,headers:f}:void 0}),p=(d,g,$)=>h(null,null,function*(){let b=w(g),f=B(d)&&(yield tt(a,d,b,e)),q=R($);return f?{server:"MoviesWood",link:d,type:f,quality:q,headers:b}:{server:"MoviesWood",link:d,type:"embed",quality:q,downloadOnly:!0}});if(B(i)||new URL(i).origin!==new URL(n).origin)return[yield p(i,n,i)];let u=yield T(i,r,e,l),k=m.load(u.html),x=[],E=[],H=[],M=new Set;k("a[href]").each((d,g)=>{let $=k(g),b=$.text().replace(/\s+/g," ").trim(),f=P($.attr("href"),u.url);!f||f===u.url||M.has(f)||/^https?:\/\/(?:t\.me|telegram\.me|telegram\.org)\//i.test(f)||(rt(f)?(M.add(f),x.push({target:f,label:b})):B(f)?(M.add(f),H.push({target:f,label:b})):Yt(f,b)&&(M.add(f),E.push({target:f,label:b})))});let U=[];for(let d of x.slice(0,2)){if(e!=null&&e.aborted)break;let g=yield vt(r,d.target,u.url,e,l).catch(()=>{});if(!g)continue;let $=R(d.label)||R(g)||R(u.url),b=yield v(g,u.url,$);b&&U.push(S(y({},b),{server:"MoviesWood Direct"}))}if(U.length===0)for(let d of E.slice(0,3)){if(e!=null&&e.aborted)break;let g=yield T(d.target,r,e,l).catch(()=>null);if(!g)continue;let $=m.load(g.html)("title").text()||((s=g.html.match(/<title[^>]*>([^<]*)/i))==null?void 0:s[1])||"",b=m.load(g.html),f="";if(b("a[href]").each((jt,it)=>{let te=b(it).text().replace(/\s+/g," ").trim(),Z=b(it).attr("href")||"";f||/^https?:\/\/(?:t\.me|telegram\.me|telegram\.org)\//i.test(Z)||!rt(Z)||(f=P(Z,g.url)||"")}),!f)continue;let q=yield vt(r,f,g.url,e,l).catch(()=>{});if(!q)continue;let Ut=R(d.label)||R($)||R(g.url),ot=yield v(q,g.url,Ut);ot&&U.push(S(y({},ot),{server:"MoviesWood Direct"}))}if(U.length===0)for(let d of H.slice(0,3)){let g=yield v(d.target,u.url,R(d.label));g&&U.push(g)}if(U.length>0)return U;let G=[...x,...E].slice(0,4);return yield Promise.all(G.map(d=>p(d.target,u.url,d.label)))}catch(n){W("MoviesWood","stream",n)}})}var xe,rt,Yt,xt=_(()=>{"use strict";X();J();V();xe=C().console,rt=t=>/download-start\.php/i.test(t),Yt=(t,e)=>rt(t)||/rating\.php/i.test(t)||/\bdownload\b/i.test(e)});var kt={};O(kt,{getEpisodes:()=>Qt});function Qt(e){return h(this,arguments,function*({url:t}){let r=P(t,yield L());return r?[{title:"Play Movie",link:r}]:[]})}var Re,Pt=_(()=>{"use strict";J();V();Re=C().console});Object.assign(exports,(ft(),D(dt)));Object.assign(exports,(V(),D(ht)));Object.assign(exports,(yt(),D(wt)));Object.assign(exports,(xt(),D(bt)));Object.assign(exports,(Pt(),D(kt)));
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __esm = (fn, res, err) => function __init() {
+  if (err) throw err[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e) {
+    throw err = [e], e;
+  }
+};
+var __commonJS = (cb, mod) => function __require() {
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
+
+// src/providers/shims/safeConsole.js
+var require_safeConsole = __commonJS({
+  "src/providers/shims/safeConsole.js"(exports2, module2) {
+    "use strict";
+    var real = globalThis.console || {};
+    var URL_RE = /\bhttps?:\/\/[^\s"'<>`]+/gi;
+    var HEADER_RE = /\b(authorization|proxy-authorization|cookie|set-cookie)\s*[:=]\s*[^\n\r]+/gi;
+    var BEARER_RE = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi;
+    var SECRET_RE = /((?:^|[?&;\s])(?:x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|token|api[-_]?key|key|auth|password|passwd|secret|session(?:id)?|sp|se|sv|st|skoid|sktid)=)[^\s&"'<>]*/gi;
+    var SECRET_KEY_RE = /^(authorization|proxy-authorization|cookie|set-cookie|x-amz-[a-z-]+|sig|signature|expires?|expiry|credential|tokens?|access[_-]?token|refresh[_-]?token|api[_-]?key|key|auth|password|passwd|secret|session(?:id)?|signed[_-]?url|url)$/i;
+    var MAX_STRING = 2e3;
+    var MAX_DEPTH = 4;
+    var MAX_ITEMS = 50;
+    function scrubUrl(url) {
+      const match = /^(https?):\/\/(?:[^/?#@\s]*@)?([^/?#\s]+)/i.exec(url);
+      return match ? match[1].toLowerCase() + "://" + match[2] + "/\u2026" : "[url]";
+    }
+    function sanitizeString(value) {
+      let out = value.replace(URL_RE, scrubUrl).replace(HEADER_RE, "$1: [redacted]").replace(BEARER_RE, "$1 [redacted]").replace(SECRET_RE, "$1[redacted]");
+      if (out.length > MAX_STRING) {
+        out = out.slice(0, MAX_STRING) + `\u2026 (${value.length} chars)`;
+      }
+      return out;
+    }
+    function sanitizeValue(value, depth, seen) {
+      if (value == null) return value;
+      const type = typeof value;
+      if (type === "string") return sanitizeString(value);
+      if (type === "number" || type === "boolean" || type === "bigint") return value;
+      if (type === "function") return "[function]";
+      if (type === "symbol") return String(value);
+      if (depth >= MAX_DEPTH) return Array.isArray(value) ? "[Array]" : "[Object]";
+      if (seen.has(value)) return "[circular]";
+      seen.add(value);
+      if (value instanceof Error) {
+        return {
+          name: value.name,
+          message: sanitizeString(String(value.message || "")),
+          stack: sanitizeString(String(value.stack || ""))
+        };
+      }
+      if (Array.isArray(value)) {
+        const out2 = value.slice(0, MAX_ITEMS).map((item) => sanitizeValue(item, depth + 1, seen));
+        if (value.length > MAX_ITEMS) out2.push(`\u2026 (${value.length - MAX_ITEMS} more)`);
+        return out2;
+      }
+      const out = {};
+      const keys = Object.keys(value).slice(0, MAX_ITEMS);
+      for (const key of keys) {
+        out[key] = SECRET_KEY_RE.test(key) ? "[redacted]" : sanitizeValue(value[key], depth + 1, seen);
+      }
+      return out;
+    }
+    function sanitize(args) {
+      const seen = typeof WeakSet === "function" ? /* @__PURE__ */ new WeakSet() : null;
+      return Array.prototype.map.call(
+        args,
+        (arg) => seen ? sanitizeValue(arg, 0, seen) : sanitizeString(String(arg))
+      );
+    }
+    var QUIET_LEVELS = /* @__PURE__ */ new Set(["log", "info", "debug"]);
+    var safeConsole = Object.create(real);
+    for (const method of ["log", "info", "warn", "error", "debug"]) {
+      const target = typeof real[method] === "function" ? real[method] : real.log;
+      const quiet = QUIET_LEVELS.has(method);
+      safeConsole[method] = function(...args) {
+        if (quiet && !globalThis.__K45_PROVIDER_LOGS__) return;
+        try {
+          if (typeof target === "function") target.apply(real, sanitize(args));
+        } catch (e) {
+        }
+      };
+    }
+    module2.exports = { console: safeConsole };
+  }
+});
+
+// ../K45movies-api/providers/movieswood/catalog.ts
+var catalog_exports = {};
+__export(catalog_exports, {
+  catalog: () => catalog,
+  genres: () => genres
+});
+var console, catalog, genres;
+var init_catalog = __esm({
+  "../K45movies-api/providers/movieswood/catalog.ts"() {
+    "use strict";
+    console = require_safeConsole().console;
+    catalog = [
+      { title: "Telugu New", filter: "/telugu1/?list=new" },
+      { title: "Telugu 2026", filter: "/telugu1/?list=years&value=2026" },
+      { title: "Tamil New", filter: "/tamil1/?list=new" },
+      { title: "Hindi Dubbed", filter: "/dub1/?list=new" },
+      { title: "Malayalam", filter: "/malayalam1/?list=new" }
+    ];
+    genres = [];
+  }
+});
+
+// ../K45movies-api/providers/getBaseUrl.ts
+function getCache() {
+  var _a;
+  const state = typeof providerGlobal !== "undefined" && providerGlobal ? providerGlobal : globalThis;
+  (_a = state.__vegaProviderBaseUrlCache__) != null ? _a : state.__vegaProviderBaseUrlCache__ = { expiresAt: 0 };
+  return state.__vegaProviderBaseUrlCache__;
+}
+function fetchProviderUrls() {
+  return __async(this, null, function* () {
+    const cache = getCache();
+    if (cache.data && Date.now() < cache.expiresAt) {
+      return cache.data;
+    }
+    if (cache.request) {
+      return cache.request;
+    }
+    const request = fetch(urlsEndpoint).then((response) => __async(null, null, function* () {
+      if (!response.ok) {
+        throw new Error(`URL configuration request failed: ${response.status}`);
+      }
+      const data = yield response.json();
+      console2.log("Fetched provider URL configuration");
+      cache.data = data;
+      cache.expiresAt = Date.now() + cacheTtl;
+      return data;
+    })).catch((error) => {
+      if (cache.data) {
+        console2.warn("Using stale provider URL configuration", error);
+        return cache.data;
+      }
+      throw error;
+    }).finally(() => {
+      cache.request = void 0;
+    });
+    Object.defineProperty(cache, "request", {
+      configurable: true,
+      enumerable: false,
+      value: request,
+      writable: true
+    });
+    return request;
+  });
+}
+var console2, urlsEndpoint, cacheTtl, getBaseUrl;
+var init_getBaseUrl = __esm({
+  "../K45movies-api/providers/getBaseUrl.ts"() {
+    "use strict";
+    console2 = require_safeConsole().console;
+    urlsEndpoint = "https://raw.githubusercontent.com/Khiladi45/K45movies-api/main/urls.json";
+    cacheTtl = 60 * 60 * 1e3;
+    getBaseUrl = (providerValue) => __async(null, null, function* () {
+      var _a, _b;
+      try {
+        const providerUrls = yield fetchProviderUrls();
+        return (_b = (_a = providerUrls[providerValue]) == null ? void 0 : _a.url) != null ? _b : "";
+      } catch (error) {
+        console2.error(`Error fetching baseUrl: ${providerValue}`, error);
+        throw error;
+      }
+    });
+  }
+});
+
+// ../K45movies-api/providers/providerErrors.ts
+function getErrorMessage(error) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  try {
+    return JSON.stringify(error);
+  } catch (e) {
+    return String(error);
+  }
+}
+function throwProviderError(provider, operation, error) {
+  var _a, _b;
+  const response = error == null ? void 0 : error.response;
+  const status = response == null ? void 0 : response.status;
+  const statusText = response == null ? void 0 : response.statusText;
+  const url = ((_a = response == null ? void 0 : response.config) == null ? void 0 : _a.url) || ((_b = error == null ? void 0 : error.config) == null ? void 0 : _b.url);
+  const details = [
+    status ? `HTTP ${status}${statusText ? ` ${statusText}` : ""}` : "",
+    url ? `URL ${url}` : "",
+    getErrorMessage(error)
+  ].filter(Boolean);
+  throw new Error(`${provider} ${operation} failed: ${details.join(" | ")}`);
+}
+var console3;
+var init_providerErrors = __esm({
+  "../K45movies-api/providers/providerErrors.ts"() {
+    "use strict";
+    console3 = require_safeConsole().console;
+  }
+});
+
+// ../K45movies-api/providers/extractors/httpMedia.ts
+function httpUrl(href, base) {
+  const value = href == null ? void 0 : href.trim();
+  if (!value || value.startsWith("#")) return;
+  try {
+    const parent = new URL(base);
+    const directory = parent.pathname.endsWith("/") ? parent.pathname : parent.pathname.replace(/[^/]*$/, "");
+    const candidate = value.startsWith("?") ? `${parent.origin}${parent.pathname}${value}` : value.startsWith("//") ? `${parent.protocol}${value}` : /^[a-z][a-z\d+.-]*:/i.test(value) ? value : value.startsWith("/") ? `${parent.origin}${value}` : `${parent.origin}${directory}${value}`;
+    const url = new URL(candidate);
+    if (/^https?:\/\/[^/?#@]+(?=[/?#]|$)/i.test(url.href) && !url.username && !url.password) {
+      return url.href;
+    }
+  } catch (e) {
+    return;
+  }
+}
+function followHeadRedirects(axios, url, headers, signal, onResponse, maxHops = 6) {
+  return __async(this, null, function* () {
+    var _a;
+    let current = url;
+    let referer = "";
+    for (let hop = 0; hop < maxHops; hop++) {
+      const response = yield axios.head(current, {
+        headers: __spreadValues(__spreadValues({}, headers), referer ? { Referer: referer } : {}),
+        signal,
+        timeout: 6e3,
+        maxRedirects: 0,
+        validateStatus: () => true
+      }).catch(() => void 0);
+      if (!response) return;
+      onResponse == null ? void 0 : onResponse(response);
+      const location = (_a = response.headers) == null ? void 0 : _a.location;
+      if (location && response.status >= 300 && response.status < 400) {
+        referer = current;
+        current = new URL(location, current).href;
+        continue;
+      }
+      if (response.status >= 400) return;
+      return responseUrl(response, current);
+    }
+    return current;
+  });
+}
+function mediaExtension(url) {
+  var _a;
+  return (_a = url.match(/\.(m3u8|mpd|mp4|mkv|webm)(?=[?#]|$)/i)) == null ? void 0 : _a[1].toLowerCase();
+}
+function probeMedia(axios, link, headers, signal, requireRange = false) {
+  return __async(this, null, function* () {
+    try {
+      const options = { headers, signal, timeout: 4e3 };
+      const head = yield axios.head(link, options);
+      const mime = String(head.headers["content-type"] || "").split(";")[0].toLowerCase();
+      if (/^(?:application|audio)\/(?:vnd\.apple\.mpegurl|x-mpegurl|mpegurl)$/.test(mime)) return "m3u8";
+      if (mime === "application/dash+xml") return "mpd";
+      const type = mime === "video/x-matroska" || mime === "video/matroska" ? "mkv" : mime === "video/mp4" ? "mp4" : mime === "video/webm" ? "webm" : void 0;
+      if (type && !requireRange) return type;
+      if (!type && mime !== "application/octet-stream") return;
+      try {
+        const range = yield axios.get(link, __spreadProps(__spreadValues({}, options), {
+          headers: __spreadProps(__spreadValues({}, headers), { Range: "bytes=0-63" }),
+          responseType: "arraybuffer",
+          maxContentLength: 1024
+        }));
+        if (range.status === 206 && /^bytes 0-/i.test(String(range.headers["content-range"]))) {
+          const bytes = new Uint8Array(range.data);
+          if (bytes[0] === 26 && bytes[1] === 69 && bytes[2] === 223 && bytes[3] === 163) {
+            return type === "webm" || mediaExtension(link) === "webm" ? "webm" : "mkv";
+          }
+          if (bytes[4] === 102 && bytes[5] === 116 && bytes[6] === 121 && bytes[7] === 112) return "mp4";
+        }
+      } catch (e) {
+      }
+      return type;
+    } catch (e) {
+      return;
+    }
+  });
+}
+var console4, responseUrl, qualityFrom;
+var init_httpMedia = __esm({
+  "../K45movies-api/providers/extractors/httpMedia.ts"() {
+    "use strict";
+    console4 = require_safeConsole().console;
+    responseUrl = (response, requested) => {
+      var _a, _b, _c;
+      return ((_a = response.request) == null ? void 0 : _a.responseURL) || ((_c = (_b = response.request) == null ? void 0 : _b.res) == null ? void 0 : _c.responseUrl) || requested;
+    };
+    qualityFrom = (text) => {
+      var _a;
+      return ((_a = text.match(/\b(2160|1080|720|480|360)p\b/i)) == null ? void 0 : _a[1]) || (/\b4k\b/i.test(text) ? "2160" : void 0);
+    };
+  }
+});
+
+// ../K45movies-api/providers/movieswood/posts.ts
+var posts_exports = {};
+__export(posts_exports, {
+  absorbCookies: () => absorbCookies,
+  getPosts: () => getPosts,
+  getSearchPosts: () => getSearchPosts,
+  loadMovieswoodPage: () => loadMovieswoodPage,
+  movieswoodBaseUrl: () => movieswoodBaseUrl
+});
+function movieswoodBaseUrl() {
+  return __async(this, null, function* () {
+    return (yield getBaseUrl("movieswood").catch(() => "")) || "https://movieswood.cloud";
+  });
+}
+function absorbCookies(jar, response) {
+  var _a;
+  const header = (_a = response == null ? void 0 : response.headers) == null ? void 0 : _a["set-cookie"];
+  if (!header) return;
+  for (const line of Array.isArray(header) ? header : [header]) {
+    const pair = String(line).split(";")[0];
+    if (!pair || !pair.includes("=")) continue;
+    if (jar.value.split("; ").includes(pair)) continue;
+    jar.value = jar.value ? `${jar.value}; ${pair}` : pair;
+  }
+}
+function loadMovieswoodPage(url, context, signal, jar) {
+  return __async(this, null, function* () {
+    const headers = __spreadProps(__spreadValues(__spreadValues({}, context.commonHeaders), (jar == null ? void 0 : jar.value) ? { Cookie: jar.value } : {}), {
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+      "Accept-Language": "en-US,en;q=0.5"
+    });
+    const options = { headers, signal, timeout: 12e3, validateStatus: () => true };
+    const response = yield context.axios.get(url, options);
+    if (jar) absorbCookies(jar, response);
+    const html = typeof response.data === "string" ? response.data : "";
+    const landing = responseUrl(response, url);
+    const blocked = response.status === 403 || response.headers["cf-mitigated"] === "challenge" || challenge(html);
+    if (!blocked) {
+      if (response.status >= 400) throw new Error(`HTTP ${response.status}`);
+      return { html, url: landing, cookies: (jar == null ? void 0 : jar.value) || "" };
+    }
+    if (!context.openWebView || (signal == null ? void 0 : signal.aborted)) throw new Error("MoviesWood requires browser verification.");
+    const origin = new URL(url).origin;
+    if (new URL(landing).origin !== origin) throw new Error("Verification redirected to another site.");
+    if (!verification || verification.origin !== origin) {
+      const request = context.openWebView(url, {
+        title: "MoviesWood verification",
+        description: "Complete the browser check, then tap Done.",
+        headers,
+        timeoutMs: 6e4
+      }).finally(() => {
+        if ((verification == null ? void 0 : verification.request) === request) verification = void 0;
+      });
+      verification = { origin, request };
+    }
+    const verified = yield verification.request;
+    if (signal == null ? void 0 : signal.aborted) throw new Error("Request cancelled");
+    if (jar && verified.cookies) {
+      const pair = String(verified.cookies).split(";")[0].trim();
+      if (pair && !jar.value.includes(pair)) jar.value = jar.value ? `${jar.value}; ${pair}` : pair;
+    }
+    const verifiedUrl = httpUrl(verified.url, url);
+    if (!verifiedUrl || new URL(verifiedUrl).origin !== origin) throw new Error("Verification left MoviesWood.");
+    if (verifiedUrl === url && verified.data && !challenge(verified.data)) {
+      return { html: verified.data, url: verifiedUrl, cookies: (jar == null ? void 0 : jar.value) || "" };
+    }
+    if (!verified.cookies) throw new Error("MoviesWood verification did not complete.");
+    const retry = yield context.axios.get(url, __spreadProps(__spreadValues({}, options), {
+      headers: __spreadProps(__spreadValues(__spreadValues({}, headers), (jar == null ? void 0 : jar.value) ? { Cookie: jar.value } : {}), {
+        "User-Agent": verified.userAgent || context.commonHeaders["User-Agent"]
+      })
+    }));
+    if (jar) absorbCookies(jar, retry);
+    const result = typeof retry.data === "string" ? retry.data : "";
+    if (retry.status >= 300 || challenge(result) || retry.headers["cf-mitigated"] === "challenge") {
+      throw new Error(`MoviesWood verification did not unlock this page (HTTP ${retry.status}).`);
+    }
+    const retryUrl = responseUrl(retry, url);
+    if (new URL(retryUrl).origin !== origin) throw new Error("Verification left MoviesWood.");
+    return { html: result, url: retryUrl, cookies: (jar == null ? void 0 : jar.value) || "" };
+  });
+}
+function getPosts(_0) {
+  return __async(this, arguments, function* ({
+    filter,
+    page,
+    signal,
+    providerContext
+  }) {
+    try {
+      const url = new URL(filter, yield movieswoodBaseUrl());
+      if (page > 1) {
+        url.searchParams.set("page", String(page));
+        url.search = url.searchParams.toString();
+      }
+      const document = yield loadMovieswoodPage(url.href, providerContext, signal);
+      const $ = providerContext.cheerio.load(document.html);
+      const posts = /* @__PURE__ */ new Map();
+      $("a[href]").each((_i, el) => {
+        const anchor = $(el);
+        const title = anchor.text().replace(/\s+/g, " ").trim();
+        if (!/\(\d{4}\)/.test(title)) return;
+        const link = httpUrl(anchor.attr("href"), document.url);
+        if (!link || new URL(link).origin !== new URL(document.url).origin) return;
+        const image = httpUrl(anchor.find("img").attr("src"), document.url) || "";
+        posts.set(link, { title, link, image });
+        if (posts.size === 50) return false;
+      });
+      if (!posts.size && !$("body").clone().find("script,style").remove().end().text().trim()) {
+        throw new Error("MoviesWood returned an empty catalog page.");
+      }
+      return [...posts.values()];
+    } catch (error) {
+      throwProviderError("MoviesWood", "posts", error);
+    }
+  });
+}
+function getSearchPosts() {
+  return __async(this, null, function* () {
+    throwProviderError("MoviesWood", "search", new Error("Search is unavailable. Browse the categories."));
+  });
+}
+var console5, challenge, verification;
+var init_posts = __esm({
+  "../K45movies-api/providers/movieswood/posts.ts"() {
+    "use strict";
+    init_getBaseUrl();
+    init_providerErrors();
+    init_httpMedia();
+    console5 = require_safeConsole().console;
+    challenge = (html) => /cf-browser-verification|checking your browser|\/cdn-cgi\/challenge-platform\/|<title>just a moment/i.test(html);
+  }
+});
+
+// ../K45movies-api/providers/movieswood/meta.ts
+var meta_exports = {};
+__export(meta_exports, {
+  getMeta: () => getMeta
+});
+function getMeta(_0) {
+  return __async(this, arguments, function* ({
+    link,
+    signal,
+    providerContext
+  }) {
+    var _a;
+    try {
+      const url = httpUrl(link, yield movieswoodBaseUrl());
+      if (!url) throw new Error("Invalid movie URL");
+      const page = yield loadMovieswoodPage(url, providerContext, signal);
+      const $ = providerContext.cheerio.load(page.html);
+      const title = ($("h1").first().text() || $("h2").first().text() || $("title").text()).replace(/\s*[-|]\s*MoviesWood\s*$/i, "").trim();
+      if (!title) throw new Error("MoviesWood returned no movie details.");
+      const linkList = [];
+      const seen = /* @__PURE__ */ new Set();
+      $("a[href]").each((_i, el) => {
+        const anchor = $(el);
+        const label = anchor.text().replace(/\s+/g, " ").trim();
+        if (!/\b(?:download|\d+(?:\.\d+)?\s*[mg]b|\d{3,4}p|4k)\b/i.test(label)) return;
+        const target = httpUrl(anchor.attr("href"), page.url);
+        if (!target || target === page.url || seen.has(target)) return;
+        seen.add(target);
+        linkList.push({
+          title: label,
+          quality: qualityFrom(label),
+          directLinks: [{ title: label, link: target, type: "movie" }]
+        });
+      });
+      return {
+        title,
+        synopsis: ((_a = $("meta[name='description']").attr("content")) == null ? void 0 : _a.trim()) || "",
+        image: httpUrl($("meta[property='og:image']").attr("content") || $("main img").first().attr("src"), page.url) || "",
+        imdbId: "",
+        tags: [],
+        type: "movie",
+        linkList,
+        webUrl: page.url
+      };
+    } catch (error) {
+      throwProviderError("MoviesWood", "metadata", error);
+    }
+  });
+}
+var console6;
+var init_meta = __esm({
+  "../K45movies-api/providers/movieswood/meta.ts"() {
+    "use strict";
+    init_providerErrors();
+    init_httpMedia();
+    init_posts();
+    console6 = require_safeConsole().console;
+  }
+});
+
+// ../K45movies-api/providers/movieswood/stream.ts
+var stream_exports = {};
+__export(stream_exports, {
+  getStream: () => getStream
+});
+function resolveStart(_0, _1, _2, _3, _4) {
+  return __async(this, arguments, function* ({
+    axios,
+    cheerio,
+    commonHeaders
+  }, target, referer, signal, jar) {
+    var _a, _b;
+    const headers = __spreadProps(__spreadValues(__spreadValues({}, commonHeaders), jar.value ? { Cookie: jar.value } : {}), {
+      Referer: referer
+    });
+    const redirected = yield followHeadRedirects(axios, target, headers, signal, (response2) => {
+      absorbCookies(jar, response2);
+    });
+    if (redirected && redirected !== target) return redirected;
+    const response = yield axios.get(target, {
+      headers: __spreadProps(__spreadValues({}, headers), { Range: "bytes=0-65535" }),
+      signal,
+      timeout: 1e4,
+      maxRedirects: 0,
+      validateStatus: () => true
+    });
+    absorbCookies(jar, response);
+    const location = (_a = response.headers) == null ? void 0 : _a.location;
+    if (location && response.status >= 300 && response.status < 400) {
+      return new URL(location, target).href;
+    }
+    if (response.status !== 200 || typeof response.data !== "string") return;
+    const $ = cheerio.load(response.data);
+    let next = "";
+    $("a[href],source[src]").each((_i, el) => {
+      if (next) return;
+      const href = $(el).attr("href") || $(el).attr("src") || "";
+      if (mediaExtension(href)) next = href;
+      else if (/lustmaya|\.mkv|\.mp4/i.test(href)) next = href;
+    });
+    if (!next) {
+      const refresh = (_b = response.data.match(/url=([^"']*\.(?:mkv|mp4)[^"']*)/i)) == null ? void 0 : _b[1];
+      if (refresh) next = refresh;
+    }
+    return next ? new URL(next.replace(/&amp;/g, "&"), target).href : void 0;
+  });
+}
+function getStream(_0) {
+  return __async(this, arguments, function* ({
+    link,
+    signal,
+    providerContext
+  }) {
+    var _a;
+    try {
+      const base = yield movieswoodBaseUrl();
+      const url = httpUrl(link, base);
+      if (!url) throw new Error("Invalid source URL");
+      const { axios, commonHeaders, cheerio } = providerContext;
+      const jar = { value: "" };
+      const headersFor = (referer) => __spreadProps(__spreadValues({}, commonHeaders), { Referer: referer });
+      const verify = (target, referer, quality, label = "MoviesWood") => __async(null, null, function* () {
+        const headers = headersFor(referer);
+        const type = yield probeMedia(axios, target, headers, signal, true);
+        return type ? { server: label, link: target, type, quality, headers } : void 0;
+      });
+      const classify = (target, referer, label) => __async(null, null, function* () {
+        const headers = headersFor(referer);
+        const type = mediaExtension(target) && (yield probeMedia(axios, target, headers, signal));
+        const quality = qualityFrom(label);
+        return type ? { server: "MoviesWood", link: target, type, quality, headers } : { server: "MoviesWood", link: target, type: "embed", quality, downloadOnly: true };
+      });
+      if (mediaExtension(url) || new URL(url).origin !== new URL(base).origin) {
+        return [yield classify(url, base, url)];
+      }
+      const page = yield loadMovieswoodPage(url, providerContext, signal, jar);
+      const $ = cheerio.load(page.html);
+      const starts = [];
+      const gates = [];
+      const direct = [];
+      const seen = /* @__PURE__ */ new Set();
+      $("a[href]").each((_i, el) => {
+        const anchor = $(el);
+        const label = anchor.text().replace(/\s+/g, " ").trim();
+        const target = httpUrl(anchor.attr("href"), page.url);
+        if (!target || target === page.url || seen.has(target)) return;
+        if (/^https?:\/\/(?:t\.me|telegram\.me|telegram\.org)\//i.test(target)) return;
+        if (isStartLink(target)) {
+          seen.add(target);
+          starts.push({ target, label });
+        } else if (mediaExtension(target)) {
+          seen.add(target);
+          direct.push({ target, label });
+        } else if (isDownloadGate(target, label)) {
+          seen.add(target);
+          gates.push({ target, label });
+        }
+      });
+      const streams = [];
+      for (const row of starts.slice(0, 2)) {
+        if (signal == null ? void 0 : signal.aborted) break;
+        const signed = yield resolveStart(providerContext, row.target, page.url, signal, jar).catch(() => void 0);
+        if (!signed) continue;
+        const quality = qualityFrom(row.label) || qualityFrom(signed) || qualityFrom(page.url);
+        const stream = yield verify(signed, page.url, quality);
+        if (stream) streams.push(__spreadProps(__spreadValues({}, stream), { server: "MoviesWood Direct" }));
+      }
+      if (streams.length === 0) {
+        for (const gate of gates.slice(0, 3)) {
+          if (signal == null ? void 0 : signal.aborted) break;
+          const detail = yield loadMovieswoodPage(gate.target, providerContext, signal, jar).catch(() => null);
+          if (!detail) continue;
+          const title = cheerio.load(detail.html)("title").text() || ((_a = detail.html.match(/<title[^>]*>([^<]*)/i)) == null ? void 0 : _a[1]) || "";
+          const detail$ = cheerio.load(detail.html);
+          let start = "";
+          detail$("a[href]").each((_i, el) => {
+            const label = detail$(el).text().replace(/\s+/g, " ").trim();
+            const href = detail$(el).attr("href") || "";
+            if (start || /^https?:\/\/(?:t\.me|telegram\.me|telegram\.org)\//i.test(href) || !isStartLink(href)) return;
+            start = httpUrl(href, detail.url) || "";
+          });
+          if (!start) continue;
+          const signed = yield resolveStart(providerContext, start, detail.url, signal, jar).catch(() => void 0);
+          if (!signed) continue;
+          const quality = qualityFrom(gate.label) || qualityFrom(title) || qualityFrom(detail.url);
+          const stream = yield verify(signed, detail.url, quality);
+          if (stream) streams.push(__spreadProps(__spreadValues({}, stream), { server: "MoviesWood Direct" }));
+        }
+      }
+      if (streams.length === 0) {
+        for (const row of direct.slice(0, 3)) {
+          const stream = yield verify(row.target, page.url, qualityFrom(row.label));
+          if (stream) streams.push(stream);
+        }
+      }
+      if (streams.length > 0) return streams;
+      const fallback = [...starts, ...gates].slice(0, 4);
+      return yield Promise.all(fallback.map((row) => classify(row.target, page.url, row.label)));
+    } catch (error) {
+      throwProviderError("MoviesWood", "stream", error);
+    }
+  });
+}
+var console7, isStartLink, isDownloadGate;
+var init_stream = __esm({
+  "../K45movies-api/providers/movieswood/stream.ts"() {
+    "use strict";
+    init_providerErrors();
+    init_httpMedia();
+    init_posts();
+    console7 = require_safeConsole().console;
+    isStartLink = (url) => /download-start\.php/i.test(url);
+    isDownloadGate = (url, label) => isStartLink(url) || /rating\.php/i.test(url) || /\bdownload\b/i.test(label);
+  }
+});
+
+// ../K45movies-api/providers/movieswood/episodes.ts
+var episodes_exports = {};
+__export(episodes_exports, {
+  getEpisodes: () => getEpisodes
+});
+function getEpisodes(_0) {
+  return __async(this, arguments, function* ({ url }) {
+    const link = httpUrl(url, yield movieswoodBaseUrl());
+    return link ? [{ title: "Play Movie", link }] : [];
+  });
+}
+var console8;
+var init_episodes = __esm({
+  "../K45movies-api/providers/movieswood/episodes.ts"() {
+    "use strict";
+    init_httpMedia();
+    init_posts();
+    console8 = require_safeConsole().console;
+  }
+});
+
+// ../K45movies-api/providers/movieswood/movieswood.entry.js
+Object.assign(exports, (init_catalog(), __toCommonJS(catalog_exports)));
+Object.assign(exports, (init_posts(), __toCommonJS(posts_exports)));
+Object.assign(exports, (init_meta(), __toCommonJS(meta_exports)));
+Object.assign(exports, (init_stream(), __toCommonJS(stream_exports)));
+Object.assign(exports, (init_episodes(), __toCommonJS(episodes_exports)));

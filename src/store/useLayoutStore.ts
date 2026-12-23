@@ -17,12 +17,12 @@ const zustandMMKVStorage = {
   },
 };
 
-export type AppLayout = "provider" | "movie" | "youtube";
+export type AppLayout = "provider" | "movie" | "youtube" | "tv";
 
 type LayoutState = {
   // "provider" is the original app behaviour and the default. "movie" turns on
   // the TMDB-driven layout; "youtube" swaps the whole tab bar and screens for
-  // the YouTube-style layout (see src/YouTube). Nothing in the provider flow
+  // the YouTube-style layout (see src/YouTube) and "tv" for live TV (src/Tv). Nothing in the provider flow
   // reads this value except the small gate components and the tab switch.
   layout: AppLayout;
   // ISO 639-1 audio language used to sort qualities in the Movie Based layout,
@@ -48,7 +48,7 @@ export const useLayoutStore = create<LayoutState>()(
         return {
           ...current,
           layout:
-            saved.layout === "movie" || saved.layout === "youtube"
+            saved.layout === "movie" || saved.layout === "youtube" || saved.layout === "tv"
               ? saved.layout
               : "provider",
           preferredLanguage:

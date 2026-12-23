@@ -1,8 +1,8 @@
 import React, { memo } from "react";
 import { StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from "react-native";
-import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { YT } from "../theme";
+import Thumb from "./Thumb";
 import type { YtVideo } from "../types";
 
 type Props = {
@@ -38,7 +38,7 @@ function ShortsShelf({ shorts, startIndex, onPress }: Props) {
             accessibilityLabel={short.title}
           >
             <View style={{ width: cardW, height: cardH, borderRadius: 12, overflow: "hidden", backgroundColor: YT.surface }}>
-              <Image source={{ uri: short.image }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+              <Thumb uri={short.image} style={StyleSheet.absoluteFill} />
               <View style={styles.shade} />
               <Text style={styles.title} numberOfLines={2}>
                 {short.title}

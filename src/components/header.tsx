@@ -17,6 +17,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
+import BrandLogo from "@/components/BrandLogo";
 import { useProviderStore } from "@/store/useProviderStore";
 import { useProviders } from "@/lib/providerApi";
 import { useThemeStore } from "@/store/useThemeStore";
@@ -172,6 +173,7 @@ export default function Header() {
                 <Ionicons name="menu-outline" size={28} color="#fff" />
               </TouchableOpacity>
             </View>
+            <BrandLogo />
             <View style={styles.headerSide}>
               <TouchableOpacity onPress={openSearch}>
                 <Ionicons name="search-outline" size={28} color="#fff" />
@@ -200,7 +202,7 @@ export default function Header() {
             ]}
           >
             <View style={styles.drawerHeader}>
-              <Text style={styles.drawerTitle}>Select Provider</Text>
+              <Text style={styles.drawerTitle}>Choose Your Realm</Text>
               <TouchableOpacity
                 onPress={closeDrawer}
                 style={styles.closeButton}
@@ -274,7 +276,7 @@ export default function Header() {
                     size={40}
                     color="#444"
                   />
-                  <Text style={styles.emptyText}>No providers installed</Text>
+                  <Text style={styles.emptyText}>No realms claimed yet</Text>
                 </View>
               }
             />

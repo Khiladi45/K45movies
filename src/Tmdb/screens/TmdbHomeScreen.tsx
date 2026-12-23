@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { useFooterScroll, useFooterSpace } from "@/navigation/footerBar";
 import {
   Dimensions,
   FlatList,
@@ -149,6 +150,8 @@ function Hero() {
 }
 
 export default function TmdbHomeScreen() {
+  const footerScroll = useFooterScroll();
+  const footerSpace = useFooterSpace();
   const preferred = useLayoutStore((s) => s.preferredLanguage);
   const language = preferred !== NO_LANGUAGE ? preferred : null;
   const langName = languageName(language);
@@ -168,7 +171,8 @@ export default function TmdbHomeScreen() {
         data={[0]}
         keyExtractor={() => "home"}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 110 }}
+        {...footerScroll}
+        contentContainerStyle={{ paddingBottom: footerSpace }}
         renderItem={() => (
           <View>
             <MovieHeader />

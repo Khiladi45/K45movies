@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { Platform, View } from "react-native";
+import { Platform } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "./src/global.css";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -70,12 +71,12 @@ export default function App() {
         client={queryClient}
         persistOptions={queryPersistOptions}
       >
-        <View style={{ flex: 1 }}>
+        <GestureHandlerRootView style={{ flex: 1 }}>
           <AppNavigator />
           <SandboxWebView />
           <PlayerOverlay key={sessionId} />
           {Platform.OS === "android" && <UpdatePrompt />}
-        </View>
+        </GestureHandlerRootView>
       </PersistQueryClientProvider>
     </SafeAreaProvider>
   );

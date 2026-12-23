@@ -48,6 +48,9 @@ import {
   qualityRisk,
   switchQuality,
 } from "@/lib/playerSwitch";
+import { BUFFER_AHEAD } from "@/lib/playbackBuffer";
+import * as Network from "expo-network";
+import { createReconnect, whenOnline, type Reconnect } from "./reconnect";
 import { usePreferencesStore } from "@/store/usePreferencesStore";
 import { useThemeStore } from "@/store/useThemeStore";
 import { useContinueWatchingStore } from "@/store/useContinueWatchingStore";
@@ -147,7 +150,7 @@ const fmtTime = (t: number) => {
  * A plain white spinner. `text` is only read out by screen readers; the
  * spinner alone says the video is loading.
  */
-function LoadingIndicator({ text, size = 96 }: { text: string; size?: number }) {
+function LoadingIndicator({ text, size = 56 }: { text: string; size?: number }) {
   const spin = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(
@@ -573,6 +576,10 @@ export default function PlayerOverlay() {
 
   const playerRef = useRef<any>(null);
   const autoRetriedRef = useRef(false);
+  const reconnect = useRef<Reconnect>(null as any);
+  if (!reconnect.current) reconnect.current = createReconnect();
+  /** Which attempt is waiting to reconnect; 0 when none is. */
+  const reconnecting = useRef(0);
   const hasRenderedRef = useRef(false);
   const handlePlaybackFailureRef = useRef<(event: any) => void>(() => {});
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1222,6 +1229,7 @@ export default function PlayerOverlay() {
     streamIndex,
     pendingStream,
     hasRendered,
+    loadNonce,
   ]);
 
   useEffect(() => {
@@ -1541,6 +1549,13 @@ export default function PlayerOverlay() {
       setHasRendered(true);
     }
 
+    if (reconnect.current.progress(time)) {
+      // Healthy again: the next dropout gets its tries back, and servers that
+      // failed earlier may be used again.
+      autoRetriedRef.current = false;
+      setFailedStreams((previous) => (Object.keys(previous).length > 0 ? {} : previous));
+    }
+
     const now = Date.now();
     if (now - lastUiTick.current > 400) {
       lastUiTick.current = now;
@@ -1575,7 +1590,38 @@ export default function PlayerOverlay() {
     });
   };
 
+  /**
+   * The stream broke off after it had been playing: load it again where it
+   * stopped. False when this server should be given up.
+   */
+  const reconnectHere = () => {
+    if (reconnecting.current) return true;
+    const wait = reconnect.current.next();
+    if (wait == null) return false;
+    const attempt = Date.now();
+    reconnecting.current = attempt;
+    const stopped = () => !mountedRef.current || reconnecting.current !== attempt;
+    hasRenderedRef.current = false;
+    setHasRendered(false);
+    setBuffering(true);
+    showToast("Connection dropped. Reconnecting…");
+    void (async () => {
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      await whenOnline(async () => {
+        const state = await Network.getNetworkStateAsync();
+        return state.isConnected !== false && state.isInternetReachable !== false;
+      }, stopped);
+      if (stopped()) return;
+      reconnecting.current = 0;
+      pendingSeekRef.current = reconnect.current.position();
+      setLoadNonce((value) => value + 1);
+    })();
+    return true;
+  };
+
   const handleError = (event: any) => {
+    // Late reports of the player that is about to be replaced.
+    if (reconnecting.current) return;
     setBuffering(false);
     const message = String(
       event?.error?.errorString ||
@@ -1587,6 +1633,7 @@ export default function PlayerOverlay() {
     // Watchdog: the stream loaded but is not sending video. Reloading the same
     // dead URL only wastes another timeout, so jump to the next server.
     if (event?.__k45Stall) {
+      if (!switching && reconnectHere()) return;
       const positions = [
         ...normalizedStreams.map((_, index) => index).filter(
           (index) => index > streamIndex,
@@ -1696,6 +1743,8 @@ export default function PlayerOverlay() {
     const hostFail = /Unable to resolve host "[^".]+"/i.test(rawError);
     const deterministic = keyFail || hostFail;
 
+    if (!deterministic && !codecFail && !switching && reconnectHere()) return;
+
     // Stage 1: one silent retry, which covers transient decoder/network
     // failures without bothering the user.
     if (!autoRetriedRef.current && !deterministic) {
@@ -1786,7 +1835,9 @@ export default function PlayerOverlay() {
     setSwitching(true);
     setError(null);
     autoRetriedRef.current = false;
-    const position = currentTimeRef.current;
+    reconnecting.current = 0;
+    const position = Math.max(currentTimeRef.current, reconnect.current.position());
+    reconnect.current.reset();
     const previousSubtitle = subtitleRef.current;
     try {
       // The new server starts at once; its subtitle files download alongside
@@ -2088,7 +2139,8 @@ export default function PlayerOverlay() {
     autoRetriedRef.current = false;
     hasRenderedRef.current = false;
     setHasRendered(false);
-    pendingSeekRef.current = currentTimeRef.current;
+    pendingSeekRef.current = Math.max(currentTimeRef.current, reconnect.current.position());
+    reconnecting.current = 0;
     setBuffering(true);
     setFailedStreams((previous) => {
       const next = { ...previous };
@@ -2735,12 +2787,8 @@ const renderSeekButton = (side: "left" | "right") => {
       ...(hls ? { type: "m3u8" } : {}),
       ...(mpd ? { type: "mpd" } : {}),
       ...(Object.keys(headers).length > 0 ? { headers } : {}),
-      bufferConfig: {
-        minBufferMs: 8000,
-        maxBufferMs: 20000,
-        bufferForPlaybackMs: 1500,
-        bufferForPlaybackAfterRebufferMs: 3000,
-      },
+      // Film servers answer less evenly than YouTube: start on a little more.
+      bufferConfig: { ...BUFFER_AHEAD, bufferForPlaybackMs: 800, bufferForPlaybackAfterRebufferMs: 2500 },
     };
   }, [currentStream, currentVideoUrl]);
 
@@ -3085,7 +3133,7 @@ const renderSeekButton = (side: "left" | "right") => {
                 <TouchableOpacity
                   style={styles.pill}
                   onPress={() => setPanel("sources")}
-                  accessibilityLabel="Providers and qualities"
+                  accessibilityLabel="Realms and qualities"
                 >
                   <MaterialCommunityIcons
                     name="server-network"

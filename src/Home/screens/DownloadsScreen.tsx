@@ -9,6 +9,16 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+} from "react-native-reanimated";
+import {
+  ProgressBar,
+  progressDetail,
+  useDownloadSpeed,
+} from "@/components/DownloadProgress";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useThemeStore } from "@/store/useThemeStore";
 import {
@@ -24,43 +34,24 @@ import {
   retryDownload,
 } from "@/services/downloadManager";
 
-function statusLine(job: DownloadJob): { text: string; color: string } {
-  const pct = Math.round(job.progress * 100);
+const badgeOf = (job: DownloadJob): { text: string; color: string } => {
   switch (job.status) {
     case "queued":
-      return {
-        text: "Queued — waiting for a free download slot",
-        color: "#f59e0b",
-      };
+      return { text: "Queued", color: "#fbbf24" };
     case "downloading":
-      return {
-        text:
-          job.bytesTotal > 0
-            ? `Downloading ${pct}% · ${formatBytes(job.bytesReceived)} of ${formatBytes(job.bytesTotal)}`
-            : `Downloading · ${formatBytes(job.bytesReceived)}`,
-        color: "#f59e0b",
-      };
+      return { text: "Downloading", color: "#fb7185" };
     case "merging":
-      return {
-        text:
-          job.segmentsTotal && job.segmentsTotal > 0
-            ? `Processing stream · ${job.segmentsDone || 0}/${job.segmentsTotal} parts (${pct}%)`
-            : `Processing stream · ${pct}%`,
-        color: "#38bdf8",
-      };
+      return { text: "Building video", color: "#38bdf8" };
     case "saving":
-      return { text: "Verifying and saving file…", color: "#38bdf8" };
+      return { text: "Saving", color: "#38bdf8" };
     case "completed":
-      return {
-        text: `${formatBytes(job.bytesTotal)} · ${job.storage === "custom" ? "Selected folder" : "App storage"}`,
-        color: "#10b981",
-      };
+      return { text: "Ready offline", color: "#22c55e" };
     case "cancelled":
       return { text: "Cancelled", color: "#9ca3af" };
     default:
-      return { text: job.error || "Download failed", color: "#ef4444" };
+      return { text: "Failed", color: "#f59e0b" };
   }
-}
+};
 
 const JobRow = memo(function JobRow({
   job,
@@ -71,10 +62,19 @@ const JobRow = memo(function JobRow({
 }) {
   const { primaryColor } = useThemeStore();
   const active = isActiveDownload(job.status);
-  const line = statusLine(job);
+  const badge = badgeOf(job);
+  const speed = useDownloadSpeed(active ? job : undefined);
+  const pct = Math.round(Math.max(0, Math.min(1, job.progress)) * 100);
   const canPlay = job.status === "completed" && !!job.fileUri;
   const canRetry =
     job.status === "error" || job.status === "cancelled" || active;
+  const detail = active
+    ? progressDetail(job, speed)
+    : job.status === "completed"
+      ? `${formatBytes(job.bytesTotal)} · ${job.storage === "custom" ? "Selected folder" : "App storage"}`
+      : job.status === "error"
+        ? job.error || "Tap retry to download it again."
+        : "Tap retry to download it again.";
 
   const confirmDelete = () => {
     Alert.alert("Delete download", "Remove this file from your device?", [
@@ -98,7 +98,12 @@ const JobRow = memo(function JobRow({
   };
 
   return (
-    <View style={styles.row}>
+    <Animated.View
+      layout={LinearTransition.duration(220)}
+      entering={FadeIn.duration(220)}
+      exiting={FadeOut.duration(160)}
+      style={[styles.row, active && { borderColor: `${primaryColor}55` }]}
+    >
       <TouchableOpacity
         style={styles.thumb}
         activeOpacity={canPlay ? 0.75 : 1}
@@ -125,21 +130,23 @@ const JobRow = memo(function JobRow({
         <Text style={styles.title} numberOfLines={2}>
           {job.title}
         </Text>
-        <Text style={[styles.status, { color: line.color }]} numberOfLines={2}>
-          {line.text}
-        </Text>
-        <View style={styles.track}>
-          <View
-            style={[
-              styles.fill,
-              {
-                width: `${Math.max(0, Math.min(100, Math.round(job.progress * 100)))}%`,
-                backgroundColor:
-                  job.status === "completed" ? "#10b981" : line.color,
-              },
-            ]}
-          />
+        <View style={styles.badgeRow}>
+          <View style={[styles.badgeDot, { backgroundColor: badge.color }]} />
+          <Text style={[styles.badge, { color: badge.color }]}>{badge.text}</Text>
+          {active && job.status !== "queued" && (
+            <Text style={styles.pct}>{pct}%</Text>
+          )}
         </View>
+        {active && (
+          <ProgressBar
+            progress={job.progress}
+            colors={[primaryColor, "#fbbf24"]}
+            active={job.status !== "queued"}
+          />
+        )}
+        <Text style={styles.detail} numberOfLines={2}>
+          {detail}
+        </Text>
       </View>
 
       <View style={styles.actions}>
@@ -159,9 +166,9 @@ const JobRow = memo(function JobRow({
             style={styles.actionBtn}
           >
             <Ionicons
-              name={active ? "close-circle-outline" : "refresh"}
+              name={active ? "close" : "refresh"}
               size={22}
-              color={active ? "#f59e0b" : "#9ca3af"}
+              color={active ? "#d4d4d4" : "#fbbf24"}
             />
           </TouchableOpacity>
         )}
@@ -175,7 +182,7 @@ const JobRow = memo(function JobRow({
           </TouchableOpacity>
         )}
       </View>
-    </View>
+    </Animated.View>
   );
 });
 
@@ -277,9 +284,9 @@ export default function DownloadsScreen({ navigation }: any) {
         ListEmptyComponent={
           <View style={styles.emptyWrap}>
             <Ionicons name="download-outline" size={48} color="#333" />
-            <Text style={styles.emptyText}>No downloads yet</Text>
+            <Text style={styles.emptyText}>The lair is empty</Text>
             <Text style={styles.emptyHint}>
-              Tap the download icon on a movie or episode to save it for offline
+              Tap the download icon on a movie or episode to bring it home for offline
               playback.
             </Text>
           </View>
@@ -370,14 +377,11 @@ const styles = StyleSheet.create({
   },
   info: { flex: 1, gap: 4 },
   title: { color: "#fff", fontSize: 13.5, fontWeight: "700" },
-  status: { fontSize: 11.5, fontWeight: "600", lineHeight: 16 },
-  track: {
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: "#1f1f1f",
-    overflow: "hidden",
-  },
-  fill: { height: "100%", borderRadius: 2 },
+  badgeRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  badgeDot: { width: 6, height: 6, borderRadius: 3 },
+  badge: { fontSize: 11.5, fontWeight: "800" },
+  pct: { marginLeft: "auto", color: "#fff", fontSize: 13, fontWeight: "800" },
+  detail: { color: "#8a8a8a", fontSize: 11.5, lineHeight: 16 },
   actions: { flexDirection: "row", alignItems: "center", gap: 2 },
   actionBtn: { padding: 6 },
 });

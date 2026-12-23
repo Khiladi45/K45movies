@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useFooterScroll, useFooterSpace } from "@/navigation/footerBar";
 import {
   View,
   Text,
@@ -10,6 +11,7 @@ import {
   Alert,
   Modal,
 } from "react-native";
+import PosterImage from "@/components/PosterImage";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -127,6 +129,8 @@ function DownloadedSection({
 }
 
 export default function Watchlist({ navigation }: any) {
+  const footerScroll = useFooterScroll();
+  const footerSpace = useFooterSpace();
   const { primaryColor } = useThemeStore();
   const { activeProvider } = useProviderStore();
   const { movies, removeFromWatchlist } = useWatchlistStore();
@@ -175,7 +179,7 @@ export default function Watchlist({ navigation }: any) {
     }
     Alert.alert(
       "File missing",
-      `${result.error} Your watchlist entry is not affected.`,
+      `${result.error} Your vault entry is not affected.`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -218,7 +222,7 @@ export default function Watchlist({ navigation }: any) {
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Text style={styles.headerTitle}>My Watchlist</Text>
+          <Text style={styles.headerTitle}>Treasure Vault</Text>
           <View
             style={[
               styles.countBadge,
@@ -246,15 +250,15 @@ export default function Watchlist({ navigation }: any) {
           <View style={styles.emptyIconWrap}>
             <Ionicons name="bookmark-outline" size={72} color="#444" />
           </View>
-          <Text style={styles.emptyTitle}>Your watchlist is empty</Text>
+          <Text style={styles.emptyTitle}>Your vault is empty</Text>
           <Text style={styles.emptySubtitle}>
-            Tap the + icon on any movie or show to save it here for later
+            Every dragon needs treasure. Tap + on a movie or show to guard it here
           </Text>
           <TouchableOpacity
             style={[styles.exploreButton, { backgroundColor: primaryColor }]}
             onPress={() => navigation.navigate("HomeTab")}
           >
-            <Text style={styles.exploreButtonText}>Explore Content</Text>
+            <Text style={styles.exploreButtonText}>Hunt for Treasure</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -264,8 +268,10 @@ export default function Watchlist({ navigation }: any) {
           numColumns={3}
           keyExtractor={(item) => item.link}
           columnWrapperStyle={styles.columnWrapper}
+          {...footerScroll}
           contentContainerStyle={[
             styles.listContent,
+            { paddingBottom: footerSpace },
             sortedMovies.length === 0 && styles.listContentEmpty,
           ]}
           showsVerticalScrollIndicator={false}
@@ -280,12 +286,12 @@ export default function Watchlist({ navigation }: any) {
                 />
               ) : null}
               {sortedMovies.length > 0 ? (
-                <Text style={styles.savedTitle}>Saved titles</Text>
+                <Text style={styles.savedTitle}>Guarded titles</Text>
               ) : (
                 <View style={styles.inlineEmpty}>
                   <Ionicons name="bookmark-outline" size={34} color="#444" />
                   <Text style={styles.inlineEmptyTitle}>
-                    No saved titles yet
+                    No guarded titles yet
                   </Text>
                   <Text style={styles.inlineEmptyHint}>
                     Downloads still play offline from the section above.
@@ -297,7 +303,7 @@ export default function Watchlist({ navigation }: any) {
                     ]}
                     onPress={() => navigation.navigate("HomeTab")}
                   >
-                    <Text style={styles.exploreButtonText}>Explore Content</Text>
+                    <Text style={styles.exploreButtonText}>Hunt for Treasure</Text>
                   </TouchableOpacity>
                 </View>
               )}
@@ -310,7 +316,12 @@ export default function Watchlist({ navigation }: any) {
                 onPress={() => handlePress(item)}
               >
                 <View style={styles.posterContainer}>
-                  <Image source={{ uri: item.image }} style={styles.poster} />
+                  <PosterImage
+                    uri={item.image}
+                    title={item.title}
+                    link={item.link}
+                    style={styles.poster}
+                  />
 
                   {/* Delete button overlay */}
                   <TouchableOpacity

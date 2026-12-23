@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useFooterScroll, useFooterSpace } from "@/navigation/footerBar";
 import {
   View,
   Text,
@@ -32,6 +33,8 @@ if (
 }
 
 export default function AddProviders() {
+  const footerScroll = useFooterScroll();
+  const footerSpace = useFooterSpace();
   const { primaryColor } = useThemeStore();
   const {
     activeProvider,
@@ -104,7 +107,7 @@ export default function AddProviders() {
       } catch (e: any) {
         Alert.alert(
           "Install failed",
-          e?.message || "Could not download this provider. Please try again.",
+          e?.message || "Could not claim this realm. Please try again.",
         );
       } finally {
         setInstallingId(null);
@@ -298,9 +301,9 @@ export default function AddProviders() {
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerTitle}>Providers</Text>
+          <Text style={styles.headerTitle}>Dragon Realms</Text>
           <Text style={styles.headerSubtitle}>
-            Manage your streaming sources
+            Claim the realms you want to stream from
             {updatedLabel ? ` · ${updatedLabel}` : ""}
           </Text>
         </View>
@@ -310,7 +313,7 @@ export default function AddProviders() {
         <View style={styles.offlineBanner}>
           <Ionicons name="cloud-offline-outline" size={16} color="#f59e0b" />
           <Text style={styles.offlineBannerText}>
-            You're offline — showing saved providers. Pull down to retry.
+            You're offline — showing saved realms. Pull down to retry.
           </Text>
         </View>
       ) : null}
@@ -333,7 +336,7 @@ export default function AddProviders() {
         />
         <TextInput
           style={[styles.searchInput, { color: "#fff" }]}
-          placeholder="Search providers..."
+          placeholder="Search realms..."
           placeholderTextColor="#666"
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -413,7 +416,7 @@ export default function AddProviders() {
             style={[styles.sectionLine, { backgroundColor: primaryColor }]}
           />
           <Text style={[styles.sectionTitle, { color: "#fff" }]}>
-            All Providers ({filteredProviders.length})
+            All Realms ({filteredProviders.length})
           </Text>
         </View>
       </View>
@@ -450,7 +453,7 @@ export default function AddProviders() {
           ]}
         >
           {providers === undefined
-            ? "Couldn't reach the provider list.\nCheck your connection and try again."
+            ? "The dragon couldn't reach the realms.\nCheck your connection and try again."
             : "Failed to load"}
         </Text>
         <TouchableOpacity
@@ -485,7 +488,7 @@ export default function AddProviders() {
             { color: "#fff", marginTop: 14, textAlign: "center" },
           ]}
         >
-          No providers are available right now.
+          No realms are open right now.
         </Text>
         <TouchableOpacity
           style={[styles.retryButton, { backgroundColor: primaryColor }]}
@@ -505,8 +508,9 @@ export default function AddProviders() {
         data={filteredProviders}
         keyExtractor={(item: any) => item.value}
         renderItem={({ item, index }) => renderProviderCard({ item, index })}
-        ListHeaderComponent={renderHeader}
-        contentContainerStyle={styles.listContent}
+        ListHeaderComponent={renderHeader()}
+        {...footerScroll}
+        contentContainerStyle={{ paddingBottom: footerSpace }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -521,8 +525,8 @@ export default function AddProviders() {
             <Ionicons name="search-outline" size={48} color="#444" />
             <Text style={[styles.emptyText, { marginTop: 12 }]}>
               {searchQuery
-                ? "No providers match your search"
-                : "No providers available"}
+                ? "No realm by that name"
+                : "No realms available"}
             </Text>
           </View>
         }
@@ -551,7 +555,7 @@ export default function AddProviders() {
               Remove Provider?
             </Text>
             <Text style={[styles.modalText, { color: "#888" }]}>
-              This will uninstall the provider. You can always reinstall it
+              This will uninstall the realm. You can always reinstall it
               later.
             </Text>
 
@@ -588,7 +592,6 @@ export default function AddProviders() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   centerContent: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor:'#000' },
-  listContent: { paddingBottom: 40 },
 
   header: { paddingHorizontal: 20, paddingTop: 60, paddingBottom: 16 },
   headerTitle: {

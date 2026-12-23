@@ -452,7 +452,7 @@ export default function DetailScreen({ route, navigation }: any) {
           failPendingStart(
             error instanceof Error
               ? error.message
-              : "Could not get a playable stream from this provider.",
+              : "Could not get a playable stream from this realm.",
           );
           return;
         }
@@ -475,7 +475,7 @@ export default function DetailScreen({ route, navigation }: any) {
               ? "This source is available through your browser."
               : selection.skippedDownloadOnly > 0
               ? "This title is only available for download. Use Download to open the available sources."
-              : "This provider returned no playable stream.",
+              : "This realm returned no playable stream.",
             browserUrl,
           );
           return;
@@ -651,7 +651,23 @@ export default function DetailScreen({ route, navigation }: any) {
     try {
       const type =
         (meta?.type || movie.type) === "series" ? "series" : "movie";
-      const data = await providerApi.getStream(providerId, movie.link, type);
+      // Streams come from the first playable entry (what "Watch now" plays);
+      // the title page itself resolves only for providers without entries.
+      const first = filteredLinkList[0] || meta?.linkList?.[0];
+      let sourceLink: string | undefined = first?.directLinks?.[0]?.link;
+      if (!sourceLink && first?.episodesLink) {
+        const episodes = await providerApi.getEpisodes(
+          providerId,
+          first.episodesLink,
+        );
+        sourceLink = (episodes as any[])?.find((entry) => entry?.link)?.link;
+      }
+      sourceLink = sourceLink || movie.link;
+      const data = await providerApi.getStream(
+        providerId,
+        sourceLink as string,
+        first?.directLinks?.[0]?.type || type,
+      );
       // Audio-only files are joined to video-only ones rather than offered.
       const normalized = prepareDownloadStreams(
         normalizeStreams(Array.isArray(data) ? data : data ? [data] : []),
@@ -661,7 +677,7 @@ export default function DetailScreen({ route, navigation }: any) {
       if (list.length === 0) {
         Alert.alert(
           "Download unavailable",
-          "This provider returned no downloadable stream.",
+          "This realm returned no downloadable stream.",
         );
         return null;
       }
@@ -675,7 +691,7 @@ export default function DetailScreen({ route, navigation }: any) {
         await Linking.openURL(picked.link);
         return null;
       }
-      return picked;
+      return picked ? { ...picked, sourceLink } : null;
     } catch (error: any) {
       Alert.alert(
         "Download unavailable",
@@ -685,7 +701,7 @@ export default function DetailScreen({ route, navigation }: any) {
     } finally {
       downloadPickerBusy.current = false;
     }
-  }, [meta?.type, movie.link, movie.type, providerId]);
+  }, [filteredLinkList, meta, movie.link, movie.type, providerId]);
 
   const handleToggleWatchlist = () => {
     toggleWatchlist({
@@ -699,7 +715,7 @@ export default function DetailScreen({ route, navigation }: any) {
 
   const handleShare = () => {
     Share.share({
-      message: `${meta?.title || movie.title} — Watch now on K45Movies!`,
+      message: `${meta?.title || movie.title} — Watch now on DragoFlix!`,
       title: meta?.title || movie.title,
     }).catch(() => {});
   };
@@ -945,7 +961,7 @@ export default function DetailScreen({ route, navigation }: any) {
                 size={22}
                 color={inWatchlist ? "#10b981" : "#F2F2F2"}
               />
-              <Text style={styles.actionLabel}>Watchlist</Text>
+              <Text style={styles.actionLabel}>Vault</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.actionItem} onPress={handleShare}>
               <Ionicons name="arrow-redo-outline" size={22} color="#F2F2F2" />

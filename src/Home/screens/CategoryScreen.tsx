@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   RefreshControl,
   StyleSheet,
   Text,
@@ -14,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { providerApi } from "@/lib/providerApi";
 import { fillMissingPosters } from "@/lib/tmdbPosters";
 import { useThemeStore } from "@/store/useThemeStore";
+import PosterImage from "@/components/PosterImage";
 import Skeleton from "@/components/Skeleton";
 
 const PAGE_LIMIT = 40;
@@ -170,11 +170,12 @@ export default function CategoryScreen({ route, navigation }: any) {
       onPress={() => openDetail(item)}
     >
       <View style={styles.posterBox}>
-        {item.image ? (
-          <Image source={{ uri: item.image }} style={styles.poster} />
-        ) : (
-          <Ionicons name="film-outline" size={26} color="#444" />
-        )}
+        <PosterImage
+          uri={item.image}
+          title={item.title}
+          link={item.link}
+          style={styles.poster}
+        />
       </View>
       <Text style={styles.cardTitle} numberOfLines={2}>
         {item.title || "Untitled"}

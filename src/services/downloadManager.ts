@@ -10,6 +10,7 @@ import {
 import { muxFragmentedMp4, type ByteSource } from "@/lib/mp4Mux";
 import { DEFAULT_UA } from "@/services/SandboxManager";
 import {
+  DownloadDirectSource,
   DownloadJob,
   isActiveDownload,
   useDownloadsStore,
@@ -20,6 +21,8 @@ import { normalizeLangCode } from "@/lib/languages";
 import {
   appendFileNative,
   canMux,
+  downloadNative,
+  hasNativeDownload,
   muxAudioVideo,
   prepareDownloadStreams,
 } from "@/lib/mux";
@@ -153,7 +156,7 @@ async function resolveProviderStreams(
     try {
       const data = await providerApi.getStream(
         job.providerId,
-        job.link,
+        job.sourceLink || job.link,
         job.type || "movie",
       );
       assertNotAborted(signal);
@@ -174,7 +177,7 @@ async function resolveProviderStreams(
     }
   }
   throw new Error(
-    `Could not reach this provider after ${PROVIDER_STREAM_ATTEMPTS} attempts: ${safeErrorText(
+    `Could not reach this realm after ${PROVIDER_STREAM_ATTEMPTS} attempts: ${safeErrorText(
       lastError,
     )}`,
   );
@@ -285,7 +288,7 @@ const ensureDownloadLocation = async (): Promise<StartResult> => {
   return new Promise((resolve) => {
     Alert.alert(
       "Choose download folder",
-      "Pick where K45 saves downloaded videos. You can change this anytime in Preferences.",
+      "Pick where DragoFlix saves downloaded videos. You can change this anytime in Preferences.",
       [
         {
           text: "Choose folder",
@@ -483,6 +486,10 @@ async function downloadToFile(
   controller: AbortController,
   onProgress?: (bytesWritten: number, totalBytes: number) => void,
 ) {
+  if (hasNativeDownload()) {
+    await downloadNative(url, headers, destFile.uri, controller.signal, onProgress);
+    return;
+  }
   const task = File.createDownloadTask(url, destFile, {
     headers,
     signal: controller.signal,
@@ -1065,78 +1072,61 @@ const ensureVerified = (file: File, expectedBytes?: number) => {
   return size;
 };
 
+type DownloadSource = {
+  link: string;
+  headers?: Record<string, string>;
+  format?: string;
+  audio?: { link: string; headers?: Record<string, string>; size?: number };
+};
+
+const MAX_SERVER_ATTEMPTS = 4;
+
+/** Asks the provider again for the stream the user picked earlier. */
+async function refreshDirectSource(
+  job: DownloadJob,
+  previous: DownloadDirectSource,
+  id: string,
+  signal: AbortSignal,
+): Promise<DownloadDirectSource> {
+  const data = await resolveProviderStreams(job, id, signal);
+  const list = prepareDownloadStreams(
+    normalizeStreams(Array.isArray(data) ? data : data ? [data] : []),
+  );
+  const sameKind = list.filter((s) => !!s.companionAudio === !!previous.audio);
+  const match =
+    list.find((s) => s.server === previous.server && (s.height || 0) === (previous.height || 0)) ||
+    sameKind.find((s) => (s.height || 0) === (previous.height || 0)) ||
+    list.find((s) => (s.height || 0) === (previous.height || 0));
+  if (!match) return previous;
+  return {
+    link: match.link,
+    headers: match.headers,
+    format: match.format,
+    server: match.server,
+    height: match.height || undefined,
+    size: Number(match.raw?.size) || undefined,
+    audio: match.companionAudio
+      ? {
+          ...match.companionAudio,
+          size: Number(match.companionAudio.size) || undefined,
+        }
+      : undefined,
+  };
+}
+
 async function runJob(id: string) {
   const store = useDownloadsStore.getState();
   const job = store.jobs.find((item) => item.id === id);
   let controller: AbortController | null = null;
   let createdFile: File | null = null;
   let hlsTempDir: Directory | null = null;
+  const prefs = usePreferencesStore.getState();
 
-  try {
-    if (!job || job.status !== "queued") return;
-
-    const allowed = await networkAllowsDownload();
-    if (!allowed.ok) {
-      store.patchJob(id, {
-        status: "error",
-        error: allowed.error,
-      });
-      return;
-    }
-
-    controller = new AbortController();
-    abortControllers.set(id, controller);
-    if (cancelRequested.has(id)) controller.abort();
-    store.patchJob(id, {
-      status: "downloading",
-      error: undefined,
-      progress: 0,
-      bytesReceived: 0,
-      bytesTotal: 0,
-      segmentsDone: undefined,
-      segmentsTotal: undefined,
-    });
-
-    const signal = controller.signal;
-    assertNotAborted(signal);
-    const prefs = usePreferencesStore.getState();
-
-    let chosen: {
-      link: string;
-      headers?: Record<string, string>;
-      format?: string;
-      audio?: { link: string; headers?: Record<string, string> };
-    };
-    if (job.direct?.link) {
-      // The user picked this exact stream in the quality sheet; downloading it
-      // directly avoids a second provider round-trip.
-      chosen = job.direct;
-    } else {
-      const data = await resolveProviderStreams(job, id, signal);
-      const streams: any[] = Array.isArray(data) ? data : data ? [data] : [];
-      // Pick a verified candidate instead of blindly using the first URL; this
-      // also applies the best/smallest quality preference to separate-quality
-      // servers. HLS variants are still selected inside downloadHls.
-      const prepared = prepareDownloadStreams(normalizeStreams(streams));
-      const selection = await selectPlaybackStreams(prepared.map((s) => ({ ...s.raw, link: s.link, companionAudio: s.companionAudio })), {
-        preference:
-          prefs.downloadQuality === "smallest" ? "lowest" : "highest",
-        signal,
-        budgetMs: 7000,
-        includeDownloadOnly: true,
-      });
-      assertNotAborted(signal);
-      const picked =
-        selection.streams[selection.startIndex] || selection.streams[0];
-      if (!picked) throw new Error("This provider returned no playable stream.");
-      chosen = {
-        link: picked.link,
-        headers: picked.headers,
-        format: picked.format,
-        audio: picked.raw?.companionAudio,
-      };
-    }
-
+  const transfer = async (
+    job: DownloadJob,
+    chosen: DownloadSource,
+    controller: AbortController,
+  ) => {
     // Builds without the native muxer join YouTube's split files in JS; with
     // it, the companion-audio path below handles them (and HLS audio too).
     if (job.direct?.audio && !canMux()) {
@@ -1280,6 +1270,108 @@ async function runJob(id: string) {
         error: undefined,
       });
     }
+  };
+
+  try {
+    if (!job || job.status !== "queued") return;
+
+    const allowed = await networkAllowsDownload();
+    if (!allowed.ok) {
+      store.patchJob(id, {
+        status: "error",
+        error: allowed.error,
+      });
+      return;
+    }
+
+    controller = new AbortController();
+    abortControllers.set(id, controller);
+    if (cancelRequested.has(id)) controller.abort();
+    store.patchJob(id, {
+      status: "downloading",
+      error: undefined,
+      progress: 0,
+      bytesReceived: 0,
+      bytesTotal: 0,
+      segmentsDone: undefined,
+      segmentsTotal: undefined,
+    });
+
+    const signal = controller.signal;
+    assertNotAborted(signal);
+
+    let candidates: DownloadSource[];
+    let direct = job.direct;
+    if (direct?.link && job.refreshDirect) {
+      // Provider links are signed and expire, so a retry asks for a fresh one.
+      try {
+        direct = await refreshDirectSource(job, direct, id, signal);
+        store.patchJob(id, { direct });
+      } catch (error) {
+        if (signal.aborted) throw error;
+      }
+      store.patchJob(id, { refreshDirect: undefined });
+    }
+    if (direct?.link) {
+      // The user picked this exact stream in the quality sheet; downloading it
+      // directly avoids a second provider round-trip.
+      candidates = [direct];
+    } else {
+      const data = await resolveProviderStreams(job, id, signal);
+      const streams: any[] = Array.isArray(data) ? data : data ? [data] : [];
+      // Pick a verified candidate instead of blindly using the first URL; this
+      // also applies the best/smallest quality preference to separate-quality
+      // servers. HLS variants are still selected inside downloadHls.
+      const prepared = prepareDownloadStreams(normalizeStreams(streams));
+      const selection = await selectPlaybackStreams(prepared.map((s) => ({ ...s.raw, link: s.link, companionAudio: s.companionAudio })), {
+        preference:
+          prefs.downloadQuality === "smallest" ? "lowest" : "highest",
+        signal,
+        budgetMs: 7000,
+        includeDownloadOnly: true,
+      });
+      assertNotAborted(signal);
+      const first = Math.max(0, selection.startIndex);
+      candidates = [
+        ...selection.streams.slice(first),
+        ...selection.streams.slice(0, first),
+      ]
+        .slice(0, MAX_SERVER_ATTEMPTS)
+        .map((picked) => ({
+          link: picked.link,
+          headers: picked.headers,
+          format: picked.format,
+          audio: picked.raw?.companionAudio,
+        }));
+      if (candidates.length === 0) {
+        throw new Error("This realm returned no playable stream.");
+      }
+    }
+
+    // A dead server should not fail the download while others still work.
+    for (let index = 0; index < candidates.length; index++) {
+      try {
+        await transfer({ ...job, direct }, candidates[index], controller);
+        return;
+      } catch (error) {
+        if (signal.aborted || index === candidates.length - 1) throw error;
+        console.warn(
+          `[downloads] server ${index + 1}/${candidates.length} failed: ${safeErrorText(error)}`,
+        );
+        deleteQuietly(createdFile);
+        createdFile = null;
+        removeDirQuietly(hlsTempDir);
+        hlsTempDir = null;
+        store.patchJob(id, {
+          status: "downloading",
+          progress: 0,
+          bytesReceived: 0,
+          bytesTotal: 0,
+          segmentsDone: undefined,
+          segmentsTotal: undefined,
+        });
+      }
+    }
   } catch (error: any) {
     const cancelled = controller?.signal.aborted ?? false;
     if (cancelled) {
@@ -1312,11 +1404,7 @@ async function runJob(id: string) {
       });
     }
   } finally {
-    if (hlsTempDir) {
-      try {
-        if (hlsTempDir.exists) hlsTempDir.delete();
-      } catch {}
-    }
+    removeDirQuietly(hlsTempDir);
     abortControllers.delete(id);
     cancelRequested.delete(id);
     running.delete(id);
@@ -1346,6 +1434,8 @@ type StartOptions = {
   providerId: string;
   type?: string;
   image?: string;
+  /** Link to resolve streams from, when it differs from `link` (the job id). */
+  sourceLink?: string;
   /** Stream picked in the quality sheet; downloaded without re-resolving. */
   stream?: PlayableStream;
   /** With a video-only `stream`: the audio-only file to join it with. */
@@ -1382,6 +1472,7 @@ export async function startDownload(
   store.upsertJob({
     id,
     link: options.link,
+    sourceLink: options.sourceLink,
     title: options.title,
     providerId: options.providerId,
     type: options.type,
@@ -1395,6 +1486,7 @@ export async function startDownload(
           link: options.stream.link,
           headers: options.stream.headers,
           format: options.stream.format,
+          server: options.stream.server,
           size: Number(options.stream.raw?.size) || undefined,
           height: options.stream.height || undefined,
           // An audio file picked alongside (YouTube layout), or the one the
@@ -1439,6 +1531,7 @@ export async function retryDownload(id: string): Promise<StartResult> {
 
   store.patchJob(id, {
     status: "queued",
+    refreshDirect: job.direct?.link ? true : undefined,
     error: undefined,
     progress: 0,
     bytesReceived: 0,

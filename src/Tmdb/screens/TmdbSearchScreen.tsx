@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useFooterScroll, useFooterSpace } from "@/navigation/footerBar";
 import {
   FlatList,
   Keyboard,
@@ -21,6 +22,8 @@ const TRENDING = ["Avatar", "Avengers", "Leo", "Jawan", "Money Heist", "Stranger
 
 /** Search tab for the Movie Based layout: queries TMDB (movies + series). */
 export default function TmdbSearchScreen({ navigation }: any) {
+  const footerScroll = useFooterScroll();
+  const footerSpace = useFooterSpace();
   const { primaryColor } = useThemeStore();
   const insets = useSafeAreaInsets();
   const open = useOpenTitle();
@@ -160,7 +163,8 @@ export default function TmdbSearchScreen({ navigation }: any) {
           columnWrapperStyle={styles.columns}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingBottom: 40 }}
+          {...footerScroll}
+          contentContainerStyle={{ paddingBottom: footerSpace }}
           ListHeaderComponent={header}
           ListEmptyComponent={
             active && !isLoading && !isError ? (

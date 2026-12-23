@@ -5,12 +5,23 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.net.Uri
+import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.bridge.ReadableMap
+import com.facebook.react.modules.network.OkHttpClientProvider
+import okhttp3.Call
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.File
+import java.io.IOException
+import java.io.OutputStream
 import java.nio.ByteBuffer
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Joins a video-only file and an audio-only file into one MP4, without
@@ -65,6 +76,152 @@ class K45MuxModule(context: ReactApplicationContext) : ReactContextBaseJavaModul
                 promise.reject("APPEND_FAILED", error.message ?: error.toString(), error)
             }
         }
+    }
+
+    // ── Downloads ─────────────────────────────────────────────────────────
+    //
+    // expo-file-system builds a plain OkHttp client for its downloads, which
+    // skips K45DohOkHttpFactory. Hosts that ISPs block at the DNS level then
+    // play fine but fail to download. This uses the shared client instead.
+
+    private class Transfer {
+        @Volatile var cancelled = false
+        @Volatile var call: Call? = null
+    }
+
+    /** A failure that a new attempt cannot fix. */
+    private class FatalDownload(message: String) : IOException(message)
+
+    private val downloadExecutor = Executors.newCachedThreadPool()
+    private val transfers = ConcurrentHashMap<String, Transfer>()
+
+    private val downloadClient: OkHttpClient by lazy {
+        OkHttpClientProvider.getOkHttpClient().newBuilder()
+            .cache(null)
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(45, TimeUnit.SECONDS)
+            .callTimeout(0, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build()
+    }
+
+    /**
+     * Saves `url` to `destUri` (file:// or content://). Emits
+     * "K45DownloadProgress" {id, written, total} and continues from where it
+     * stopped when a connection drops and the server supports ranges.
+     */
+    @ReactMethod
+    fun download(id: String, url: String, headers: ReadableMap, destUri: String, promise: Promise) {
+        val transfer = Transfer()
+        transfers[id] = transfer
+        val headerMap = HashMap<String, String>()
+        for ((key, value) in headers.toHashMap()) {
+            if (value != null && !key.equals("range", true) && !key.equals("accept-encoding", true)) {
+                headerMap[key] = value.toString()
+            }
+        }
+        downloadExecutor.execute {
+            try {
+                val size = openOutput(destUri).use { runTransfer(id, url, headerMap, it, transfer) }
+                promise.resolve(size.toDouble())
+            } catch (error: Throwable) {
+                if (transfer.cancelled) promise.reject("DOWNLOAD_CANCELLED", "Download cancelled", error)
+                else promise.reject("DOWNLOAD_FAILED", error.message ?: error.toString(), error)
+            } finally {
+                transfers.remove(id, transfer)
+            }
+        }
+    }
+
+    @ReactMethod
+    fun cancelDownload(id: String) {
+        transfers[id]?.let {
+            it.cancelled = true
+            it.call?.cancel()
+        }
+    }
+
+    private fun openOutput(destUri: String): OutputStream {
+        if (destUri.startsWith("content://")) {
+            return reactApplicationContext.contentResolver.openOutputStream(Uri.parse(destUri), "wt")
+                ?: throw FatalDownload("The selected folder cannot be written to")
+        }
+        val file = File(pathOf(destUri))
+        file.parentFile?.mkdirs()
+        return java.io.FileOutputStream(file, false)
+    }
+
+    private fun runTransfer(
+        id: String, url: String, headers: Map<String, String>, output: OutputStream, transfer: Transfer,
+    ): Long {
+        var written = 0L
+        var total = -1L
+        var failures = 0
+        var lastEmit = 0L
+        val buffer = ByteArray(256 * 1024)
+        while (true) {
+            if (transfer.cancelled) throw IOException("Download cancelled")
+            val before = written
+            try {
+                val request = Request.Builder().url(url).apply {
+                    headers.forEach { (key, value) -> header(key, value) }
+                    // Without this OkHttp unzips on the fly and hides the length.
+                    header("Accept-Encoding", "identity")
+                    if (written > 0) header("Range", "bytes=$written-")
+                }.build()
+                val call = downloadClient.newCall(request)
+                transfer.call = call
+                if (transfer.cancelled) call.cancel()
+                call.execute().use { response ->
+                    val code = response.code
+                    if (written > 0 && code == 416 && total in 1..written) return written
+                    if (!response.isSuccessful) {
+                        val message = "The server refused the download (HTTP $code)"
+                        if (code in 400..499 && code != 408 && code != 425 && code != 429) throw FatalDownload(message)
+                        throw IOException(message)
+                    }
+                    if (written > 0 && code != 206) {
+                        throw FatalDownload("The connection dropped and this server cannot resume")
+                    }
+                    val body = response.body ?: throw IOException("The server sent an empty reply")
+                    if (written == 0L && body.contentType()?.subtype?.contains("html", true) == true) {
+                        throw FatalDownload("This server sent a web page instead of a video")
+                    }
+                    val length = body.contentLength()
+                    if (length >= 0) total = written + length
+                    body.byteStream().use { input ->
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                            written += read
+                            val now = System.currentTimeMillis()
+                            if (now - lastEmit > 300) {
+                                lastEmit = now
+                                emitProgress(id, written, total)
+                            }
+                        }
+                    }
+                }
+                if (total > 0 && written < total) throw IOException("The connection closed early")
+                output.flush()
+                emitProgress(id, written, written)
+                return written
+            } catch (error: IOException) {
+                if (transfer.cancelled || error is FatalDownload) throw error
+                failures = if (written > before) 1 else failures + 1
+                if (failures >= 4) throw error
+                Thread.sleep(700L * failures)
+            }
+        }
+    }
+
+    private fun emitProgress(id: String, written: Long, total: Long) {
+        reactApplicationContext.emitDeviceEvent("K45DownloadProgress", Arguments.createMap().apply {
+            putString("id", id)
+            putDouble("written", written.toDouble())
+            putDouble("total", total.toDouble())
+        })
     }
 
     private class Source(val extractor: MediaExtractor, val track: Int, val maxSample: Int) {

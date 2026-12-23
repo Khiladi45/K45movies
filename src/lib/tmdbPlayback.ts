@@ -141,7 +141,7 @@ export async function playSource(
     } catch (error: any) {
       failPending(option.link);
       throw new Error(
-        error?.message || "Could not get a playable stream from this provider.",
+        error?.message || "Could not get a playable stream from this realm.",
       );
     }
     if (hooks.signal?.aborted) return;
@@ -159,8 +159,8 @@ export async function playSource(
       failPending(option.link);
       throw new Error(
         selection.skippedDownloadOnly > 0
-          ? "This provider only offers download-only servers."
-          : "This provider returned no playable stream.",
+          ? "This realm only offers download-only servers."
+          : "This realm returned no playable stream.",
       );
     }
 
@@ -212,7 +212,7 @@ async function resolveOption(option: SourceOption) {
     probeTimeoutMs: 2600,
   });
   if (selection.streams.length === 0) {
-    throw new Error("This provider returned no playable stream.");
+    throw new Error("This realm returned no playable stream.");
   }
   let startIndex = selection.startIndex;
   const preferred = getPreferredLanguage();

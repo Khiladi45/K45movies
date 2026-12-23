@@ -1,12 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
-import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import ProfileAvatar from "@/components/ProfileAvatar";
 import { useYtToastStore } from "../playerStore";
 
-const logo = require("../../../assets/icon.png");
-
-/** Dark pill with the app logo on the left; slides up, waits, slides away. */
+/** Dark pill with the DragoFlix dragon on the left; slides up, waits, slides away. */
 export default function YtToast() {
   const insets = useSafeAreaInsets();
   const { message, id } = useYtToastStore();
@@ -52,7 +50,7 @@ export default function YtToast() {
           },
         ]}
       >
-        <Image source={logo} style={styles.logo} contentFit="cover" />
+        <ProfileAvatar uri="preset:dragon" size={28} />
         <Text style={styles.text} numberOfLines={2}>
           {shown}
         </Text>
@@ -81,6 +79,5 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },
   },
-  logo: { width: 28, height: 28, borderRadius: 7 },
   text: { flexShrink: 1, color: "#f1f1f1", fontSize: 14, fontWeight: "500" },
 });

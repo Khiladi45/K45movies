@@ -139,7 +139,7 @@ function useDetailActions(details: TmdbDetails) {
       }),
     share: () =>
       Share.share({
-        message: `${details.title} — Watch now on K45Movies!`,
+        message: `${details.title} — Watch now on DragoFlix!`,
         title: details.title,
       }).catch(() => {}),
     trailer: details.trailerKey
@@ -209,7 +209,7 @@ function ActionRow({ details }: { details: TmdbDetails }) {
           size={22}
           color={saved ? "#10b981" : "#F2F2F2"}
         />
-        <Text style={styles.actionLabel}>Watchlist</Text>
+        <Text style={styles.actionLabel}>Vault</Text>
       </TouchableOpacity>
       <TouchableOpacity style={styles.actionItem} onPress={share}>
         <Ionicons name="arrow-redo-outline" size={22} color="#F2F2F2" />
@@ -357,7 +357,7 @@ function MovieDetail({ details, navigation }: { details: TmdbDetails; navigation
   if (playingId) watchLabel = stage || "Preparing…";
   else if (wantPlay && !first) watchLabel = "Finding streams…";
   else if (noStreams) watchLabel = "No streams found";
-  else if (sources.noProviders) watchLabel = "No providers installed";
+  else if (sources.noProviders) watchLabel = "No realms claimed yet";
 
   return (
     <View style={styles.container}>
@@ -785,7 +785,7 @@ function SeriesDetail({ details, navigation }: { details: TmdbDetails; navigatio
                 noProviders={sources.noProviders}
                 playingId={playingId}
                 stage={stage}
-                emptyText="This episode wasn't found in your installed providers. Some providers file each season under a different title."
+                emptyText="This episode wasn't found in your realms. Some realms file each season under a different title."
                 onPlay={(option) =>
                   play(option, target, () => setSheetOpen(false), buildQueue(sources))
                 }

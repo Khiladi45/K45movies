@@ -88,7 +88,7 @@ export default function UpdatePrompt() {
         kind: "error",
         message:
           error?.message ||
-          "Android did not open the installer. Allow K45movies to install apps, then try again.",
+          "Android did not open the installer. Allow DragoFlix to install apps, then try again.",
       });
     }
   }, []);

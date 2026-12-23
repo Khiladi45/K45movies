@@ -13,15 +13,16 @@ import CategoryScreen from "@/Home/screens/CategoryScreen";
 import PreferencesScreen from "@/Tools/PreferencesScreen";
 import ProviderDiagnosticsScreen from "@/Tools/ProviderDiagnosticsScreen";
 import TmdbDetailScreen from "@/Tmdb/screens/TmdbDetailScreen";
-import YtVideoScreen from "@/YouTube/screens/YtVideoScreen";
 import YtSearchScreen from "@/YouTube/screens/YtSearchScreen";
 import YtOverlays from "@/YouTube/components/YtOverlays";
+import TvHost from "@/Tv/components/TvHost";
+import LayoutFlash from "@/components/LayoutFlash";
 import { useLayoutStore } from "@/store/useLayoutStore";
 
 const Stack = createNativeStackNavigator();
 
 export default function AppNavigator() {
-  const youtube = useLayoutStore((s) => s.layout === "youtube");
+  const layout = useLayoutStore((s) => s.layout);
   const [routeName, setRouteName] = useState<string | undefined>();
   const syncRoute = () => setRouteName(navigationRef.getCurrentRoute()?.name);
   return (
@@ -73,16 +74,6 @@ export default function AppNavigator() {
           options={{ animation: "slide_from_right" }}
         />
 
-        {/* YouTube layout only: video page with player and related videos */}
-        <Stack.Screen
-          name="YtVideo"
-          component={YtVideoScreen}
-          options={{
-            title: "Video",
-            animation: "slide_from_bottom",
-          }}
-        />
-
         <Stack.Screen
           name="Player"
           component={PlayerScreen}
@@ -123,13 +114,15 @@ export default function AppNavigator() {
           name="ProviderDiagnostics"
           component={ProviderDiagnosticsScreen}
           options={{
-            title: "Provider diagnostics",
+            title: "Realm diagnostics",
             animation: "slide_from_right",
           }}
         />
       </Stack.Navigator>
     </NavigationContainer>
-    {youtube ? <YtOverlays routeName={routeName} /> : null}
+    {layout === "youtube" ? <YtOverlays routeName={routeName} /> : null}
+    {layout === "tv" ? <TvHost routeName={routeName} /> : null}
+    <LayoutFlash />
     </View>
   );
 }

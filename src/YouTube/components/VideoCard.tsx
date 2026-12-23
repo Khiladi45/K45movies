@@ -3,6 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from "r
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { YT } from "../theme";
+import Thumb from "./Thumb";
 import { prefetchStreams } from "../api";
 import type { YtVideo } from "../types";
 
@@ -30,12 +31,7 @@ function VideoCard({ video, onPress, onMenu }: Props) {
         accessibilityLabel={video.title}
       >
         <View style={{ width, height: (width * 9) / 16, backgroundColor: YT.surface }}>
-          <Image
-            source={{ uri: video.image }}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            transition={150}
-          />
+          <Thumb uri={video.image} style={StyleSheet.absoluteFill} />
           {video.isLive ? (
             <View style={[styles.badge, { backgroundColor: YT.red }]}>
               <Text style={styles.badgeText}>LIVE</Text>

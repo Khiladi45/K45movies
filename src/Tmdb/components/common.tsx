@@ -183,7 +183,7 @@ export function MissingKeyNotice() {
       <Text style={styles.missingTitle}>TMDB key not set</Text>
       <Text style={styles.missingText}>
         Add EXPO_PUBLIC_TMDB_KEY to your .env file and rebuild the app to use
-        the Movie Based layout.
+        the Royal Cinema layout.
       </Text>
     </View>
   );

@@ -3,11 +3,12 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-nati
 import { Ionicons } from "@expo/vector-icons";
 import { YT } from "../theme";
 import type { YtQuality } from "../types";
+import CaptionStyleEditor from "./CaptionStyleEditor";
 import YtSheet from "./YtSheet";
 
 export const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 export type Caption = { title: string; language: string; uri: string; type?: string };
-export type SettingsPage = "root" | "quality" | "speed" | "captions";
+export type SettingsPage = "root" | "quality" | "speed" | "captions" | "style";
 
 type Props = {
   visible: boolean;
@@ -90,6 +91,7 @@ export default function PlayerSettings(p: Props) {
             onPress={() => setPage("speed")}
           />
           <Row icon="text-outline" label="Captions" value={p.captions.length ? captionValue : undefined} onPress={() => setPage("captions")} />
+          <Row icon="color-palette-outline" label="Caption style" onPress={() => setPage("style")} />
           <Row
             icon="lock-closed-outline"
             label="Lock screen"
@@ -105,10 +107,16 @@ export default function PlayerSettings(p: Props) {
           <TouchableOpacity style={styles.back} onPress={() => setPage("root")} accessibilityLabel="Back">
             <Ionicons name="chevron-back" size={22} color={YT.text} />
             <Text style={styles.backText}>
-              {page === "quality" ? "Quality" : page === "speed" ? "Playback speed" : "Captions"}
+              {page === "quality"
+                ? "Quality"
+                : page === "speed"
+                  ? "Playback speed"
+                  : page === "style"
+                    ? "Caption style"
+                    : "Captions"}
             </Text>
           </TouchableOpacity>
-          <ScrollView showsHorizontalScrollIndicator={false} style={{ maxHeight: 320 }} showsVerticalScrollIndicator={false}>
+          <ScrollView showsHorizontalScrollIndicator={false} style={{ maxHeight: page === "style" ? 440 : 320 }} showsVerticalScrollIndicator={false}>
             {page === "quality" ? (
               <>
                 <Choice
@@ -149,6 +157,7 @@ export default function PlayerSettings(p: Props) {
                   />
                 ))
               : null}
+            {page === "style" ? <CaptionStyleEditor /> : null}
             {page === "captions" ? (
               <>
                 <Choice
@@ -170,6 +179,9 @@ export default function PlayerSettings(p: Props) {
                     }}
                   />
                 ))}
+                {p.captions.length > 0 ? (
+                  <Row icon="color-palette-outline" label="Caption style" onPress={() => setPage("style")} />
+                ) : null}
                 {p.captions.length === 0 ? <Text style={styles.note}>No captions for this video.</Text> : null}
               </>
             ) : null}
