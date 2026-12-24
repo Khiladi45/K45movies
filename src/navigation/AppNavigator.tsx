@@ -15,7 +15,9 @@ import ProviderDiagnosticsScreen from "@/Tools/ProviderDiagnosticsScreen";
 import TmdbDetailScreen from "@/Tmdb/screens/TmdbDetailScreen";
 import YtSearchScreen from "@/YouTube/screens/YtSearchScreen";
 import YtOverlays from "@/YouTube/components/YtOverlays";
-import TvHost from "@/Tv/components/TvHost";
+import MusicHost from "@/Music/components/MusicHost";
+import MusicSearchScreen from "@/Music/screens/MusicSearchScreen";
+import MusicPageScreen from "@/Music/screens/MusicPageScreen";
 import LayoutFlash from "@/components/LayoutFlash";
 import { useLayoutStore } from "@/store/useLayoutStore";
 
@@ -74,6 +76,15 @@ export default function AppNavigator() {
           options={{ animation: "slide_from_right" }}
         />
 
+        {/* Dragon Music only: search, and album / playlist / artist / mood pages */}
+        <Stack.Screen name="MusicSearch" component={MusicSearchScreen} options={{ animation: "fade" }} />
+        <Stack.Screen
+          name="MusicPage"
+          component={MusicPageScreen}
+          getId={({ params }: any) => params?.card?.id}
+          options={{ animation: "slide_from_right" }}
+        />
+
         <Stack.Screen
           name="Player"
           component={PlayerScreen}
@@ -121,7 +132,7 @@ export default function AppNavigator() {
       </Stack.Navigator>
     </NavigationContainer>
     {layout === "youtube" ? <YtOverlays routeName={routeName} /> : null}
-    {layout === "tv" ? <TvHost routeName={routeName} /> : null}
+    {layout === "music" ? <MusicHost routeName={routeName} /> : null}
     <LayoutFlash />
     </View>
   );

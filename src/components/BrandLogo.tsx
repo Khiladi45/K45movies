@@ -8,8 +8,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import { Image } from "expo-image";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import LayoutMark, { headerTitle } from "@/components/LayoutMark";
 import { LAYOUTS, layoutAfter } from "@/lib/layouts";
 import { useLayoutStore } from "@/store/useLayoutStore";
 import { useThemeStore } from "@/store/useThemeStore";
@@ -19,7 +19,7 @@ const MENU_WIDTH = 196;
 const SWITCH_AT = 26;
 
 /**
- * The dragon and the app's name, for the headers of all layouts. A tap opens a
+ * The logo and name of the current layout, for the headers of all layouts. A tap opens a
  * small menu with the layouts; a swipe down or up goes to the next or previous
  * one.
  */
@@ -72,7 +72,7 @@ export default function BrandLogo({ size = 34, fontSize = 20 }: { size?: number;
           style={styles.touch}
           accessible
           accessibilityRole="button"
-          accessibilityLabel="DragoFlix, change layout"
+          accessibilityLabel={`${headerTitle(layout)}, change layout`}
           accessibilityActions={[{ name: "activate" }, { name: "increment" }, { name: "decrement" }]}
           onAccessibilityAction={(e) => {
             const name = e.nativeEvent.actionName;
@@ -81,12 +81,8 @@ export default function BrandLogo({ size = 34, fontSize = 20 }: { size?: number;
           }}
         >
           <Animated.View style={[styles.row, moved]}>
-            <Image
-              source={require("../../assets/headericon.png")}
-              style={{ width: size, height: size }}
-              contentFit="contain"
-            />
-            <Text style={[styles.name, { fontSize }]}>DragoFlix</Text>
+            <LayoutMark layout={layout} size={size} />
+            <Text style={[styles.name, { fontSize }]}>{headerTitle(layout)}</Text>
             <Ionicons name="chevron-down" size={16} color="#cfcfcf" style={styles.arrow} />
           </Animated.View>
         </View>

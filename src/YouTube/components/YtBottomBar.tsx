@@ -30,7 +30,7 @@ export default function YtBottomBar({
 }: {
   state: any;
   navigation: any;
-  /** The TV layout uses the same bar with its own tabs. */
+  /** Dragon Music uses the same bar with its own tabs. */
   items?: BarItem[];
 }) {
   const insets = useSafeAreaInsets();

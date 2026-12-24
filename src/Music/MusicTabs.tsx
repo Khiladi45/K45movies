@@ -4,23 +4,23 @@ import AddProviders from "@/components/providersAdd";
 import UserSettings from "@/components/settings";
 import { FooterProvider, FooterScreen } from "@/navigation/footerBar";
 import YtBottomBar, { type BarItem } from "@/YouTube/components/YtBottomBar";
-import TvFavoritesScreen from "./screens/TvFavoritesScreen";
-import TvGuideScreen from "./screens/TvGuideScreen";
-import TvHomeScreen from "./screens/TvHomeScreen";
+import MusicExploreScreen from "./screens/MusicExploreScreen";
+import MusicHomeScreen from "./screens/MusicHomeScreen";
+import MusicLibraryScreen from "./screens/MusicLibraryScreen";
 
 const Tab = createBottomTabNavigator();
 
-// Favorites keeps the route name of the other layouts' watchlist, so links to
-// it from Settings work in every layout.
+// Library keeps the route name of the other layouts' watchlist, so links to it
+// from Settings work in every layout.
 const ITEMS: BarItem[] = [
-  { route: "HomeTab", label: "TV", icon: "tv-outline", iconActive: "tv" },
-  { route: "Guide", label: "Channels", icon: "grid-outline", iconActive: "grid" },
-  { route: "Watchlist", label: "Favorites", icon: "heart-outline", iconActive: "heart" },
+  { route: "HomeTab", label: "Home", icon: "home-outline", iconActive: "home" },
+  { route: "Explore", label: "Explore", icon: "compass-outline", iconActive: "compass" },
+  { route: "Watchlist", label: "Library", icon: "library-outline", iconActive: "library" },
   { route: "Profile", label: "Settings", icon: "settings-outline", iconActive: "settings" },
 ];
 
-/** The tab navigator of the TV layout. */
-export default function TvTabs() {
+/** The tab navigator of Dragon Music. */
+export default function MusicTabs() {
   return (
     <FooterProvider>
       <Tab.Navigator
@@ -30,9 +30,9 @@ export default function TvTabs() {
         initialRouteName="HomeTab"
         backBehavior="initialRoute"
       >
-        <Tab.Screen name="HomeTab" component={TvHomeScreen} />
-        <Tab.Screen name="Guide" component={TvGuideScreen} />
-        <Tab.Screen name="Watchlist" component={TvFavoritesScreen} />
+        <Tab.Screen name="HomeTab" component={MusicHomeScreen} />
+        <Tab.Screen name="Explore" component={MusicExploreScreen} />
+        <Tab.Screen name="Watchlist" component={MusicLibraryScreen} />
         <Tab.Screen name="Profile" component={UserSettings} />
         <Tab.Screen name="Providers" component={AddProviders} />
       </Tab.Navigator>

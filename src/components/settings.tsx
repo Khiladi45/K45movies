@@ -19,6 +19,7 @@ import ProfileAvatar from "./ProfileAvatar";
 import { AVATAR_IDS, AVATAR_NAMES } from "@/lib/avatars";
 import LayoutSettingsSection from "./LayoutSettingsSection";
 import YtSettingsSection from "@/YouTube/components/YtSettingsSection";
+import MusicSettingsSection from "@/Music/components/MusicSettingsSection";
 import { useLayoutStore } from "@/store/useLayoutStore";
 import { currentVersionName } from "../lib/appUpdate";
 import { promptForAppUpdate } from "./UpdatePrompt";
@@ -37,8 +38,8 @@ export default function UserSettings({ navigation }: any) {
   const layout = useLayoutStore((s) => s.layout);
   const youtube = layout === "youtube";
   const saved =
-    layout === "tv"
-      ? { title: "Favorites", subtitle: "The channels you love" }
+    layout === "music"
+      ? { title: "Music Library", subtitle: "Your songs, playlists and Listen later" }
       : youtube
         ? { title: "Watchlist", subtitle: "Videos you saved" }
         : { title: "Treasure Vault", subtitle: "The titles you are guarding" };
@@ -294,6 +295,7 @@ export default function UserSettings({ navigation }: any) {
         {/* Layout (Provider Based / Movie Based) */}
         <LayoutSettingsSection />
         {youtube ? <YtSettingsSection /> : null}
+        {layout === "music" ? <MusicSettingsSection /> : null}
 
         {/* Playback & Download */}
         <Section title="PLAYBACK & DOWNLOAD" primaryColor={primaryColor}>

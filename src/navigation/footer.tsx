@@ -33,7 +33,7 @@ import UserSettings from "@/components/settings";
 import { useProfileStore } from "@/store/useProfileStore";
 import { useLayoutStore } from "@/store/useLayoutStore";
 import YtTabs from "@/YouTube/YtTabs";
-import TvTabs from "@/Tv/TvTabs";
+import MusicTabs from "@/Music/MusicTabs";
 
 if (
   Platform.OS === "android" &&
@@ -221,7 +221,7 @@ function CurvedTabBar({ state, navigation, descriptors, insets }: any) {
 export default function BottomTabs() {
   const layout = useLayoutStore((s) => s.layout);
   if (layout === "youtube") return <YtTabs />;
-  if (layout === "tv") return <TvTabs />;
+  if (layout === "music") return <MusicTabs />;
   return <ClassicTabs />;
 }
 

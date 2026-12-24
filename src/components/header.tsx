@@ -168,14 +168,22 @@ export default function Header() {
         ) : (
           /* ✅ ORIGINAL HEADER */
           <>
-            <View style={styles.headerSide}>
-              <TouchableOpacity onPress={openDrawer}>
-                <Ionicons name="menu-outline" size={28} color="#fff" />
-              </TouchableOpacity>
-            </View>
             <BrandLogo />
             <View style={styles.headerSide}>
-              <TouchableOpacity onPress={openSearch}>
+              <TouchableOpacity
+                onPress={openDrawer}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Choose your realm"
+              >
+                <Ionicons name="menu-outline" size={28} color="#fff" />
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={openSearch}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Search"
+              >
                 <Ionicons name="search-outline" size={28} color="#fff" />
               </TouchableOpacity>
             </View>
@@ -300,14 +308,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "#000",
     paddingVertical: 5,
-    paddingHorizontal: 10,
+    paddingHorizontal: 14,
     width: "100%",
     paddingTop: 45,
   },
   headerSide: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 18,
   },
 
   // Inline Search Row

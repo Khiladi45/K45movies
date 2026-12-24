@@ -213,12 +213,6 @@ export async function fetchMix(
   return { title: String(raw?.title || "Mix"), videos };
 }
 
-/** The video a channel streams live now; undefined while it is off the air. */
-export async function fetchLive(channelId: string, signal?: AbortSignal): Promise<string | undefined> {
-  const raw: any = await executeProvider(YT_PROVIDER, "posts", "getLive", { channelId }, signal);
-  return raw?.videoId || undefined;
-}
-
 /** One of YouTube's result pages, its Shorts apart. `token` leads to the next. */
 export async function fetchSearchPage(
   query: string,

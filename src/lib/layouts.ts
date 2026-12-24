@@ -33,10 +33,10 @@ export const LAYOUTS: LayoutInfo[] = [
     icon: "movie-open-outline",
   },
   {
-    value: "tv",
-    title: "Dragon TV",
-    description: "Live channels around the clock. Take the remote, rule the screen!",
-    icon: "television-classic",
+    value: "music",
+    title: "Dragon Music",
+    description: "Every song in the kingdom. Press play and let the dragon sing!",
+    icon: "music-circle-outline",
   },
 ];
 

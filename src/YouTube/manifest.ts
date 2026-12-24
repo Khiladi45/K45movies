@@ -113,6 +113,13 @@ export function buildManifest(
   );
 }
 
+/** A manifest with sound only, for Dragon Music. */
+export const buildAudioManifest = (audio: DashPart): string =>
+  `<?xml version="1.0" encoding="UTF-8"?>` +
+  `<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" profiles="urn:mpeg:dash:profile:isoff-on-demand:2011" ` +
+  `type="static" mediaPresentationDuration="PT${(audio.duration || 0).toFixed(3)}S" minBufferTime="PT1.5S">` +
+  `<Period>${adaptationSet(0, [audio])}</Period></MPD>`;
+
 /**
  * Codecs to try for a height, best first. From 1080p up VP9 carries the same
  * picture in about a third of the data, so it starts sooner and stalls less.
