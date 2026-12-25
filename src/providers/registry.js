@@ -82,11 +82,6 @@ const PROVIDERS = [
     load: () => require("./bundles/castle.js"),
   },
   {
-    id: "disneyMirror",
-    modules: ["catalog","posts","meta","stream","episodes"],
-    load: () => require("./bundles/disneyMirror.js"),
-  },
-  {
     id: "disneyPlus",
     modules: ["catalog","posts","meta","stream","episodes"],
     load: () => require("./bundles/disneyPlus.js"),
@@ -140,6 +135,16 @@ const PROVIDERS = [
     id: "kmMovies",
     modules: ["catalog","posts","meta","stream","episodes"],
     load: () => require("./bundles/kmMovies.js"),
+  },
+  {
+    id: "liveTgTv",
+    modules: ["catalog","posts","meta","stream","episodes"],
+    load: () => require("./bundles/liveTgTv.js"),
+  },
+  {
+    id: "liveTv",
+    modules: ["catalog","posts","meta","stream","episodes"],
+    load: () => require("./bundles/liveTv.js"),
   },
   {
     id: "luxMovies",
@@ -197,11 +202,6 @@ const PROVIDERS = [
     load: () => require("./bundles/netflix.js"),
   },
   {
-    id: "netflixMirror",
-    modules: ["catalog","posts","meta","stream","episodes"],
-    load: () => require("./bundles/netflixMirror.js"),
-  },
-  {
     id: "pixar",
     modules: ["catalog","posts","meta","stream","episodes"],
     load: () => require("./bundles/pixar.js"),
@@ -215,11 +215,6 @@ const PROVIDERS = [
     id: "primeVideo",
     modules: ["catalog","posts","meta","stream","episodes"],
     load: () => require("./bundles/primeVideo.js"),
-  },
-  {
-    id: "primeMirror",
-    modules: ["catalog","posts","meta","stream","episodes"],
-    load: () => require("./bundles/primeMirror.js"),
   },
   {
     id: "showbox",

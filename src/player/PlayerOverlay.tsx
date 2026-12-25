@@ -26,6 +26,7 @@ import Video, {
   TextTrackType,
   ViewType,
 } from "react-native-video";
+import { buildClearKeyDrmProp } from "@/lib/drm";
 import { LinearGradient } from "expo-linear-gradient";
 import {
   Ionicons,
@@ -2778,6 +2779,7 @@ const renderSeekButton = (side: "left" | "right") => {
       currentStream?.raw?.type === "mpd" ||
       /\.mpd($|\?)/i.test(uri || "");
     const headers = currentStream?.headers || {};
+    const drm = buildClearKeyDrmProp(currentStream?.raw?.drm);
     // External subtitles are drawn by our own overlay from their parsed cues
     // (subtitleService drops any file without cues), so the native player
     // never needs them. Keeping them out of the source means the video can
@@ -2787,6 +2789,7 @@ const renderSeekButton = (side: "left" | "right") => {
       ...(hls ? { type: "m3u8" } : {}),
       ...(mpd ? { type: "mpd" } : {}),
       ...(Object.keys(headers).length > 0 ? { headers } : {}),
+      ...(drm ? { drm } : {}),
       // Film servers answer less evenly than YouTube: start on a little more.
       bufferConfig: { ...BUFFER_AHEAD, bufferForPlaybackMs: 800, bufferForPlaybackAfterRebufferMs: 2500 },
     };

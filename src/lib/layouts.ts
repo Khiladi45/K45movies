@@ -38,6 +38,12 @@ export const LAYOUTS: LayoutInfo[] = [
     description: "Every song in the kingdom. Press play and let the dragon sing!",
     icon: "music-circle-outline",
   },
+  {
+    value: "tv",
+    title: "Drago TV",
+    description: "Live Tamil, Indian & sports channels from 6 dedicated sources!",
+    icon: "television-classic",
+  },
 ];
 
 export const layoutInfo = (layout: AppLayout) =>

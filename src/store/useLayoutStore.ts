@@ -17,7 +17,7 @@ const zustandMMKVStorage = {
   },
 };
 
-export type AppLayout = "provider" | "movie" | "youtube" | "music";
+export type AppLayout = "provider" | "movie" | "youtube" | "music" | "tv";
 
 type LayoutState = {
   // "provider" is the original app behaviour and the default. "movie" turns on
@@ -48,7 +48,10 @@ export const useLayoutStore = create<LayoutState>()(
         return {
           ...current,
           layout:
-            saved.layout === "movie" || saved.layout === "youtube" || saved.layout === "music"
+            saved.layout === "movie" ||
+            saved.layout === "youtube" ||
+            saved.layout === "music" ||
+            saved.layout === "tv"
               ? saved.layout
               : "provider",
           preferredLanguage:

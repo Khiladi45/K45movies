@@ -89,7 +89,7 @@ export default function LayoutSettingsSection() {
           <View style={styles.rowText}>
             <Text style={styles.title}>Pick Your Kingdom</Text>
             <Text style={styles.subtitle} numberOfLines={1}>
-              {open ? "Four kingdoms. One dragon." : current}
+              {open ? "Five kingdoms. One dragon." : current}
             </Text>
           </View>
           <Animated.View

@@ -34,6 +34,7 @@ import { useProfileStore } from "@/store/useProfileStore";
 import { useLayoutStore } from "@/store/useLayoutStore";
 import YtTabs from "@/YouTube/YtTabs";
 import MusicTabs from "@/Music/MusicTabs";
+import DragoTvTabs from "@/DragoTv/DragoTvTabs";
 
 if (
   Platform.OS === "android" &&
@@ -222,6 +223,7 @@ export default function BottomTabs() {
   const layout = useLayoutStore((s) => s.layout);
   if (layout === "youtube") return <YtTabs />;
   if (layout === "music") return <MusicTabs />;
+  if (layout === "tv") return <DragoTvTabs />;
   return <ClassicTabs />;
 }
 
